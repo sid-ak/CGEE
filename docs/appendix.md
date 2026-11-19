@@ -81,7 +81,7 @@ Rule: identifiers defined in the approved proposal keep their proposal form, bec
 | Literature theme T1–T5, S | LT1–LT5, LS | Removes the clash with tasks |
 | NVIDIA T4 | "NVIDIA T4" in full | Never written as a bare "T4" |
 
-The GitHub issues use the plan v1 IDs. If a later plan version adopts this scheme, the issue titles and this appendix change together.
+On GitHub, only milestones (M), tasks (T) and weekly records (W) are issues, under their plan v1 IDs. Risks, completion criteria and contributions appear inside the milestone and task issue bodies, and components appear as `component:` labels. If a later plan version adopts this scheme, the issue text and this appendix change together.
 
 ## 5. Items by scheme
 

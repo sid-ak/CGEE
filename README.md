@@ -27,7 +27,17 @@ The measured constructs are repeatability, cost and expressiveness. Decision cor
 - [Individual research work plan v1](docs/planning/IndividualWorkPlan_v1.md)
 - [13-week schedule v1](docs/planning/13WeekSchedule_v1.md)
 
-Every task (T01–T31), milestone (M1–M7), completion criterion (C01–C05), expected contribution (K01–K03), risk (R1–R10) and weekly record (W01–W13) in the plan is tracked as a GitHub issue under the same ID. Tasks are sub-issues of the milestone they feed, and weekly records are sub-issues of T30.
+The plan is tracked on GitHub as a milestone → task hierarchy:
+
+- Milestones M1–M7 are parent issues, and each GitHub milestone carries the due date.
+- Tasks T01–T31 are sub-issues of the milestone they gate. Weekly records W01–W13 are sub-issues of T30.
+- Each task has one `component:` label naming the part of the system it builds.
+- Risks, completion criteria and expected contributions are not separate issues:
+  - Each milestone issue lists the risks that trigger in its window, the completion criteria it satisfies, and the contributions it provides evidence for.
+  - Each task issue lists the risks that threaten it.
+  - A risk that fires gets the `risk triggered` label.
+
+Identifier definitions are in the [appendix](docs/appendix.md).
 
 ## Status
 
