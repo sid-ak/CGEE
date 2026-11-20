@@ -131,7 +131,7 @@ Each entry records:
 - Date: 2026-11-19
 - Tool and model: Claude Code desktop app, Claude Opus 5.5
 - Purpose: Add a plain-English description at the top of each issue explaining what it is, how it fits the project and what it takes. Applied to M1 and its tasks first, for review before the other milestones.
-- Accepted output: "What this is" and "What it takes" sections prepended to issues #1 (M1), #10 (T03), #11 (T04), #70 (T04.1), #12 (T05) and #13 (T06). The existing details follow under a "Details" heading.
+- Accepted output: A short "Description" section at the top of issues #1 (M1), #10 (T03), #11 (T04), #70 (T04.1), #12 (T05) and #13 (T06), followed by the existing details under a "Details" heading. A first, longer two-section version was replaced at the author's request.
 - Verification performed:
   - The content was drawn from the research proposal and plan, and from the Week 3 progress notes for the hosted-API limitation and the hardware options.
   - Author review of the six briefs is pending.
