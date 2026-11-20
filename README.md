@@ -38,8 +38,6 @@ The plan is tracked on GitHub as a milestone → task hierarchy:
   - Each task issue lists the risks that threaten it.
   - A risk that fires gets the `risk triggered` label.
 
-Identifier definitions are in the [appendix](docs/appendix.md).
-
 ## Status
 
 Repository initialized November 19, 2026. Installation and reproduction steps are added as the components are built.
