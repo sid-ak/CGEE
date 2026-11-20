@@ -125,3 +125,13 @@ Each entry records:
   - A dry run listed every issue and milestone to change and confirmed no institution-specific term remained before applying.
   - A second run after applying reported no remaining changes.
   - Author review of the reworded issues is pending.
+
+### AI-009: Plain-English briefs for milestone M1
+
+- Date: 2026-11-19
+- Tool and model: Claude Code desktop app, Claude Opus 5.5
+- Purpose: Add a plain-English description at the top of each issue explaining what it is, how it fits the project and what it takes. Applied to M1 and its tasks first, for review before the other milestones.
+- Accepted output: "What this is" and "What it takes" sections prepended to issues #1 (M1), #10 (T03), #11 (T04), #70 (T04.1), #12 (T05) and #13 (T06). The existing details follow under a "Details" heading.
+- Verification performed:
+  - The content was drawn from the research proposal and plan, and from the Week 3 progress notes for the hosted-API limitation and the hardware options.
+  - Author review of the six briefs is pending.
