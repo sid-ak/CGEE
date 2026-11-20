@@ -1,6 +1,6 @@
 # CGEE: Confidence-Gated Edge Evaluation
 
-Capstone II project (CISC 699, Harrisburg University, Late Fall 2026): measuring and reducing run-to-run routing divergence in Attractor-style coding pipelines.
+Measuring and reducing run-to-run routing divergence in Attractor-style coding pipelines.
 
 ## Overview
 
@@ -24,10 +24,7 @@ The measured constructs are repeatability, cost and expressiveness. Decision cor
 
 ## Planning
 
-- [Individual research work plan v1](docs/planning/IndividualWorkPlan_v1.md)
-- [13-week schedule v1](docs/planning/13WeekSchedule_v1.md)
-
-The plan is tracked on GitHub as a milestone → task hierarchy:
+The plan lives in this repository's [GitHub issues](https://github.com/sid-ak/CGEE/issues), as a milestone → task hierarchy:
 
 - Milestones M1–M7 are parent issues, and each GitHub milestone carries the due date.
 - Tasks T01–T31 are sub-issues of the milestone they gate and use GitHub's Task issue type.

@@ -1,6 +1,6 @@
 # AI-use log
 
-This log records every AI-assisted step in the CGEE project. It is the source for the final report's AI-use disclosure (Final Report Guide, front matter and Appendix F) and the AI-use note in the final presentation.
+This log records every AI-assisted step in the CGEE project. It is the source for the final report's AI-use disclosure and the AI-use note in the final presentation.
 
 ## Scope
 
@@ -9,13 +9,13 @@ This log records every AI-assisted step in the CGEE project. It is the source fo
 
 ## Entry fields
 
-Each entry records the fields required by the Individual Planning Prompt Pack and work plan v1, Section 10:
+Each entry records:
 
 - Date.
 - Tool and model.
 - Purpose.
 - Accepted output, with the affected artifacts.
-- Verification performed. Only checks that actually happened are recorded, and checks still owed by the student are marked as pending.
+- Verification performed. Only checks that actually happened are recorded, and checks still owed by the author are marked as pending.
 
 ## Entries
 
@@ -23,9 +23,9 @@ Each entry records the fields required by the Individual Planning Prompt Pack an
 
 - Date: 2026-11-19
 - Tool and model: Claude Code desktop app, Claude Opus 5.5 (`claude-opus-5-5`)
-- Purpose: Summarize the GRAD 695 proposal, work plan v1 and 13-week schedule v1, and compare the planned position at Week 4 with the actual project state.
+- Purpose: Summarize the research proposal, work plan and schedule, and compare the planned position at Week 4 with the actual project state.
 - Accepted output: Assessment only, with no artifact produced. Its conclusion was that the project had not started and that M1 and M2 (due Nov 15) were already missed.
-- Verification performed: The student confirmed that implementation had not started.
+- Verification performed: The author confirmed that implementation had not started.
 
 ### AI-002: Repository initialization
 
@@ -39,7 +39,7 @@ Each entry records the fields required by the Individual Planning Prompt Pack an
   - Private GitHub repository `sid-ak/CGEE`.
 - Verification performed:
   - The push to `origin/main` succeeded.
-  - Student review of the README text is pending.
+  - Author review of the README text is pending.
 
 ### AI-003: Plan captured as GitHub issues
 
@@ -64,26 +64,22 @@ Each entry records the fields required by the Individual Planning Prompt Pack an
     - The sub-issue counts per milestone match the plan.
     - W01–W13 sit under T30.
     - The milestone due dates are set.
-  - Student review of the issue content against the plan is pending.
+  - Author review of the issue content against the plan is pending.
 
-### AI-004: Course resource scan
+### AI-004: Project guideline scan
 
 - Date: 2026-11-19
 - Tool and model: Claude Code desktop app, Claude Opus 5.5
-- Purpose: Extract the requirements from the four course guides in the course Resources folder:
-  - Final Report Guide.
-  - Presentation Guide.
-  - Individual Planning Prompt Pack.
-  - Nine-Tool Project Handbook.
+- Purpose: Extract the requirements from four project guideline documents covering the final report, the presentation, planning and the project handbook.
 - Accepted output:
   - A requirements summary, including whether an AI-use log is required.
-  - Conflicts between the guides to raise with the instructor:
+  - Conflicts between the guidelines to resolve:
     - Grade weights.
     - Final presentation length.
     - Report draft timing.
 - Verification performed:
-  - Each requirement was located in the extracted guide text, and quotes were taken verbatim.
-  - The student has not yet checked the summary against the original documents.
+  - Each requirement was located in the extracted guideline text, and quotes were taken verbatim.
+  - The author has not yet checked the summary against the original documents.
 
 ### AI-005: AI-use log created
 
@@ -91,4 +87,41 @@ Each entry records the fields required by the Individual Planning Prompt Pack an
 - Tool and model: Claude Code desktop app, Claude Opus 5.5
 - Purpose: Create this log (T04.1, #70).
 - Accepted output: `docs/ai_use_log.md` containing entries AI-001 to AI-005.
-- Verification performed: Student review of the entries is pending.
+- Verification performed: Author review of the entries is pending.
+
+### AI-006: Identifier appendix
+
+- Date: 2026-11-19
+- Tool and model: Claude Code desktop app, Claude Opus 5.5
+- Purpose: List every identifier scheme in the plan, the collisions between them and a proposed consistent scheme.
+- Accepted output: `docs/appendix.md` (commit `eb63a1a`), later removed as too detailed (commit `59dc28d`).
+- Verification performed: A script confirmed that every identifier in the plan appeared in the appendix.
+
+### AI-007: Issue restructuring
+
+- Date: 2026-11-19
+- Tool and model: Claude Code desktop app, Claude Opus 5.5
+- Purpose: Reduce the GitHub issues to a milestone → task hierarchy.
+- Accepted output:
+  - 18 issues for completion criteria, contributions and risks deleted. Their content moved into Risks, Completes and Evidence for sections in the milestone issues, and risk lines in the task issues.
+  - One `component:` label per task, plus a `risk triggered` label. Work-package labels deleted.
+  - Tasks and weekly records set to GitHub's Task issue type, replacing the type labels.
+  - Weekly records detached from T30, and T30 marked as blocked by all thirteen.
+  - README updated (commits `87ce32b`, `6e6adbd`, `4ccc307`).
+- Verification performed:
+  - Before deletion, a scan confirmed no remaining issue linked to the deleted ones.
+  - The sub-issue removal and blocked-by calls were tested on W01 before running on all records.
+  - GitHub API queries confirmed the issue count, one component label per task, the Task type on every task and record, and T30's thirteen blockers.
+
+### AI-008: Planning documents and institution references removed
+
+- Date: 2026-11-19
+- Tool and model: Claude Code desktop app, Claude Opus 5.5
+- Purpose: Make the GitHub issues the only copy of the plan, and remove institution-specific references from the repository and issues.
+- Accepted output:
+  - `docs/planning/` deleted. Plan-document links removed from all issue bodies.
+  - Issue titles, issue bodies, milestone descriptions, the repository description and this log reworded to remove institution-specific references.
+- Verification performed:
+  - A dry run listed every issue and milestone to change and confirmed no institution-specific term remained before applying.
+  - A second run after applying reported no remaining changes.
+  - Author review of the reworded issues is pending.
