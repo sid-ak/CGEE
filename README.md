@@ -37,6 +37,23 @@ The plan lives in this repository's [GitHub issues](https://github.com/sid-ak/CG
   - Each task issue lists the risks that threaten it.
   - A risk that fires gets the `risk triggered` label.
 
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| [`schemas/`](schemas/) | Pydantic models and JSON Schema for decision records and gate configurations |
+| [`configs/`](configs/) | Serving environment manifest and fitted gate configurations |
+| [`corpus/`](corpus/) | Frozen edge conditions, state snapshots, hashes, control edges and predicate rewrites |
+| [`data/`](data/) | Append-only raw records from calibration, pilot and final runs |
+| [`analysis/`](analysis/) | Scripts that compute every metric from the raw records, and their outputs |
+| [`docs/decisions/`](docs/decisions/) | Architecture decision records |
+| [`docs/weekly/`](docs/weekly/) | Weekly records W01–W13 |
+| [`docs/usage.md`](docs/usage.md) | How to reach the GPU machine and run the model server |
+| [`docs/ai_use_log.md`](docs/ai_use_log.md) | AI-assisted work, one entry per task |
+| [`mkdocs.yml`](mkdocs.yml) | Configuration of the documentation site |
+
+Each folder's README states its rules, such as which files are immutable and which task writes them.
+
 ## Development
 
 The project uses [uv](https://docs.astral.sh/uv/) and Python 3.12. The documentation site is built with [Zensical](https://zensical.org/) from [`mkdocs.yml`](mkdocs.yml), with the repository root as its source folder, so every Markdown file is published at its own path.
@@ -47,5 +64,3 @@ The project uses [uv](https://docs.astral.sh/uv/) and Python 3.12. The documenta
 ## Status
 
 Repository initialized November 19, 2026. Installation and reproduction steps are added as the components are built.
-
-The serving environment (GPU machine, model server and basic checks) is described in [docs/usage.md](docs/usage.md).
