@@ -2,10 +2,12 @@
 # Start the vLLM model server on the serving VM with the pinned settings (T05, #12).
 #
 # Run on the VM:  bash ~/serve.sh
-# The server runs in the background and logs to ~/vllm-serve.log. It is ready once
-# `curl -s http://127.0.0.1:8000/health` returns HTTP 200, about two minutes after starting.
-# The settings here are the ones recorded in configs/serving_environment.yaml; a change to
-# them is a change to the experiment's configuration.
+# The server runs in the background and logs to ~/vllm-serve.log. docs/usage.md describes how
+# to check that it is ready.
+#
+# This script is the only place the server settings are written. configs/serving_environment.yaml
+# records the rest of the stack and points here, so a change to these flags is a change to the
+# experiment's configuration and needs a new manifest.
 set -euo pipefail
 
 MODEL_DIR="$HOME/models/Qwen3.5-9B"
