@@ -1,0 +1,18 @@
+# Decision records
+
+Architecture decision records (ADRs) explain why the project made a significant choice: what was decided, what else was considered, and what follows from it. The rest of the documentation describes what the system does; the reasons live here, once, and other documents link to them.
+
+## Conventions
+
+- One decision per file, named `NNNN-short-title.md` with a four-digit number in order of creation.
+- Each record follows [template.md](template.md).
+- A record is not rewritten once accepted. A changed decision gets a new record, and the old one's status becomes "Superseded by NNNN".
+- A decision that a task issue asks for (a "decision note") is written as an ADR in that task's pull request.
+
+These are different from the decision records in `schemas/`, which are the per-transition routing records the experiment writes.
+
+## Index
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
