@@ -1,8 +1,9 @@
 # Serving environment manifest.
 #
 # Everything about the serving stack that could change a model decision or its probability.
-# The server is started with scripts/serve.sh, which holds the server settings; this file
-# records the rest of the stack. A change to any value here is a new environment and gets a new manifest.
+# The reasons for these choices are in docs/decisions/0002-serving-environment.md. The server
+# is started with scripts/serve.sh, which holds the server settings; this file records the
+# rest of the stack. A change to any value here is a new environment and gets a new manifest.
 
 manifest_version: 1
 recorded: 2026-12-03
