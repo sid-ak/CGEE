@@ -168,3 +168,18 @@ def test_gate_config_with_unreachable_margin_fails() -> None:
     config["settlement_margin"] = config["resample_count"] + 1
     with pytest.raises(ValidationError, match="cannot exceed resample_count"):
         GateConfig.model_validate(config)
+
+
+def test_tied_vote_cannot_settle(valid_record: dict) -> None:
+    """A tied vote has no majority, so a record cannot claim it settled the decision."""
+    valid_record["votes"] = {"holds": 2, "fails": 2}
+    valid_record["inference_calls"] = 5
+    with pytest.raises(ValidationError, match="tied vote"):
+        DecisionRecord.model_validate(valid_record)
+
+
+def test_timestamp_without_time_zone_fails(valid_record: dict) -> None:
+    """A timestamp with no time zone is ambiguous across machines, so it is rejected."""
+    valid_record["recorded_at"] = "2026-12-03T23:00:02"
+    with pytest.raises(ValidationError):
+        DecisionRecord.model_validate(valid_record)

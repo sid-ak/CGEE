@@ -10,11 +10,11 @@ together, such as "a resampled decision must carry its vote counts", are checked
 model validators.
 """
 
-from datetime import date, datetime
+from datetime import date
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 # A SHA-256 digest written as 64 lowercase hexadecimal characters.
 SHA256_PATTERN = r"^[0-9a-f]{64}$"
@@ -87,13 +87,18 @@ class Votes(StrictModel):
     fails: int = Field(ge=0, description="Resampled evaluations that judged the condition not to hold.")
 
 
-class RunMetadata(StrictModel):
-    """What a decision was made under, so that every decision is attributable (QR4)."""
+class ServingSetup(StrictModel):
+    """The model and serving setup a decision ran under, or a gate configuration was fitted on."""
 
     model: str = Field(description="Model repository, for example Qwen/Qwen3.5-9B.")
     model_revision: str = Field(description="Exact model revision (commit hash) that was served.")
     serving_manifest: str = Field(description="Path of the serving environment manifest in configs/.")
     batch_size: int = Field(ge=1, description="Batch size the server ran with.")
+
+
+class RunMetadata(ServingSetup):
+    """What a decision was made under, so that every decision is attributable (QR4)."""
+
     seed: int = Field(description="Sampling seed sent with the model calls.")
     temperature: float = Field(ge=0, description="Sampling temperature sent with the model calls.")
     gate_config_id: str | None = Field(
@@ -111,7 +116,7 @@ class DecisionRecord(StrictModel):
     policy: Policy
     edge_id: str = Field(description="Identifier of the edge in the corpus.")
     replay_index: int = Field(ge=0, description="Position of this replay within its edge's series, from 0.")
-    recorded_at: datetime = Field(description="When the decision finished, with a time zone.")
+    recorded_at: AwareDatetime = Field(description="When the decision finished, with a time zone.")
 
     # What was decided on.
     condition: str = Field(description="The edge condition as evaluated, in natural language.")
@@ -194,9 +199,12 @@ class DecisionRecord(StrictModel):
                 problems.append(f"branch {branch.value} accepts the first call, so decision must equal it")
 
         if branch == GateBranch.SETTLED and self.votes is not None:
-            majority_holds = self.votes.holds > self.votes.fails
-            if self.decision != majority_holds:
-                problems.append("a settled decision must match the majority of the vote")
+            if self.votes.holds == self.votes.fails:
+                problems.append("a tied vote cannot settle a decision")
+            else:
+                majority_holds = self.votes.holds > self.votes.fails
+                if self.decision != majority_holds:
+                    problems.append("a settled decision must match the majority of the vote")
 
         if problems:
             raise ValueError("; ".join(problems))
@@ -214,22 +222,15 @@ class DecisionRecord(StrictModel):
         return 1 + self.votes.holds + self.votes.fails
 
 
-class FittedFor(StrictModel):
-    """The model and serving setup a gate configuration was fitted on; it is valid only for these."""
-
-    model: str = Field(description="Model repository, for example Qwen/Qwen3.5-9B.")
-    model_revision: str = Field(description="Exact model revision (commit hash).")
-    serving_manifest: str = Field(description="Path of the serving environment manifest in configs/.")
-    batch_size: int = Field(ge=1, description="Batch size the calibration replays ran with.")
-
-
 class GateConfig(StrictModel):
     """Gate settings fitted by calibration (FR9) and read by the runtime gate (FR2-FR4)."""
 
     schema_version: Literal[1] = 1
     config_id: str = Field(description="Identifier that decision records cite in run.gate_config_id.")
     fitted_on: date = Field(description="Date the thresholds were fitted.")
-    fitted_for: FittedFor
+    fitted_for: ServingSetup = Field(
+        description="The setup the thresholds were fitted on; valid only for it."
+    )
 
     band_lower: float = Field(ge=0, le=1, description="Lower band boundary on the deciding probability.")
     band_upper: float = Field(ge=0, le=1, description="Upper band boundary on the deciding probability.")

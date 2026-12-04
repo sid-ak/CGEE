@@ -1,11 +1,11 @@
 {
   "$defs": {
-    "FittedFor": {
+    "ServingSetup": {
       "additionalProperties": false,
-      "description": "The model and serving setup a gate configuration was fitted on; it is valid only for these.",
+      "description": "The model and serving setup a decision ran under, or a gate configuration was fitted on.",
       "properties": {
         "batch_size": {
-          "description": "Batch size the calibration replays ran with.",
+          "description": "Batch size the server ran with.",
           "minimum": 1,
           "title": "Batch Size",
           "type": "integer"
@@ -16,7 +16,7 @@
           "type": "string"
         },
         "model_revision": {
-          "description": "Exact model revision (commit hash).",
+          "description": "Exact model revision (commit hash) that was served.",
           "title": "Model Revision",
           "type": "string"
         },
@@ -32,7 +32,7 @@
         "serving_manifest",
         "batch_size"
       ],
-      "title": "FittedFor",
+      "title": "ServingSetup",
       "type": "object"
     }
   },
@@ -60,7 +60,8 @@
       "type": "string"
     },
     "fitted_for": {
-      "$ref": "#/$defs/FittedFor"
+      "$ref": "#/$defs/ServingSetup",
+      "description": "The setup the thresholds were fitted on; valid only for it."
     },
     "fitted_on": {
       "description": "Date the thresholds were fitted.",
