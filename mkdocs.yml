@@ -50,15 +50,15 @@ markdown_extensions:
 
 nav:
   - Overview: README.md
-  - Usage guide: docs/usage.md
+  - Usage Guide: docs/usage.md
   - Research:
-      - Proposal: docs/research/proposal.md
-      - Schedule and work plan: docs/research/plan.md
-      - Glossary: docs/glossary.md
+      - Research Proposal: docs/research/proposal.md
+      - Schedule and Work Plan: docs/research/plan.md
+      - Glossary and Identifiers: docs/glossary.md
       - Archive:
-          - 13-week schedule, v1: docs/research/archive/schedule-v1.md
-          - Research work plan, v1: docs/research/archive/work-plan-v1.md
+          - 13-Week Schedule, v1: docs/research/archive/schedule-v1.md
+          - Research Work Plan, v1: docs/research/archive/work-plan-v1.md
   - Decisions:
       - docs/decisions/0004-documentation-site.md
-  - Project records:
-      - AI-use log: docs/ai_use_log.md
+  - Project Records:
+      - AI-Use Log: docs/ai_use_log.md

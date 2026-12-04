@@ -1,4 +1,4 @@
-# Research proposal
+# Research Proposal
 
 The research proposal this project carries out, dated October 2, 2026. It is reproduced in full, without its title page and acknowledgments. Its abbreviations and key terms are on the [glossary](../glossary.md) page. The current plan is in [schedule and work plan](plan.md).
 

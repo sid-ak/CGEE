@@ -1,4 +1,4 @@
-# Schedule and work plan
+# Schedule and Work Plan
 
 The current plan for carrying out the [research proposal](proposal.md). It summarizes the [GitHub issues](https://github.com/sid-ak/CGEE/issues), which stay the authoritative copy: each task issue holds its steps, acceptance check and risks. The plan records the order of the work, not its dates. The first version of the plan is kept in the [archive](archive/schedule-v1.md).
 

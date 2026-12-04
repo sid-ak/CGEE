@@ -1,4 +1,4 @@
-# 0004. Documentation site: Zensical, built from the repository root, on GitHub Pages
+# 0004. Documentation Site: Zensical, Built from the Repository Root, on GitHub Pages
 
 - Status: Accepted
 - Date: 2026-12-04
