@@ -130,3 +130,26 @@ Mistakes along the way, each caught and fixed during the session:
 
 A local command log, not committed, has every command and its output.
 
+### T03 ([#10](https://github.com/sid-ak/CGEE/issues/10))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Extracted FR1–FR9 and the decision-record fields from the research proposal.
+- Proposed the wording changes and the schema design: one record type for all policies with a gate-branch field, a boolean decision, a vote over the k resamples only, and human escalations recorded without a decision.
+- Wrote the Pydantic models, the JSON Schema export, the example records, the tests, the Python project setup, the requirements document and ADR 0003.
+
+It also raised an open question for calibration. T05 showed that repeats at temperature 0 are identical, so resampling will need a temperature above 0.
+
+Checks:
+
+- `uv run pytest`: 26 tests passed.
+- The tests were shown to fail when they should:
+  - Editing an exported schema file made the drift test fail.
+  - Disabling the majority rule made its test fail.
+- `uv run ruff check src tests` passed, including the docstring rules.
+
+Pending author review:
+
+- The design choices in ADR 0003.
+- The wording changes in `docs/requirements.md`.
+
