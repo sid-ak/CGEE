@@ -1,5 +1,5 @@
 #!/bin/bash
-# Start the vLLM model server on the serving VM with the pinned settings (T05, #12).
+# Start the vLLM model server on the serving VM with the pinned settings.
 #
 # Run on the VM:  bash ~/serve.sh
 # The server runs in the background and logs to ~/vllm-serve.log. docs/usage.md describes how

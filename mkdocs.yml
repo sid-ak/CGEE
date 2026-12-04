@@ -1,4 +1,4 @@
-# Documentation site, built with Zensical (docs/decisions/0004-documentation-site.md).
+# Documentation site, built with Zensical.
 #
 # The site is built from the repository root, so every Markdown file is published at its own path
 # and a relative link resolves the same way on GitHub and on the site. The command

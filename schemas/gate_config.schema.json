@@ -38,7 +38,7 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Gate settings fitted by calibration (FR9) and read by the runtime gate (FR2-FR4).",
+  "description": "Gate settings fitted by calibration and read by the runtime gate.",
   "properties": {
     "band_lower": {
       "description": "Lower band boundary on the deciding probability.",
@@ -70,7 +70,7 @@
       "type": "string"
     },
     "resample_count": {
-      "description": "k: resampled evaluations for an in-band decision (FR3).",
+      "description": "k: resampled evaluations for an in-band decision.",
       "minimum": 1,
       "title": "Resample Count",
       "type": "integer"
@@ -82,7 +82,7 @@
       "type": "integer"
     },
     "settlement_margin": {
-      "description": "Votes by which the majority must lead for the decision to settle (FR4).",
+      "description": "Votes by which the majority must lead for the decision to settle.",
       "minimum": 1,
       "title": "Settlement Margin",
       "type": "integer"

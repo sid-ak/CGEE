@@ -1,9 +1,8 @@
-# Serving environment manifest (T05, #12).
+# Serving environment manifest.
 #
 # Everything about the serving stack that could change a model decision or its probability.
-# The reasons for these choices are in docs/decisions/0002-serving-environment.md. The server
-# is started with scripts/serve.sh, which holds the server settings; this file records the
-# rest of the stack. A change to any value here is a new environment and gets a new manifest.
+# The server is started with scripts/serve.sh, which holds the server settings; this file
+# records the rest of the stack. A change to any value here is a new environment and gets a new manifest.
 
 manifest_version: 1
 recorded: 2026-12-03
@@ -55,7 +54,7 @@ server:
     chat_template_kwargs:
       enable_thinking: false  # the first output token is the answer, not reasoning text
 
-# Acceptance check for T05: the model returns token log-probabilities at a pinned batch size.
+# Acceptance check: the model returns token log-probabilities at a pinned batch size.
 verification:
   - date: 2026-12-03
     check: scripts/probe_logprobs.py 10

@@ -1,4 +1,4 @@
-"""Export the Pydantic models in cgee.schemas as JSON Schema files under schemas/ (T03, #10).
+"""Export the Pydantic models in cgee.schemas as JSON Schema files under schemas/.
 
 Run from the repository root:
 

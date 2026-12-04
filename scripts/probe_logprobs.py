@@ -1,4 +1,4 @@
-"""Check that the model server returns the deciding token's probability, and that repeats agree (T05, #12).
+"""Check that the model server returns the deciding token's probability, and that repeats agree.
 
 Run on the serving VM, with the server started by scripts/serve.sh:
 

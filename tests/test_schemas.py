@@ -1,6 +1,6 @@
-"""Tests for the decision-record and gate-config schemas (T03, #10).
+"""Tests for the decision-record and gate-config schemas.
 
-The acceptance check for T03 is that the schemas validate sample records. These tests pin that the
+The schemas must validate sample records. These tests pin that the
 hand-written examples in schemas/examples/ pass both the Pydantic models and the exported JSON
 Schema, that broken records fail, and that the committed JSON Schema files match the models.
 """
@@ -44,7 +44,7 @@ def load_exported_schema(file_name: str) -> dict:
 
 @pytest.fixture
 def valid_record() -> dict:
-    """Provide a fresh copy of the settled P2 example, the record with the most fields filled in."""
+    """Provide a fresh copy of the settled confidence-gated example, the record with the most fields."""
     for record in load_example_records():
         if record["gate_branch"] == "settled":
             return record
@@ -140,15 +140,15 @@ def test_wrong_inference_call_count_fails(valid_record: dict) -> None:
         DecisionRecord.model_validate(valid_record)
 
 
-def test_p1_cannot_take_a_p2_branch(valid_record: dict) -> None:
-    """A single-shot (P1) record cannot claim a branch only the gated policy produces."""
-    valid_record["policy"] = "P1"
+def test_single_shot_record_cannot_take_a_gated_branch(valid_record: dict) -> None:
+    """A single-shot record cannot claim a branch only the confidence-gated policy produces."""
+    valid_record["policy"] = "single_shot"
     with pytest.raises(ValidationError, match="cannot produce gate branch settled"):
         DecisionRecord.model_validate(valid_record)
 
 
-def test_p2_record_without_gate_config_fails(valid_record: dict) -> None:
-    """A gated (P2) record must name the gate configuration it ran under."""
+def test_gated_record_without_gate_config_fails(valid_record: dict) -> None:
+    """A confidence-gated record must name the gate configuration it ran under."""
     valid_record["run"]["gate_config_id"] = None
     with pytest.raises(ValidationError, match="gate_config_id"):
         DecisionRecord.model_validate(valid_record)

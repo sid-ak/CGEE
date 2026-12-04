@@ -14,18 +14,18 @@
       "type": "string"
     },
     "Policy": {
-      "description": "The routing policy a run uses (evaluation design, ER1).",
+      "description": "The routing policy a run uses.",
       "enum": [
-        "P1",
-        "P2",
-        "P3"
+        "single_shot",
+        "confidence_gated",
+        "predicate_hardened"
       ],
       "title": "Policy",
       "type": "string"
     },
     "RunMetadata": {
       "additionalProperties": false,
-      "description": "What a decision was made under, so that every decision is attributable (QR4).",
+      "description": "What a decision was made under, so that every decision is attributable.",
       "properties": {
         "batch_size": {
           "description": "Batch size the server ran with.",
@@ -43,7 +43,7 @@
             }
           ],
           "default": null,
-          "description": "config_id of the gate configuration in force. Required for P2.",
+          "description": "config_id of the gate configuration in force. Required for the confidence-gated policy.",
           "title": "Gate Config Id"
         },
         "model": {
@@ -111,7 +111,7 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "One routing decision: one line of the append-only JSON Lines trace (FR5, DR2).",
+  "description": "One routing decision: one line of the append-only JSON Lines trace.",
   "properties": {
     "completion_tokens": {
       "description": "Generated tokens across all of this decision's calls.",
@@ -151,7 +151,7 @@
         }
       ],
       "default": null,
-      "description": "Why the decision was escalated (FR4).",
+      "description": "Why the decision was escalated.",
       "title": "Escalation Reason"
     },
     "first_decision": {
@@ -248,7 +248,7 @@
         }
       ],
       "default": null,
-      "description": "The resampled vote, when there was one (FR3)."
+      "description": "The resampled vote, when there was one."
     }
   },
   "required": [

@@ -1,8 +1,8 @@
-"""Pydantic models for the two data formats the system exchanges (T03, #10).
+"""Pydantic models for the two data formats the system exchanges.
 
-- DecisionRecord: one line of the append-only JSON Lines trace, written for every routing decision
-  (requirement FR5). Every policy writes the same shape, so the analysis reads all runs the same way.
-- GateConfig: the settings file that calibration produces (FR9) and the runtime gate reads (FR2-FR4).
+- DecisionRecord: one line of the append-only JSON Lines trace, written for every routing decision.
+  Every policy writes the same shape, so the analysis reads all runs the same way.
+- GateConfig: the settings file that calibration produces and the runtime gate reads.
 
 The JSON Schema files in schemas/ are exported from these models by cgee.export_schemas. JSON Schema
 checks the shape of a record (field names, types and ranges). The rules that tie several fields
@@ -21,33 +21,33 @@ SHA256_PATTERN = r"^[0-9a-f]{64}$"
 
 
 class Policy(str, Enum):
-    """The routing policy a run uses (evaluation design, ER1)."""
+    """The routing policy a run uses."""
 
-    SINGLE_SHOT = "P1"
-    CONFIDENCE_GATED = "P2"
-    PREDICATE_HARDENED = "P3"
+    SINGLE_SHOT = "single_shot"
+    CONFIDENCE_GATED = "confidence_gated"
+    PREDICATE_HARDENED = "predicate_hardened"
 
 
 class GateBranch(str, Enum):
     """The path a single routing decision took through its policy."""
 
     SINGLE_SHOT = "single_shot"
-    """One model call, accepted as returned: P1, or a P3 edge with no typed-predicate rewrite."""
+    """One model call, accepted as returned: single-shot, or a predicate-hardened edge with no rewrite."""
 
     ACCEPTED = "accepted"
-    """P2: the first call's probability was outside the band, so it was accepted without resampling."""
+    """Confidence-gated: the first call's probability was outside the band, so it was accepted as is."""
 
     SETTLED = "settled"
-    """P2: the probability was inside the band, and the resampled vote reached the settlement margin."""
+    """Confidence-gated: the probability was inside the band, and the resampled vote settled."""
 
     ESCALATED_PREDICATE = "escalated_predicate"
-    """P2: the vote did not settle, and the edge's typed predicate made the decision."""
+    """Confidence-gated: the vote did not settle, and the edge's typed predicate made the decision."""
 
     ESCALATED_HUMAN = "escalated_human"
-    """P2: the vote did not settle and the edge has no typed predicate, so the decision went to a person."""
+    """Confidence-gated: the vote did not settle and there is no typed predicate, so a person decides."""
 
     PREDICATE = "predicate"
-    """P3: the edge's typed predicate made the decision, with no model call."""
+    """Predicate-hardened: the edge's typed predicate made the decision, with no model call."""
 
 
 # Branches that start with one model call, and branches that resampled after it.
@@ -97,17 +97,18 @@ class ServingSetup(StrictModel):
 
 
 class RunMetadata(ServingSetup):
-    """What a decision was made under, so that every decision is attributable (QR4)."""
+    """What a decision was made under, so that every decision is attributable."""
 
     seed: int = Field(description="Sampling seed sent with the model calls.")
     temperature: float = Field(ge=0, description="Sampling temperature sent with the model calls.")
     gate_config_id: str | None = Field(
-        default=None, description="config_id of the gate configuration in force. Required for P2."
+        default=None,
+        description="config_id of the gate configuration in force. Required for the confidence-gated policy.",
     )
 
 
 class DecisionRecord(StrictModel):
-    """One routing decision: one line of the append-only JSON Lines trace (FR5, DR2)."""
+    """One routing decision: one line of the append-only JSON Lines trace."""
 
     schema_version: Literal[1] = 1
 
@@ -124,7 +125,7 @@ class DecisionRecord(StrictModel):
         pattern=SHA256_PATTERN, description="SHA-256 of the frozen upstream state snapshot."
     )
 
-    # The first model call (FR1). Empty when a typed predicate decided without a model call.
+    # The first model call. Empty when a typed predicate decided without a model call.
     first_decision: bool | None = Field(
         default=None, description="The first call's judgment: true when the condition holds."
     )
@@ -132,10 +133,10 @@ class DecisionRecord(StrictModel):
         default=None, ge=0, le=1, description="Probability of the deciding token in the first call."
     )
 
-    # The gate (FR2-FR4).
+    # The gate: accept, resample or escalate.
     gate_branch: GateBranch
-    votes: Votes | None = Field(default=None, description="The resampled vote, when there was one (FR3).")
-    escalation_reason: str | None = Field(default=None, description="Why the decision was escalated (FR4).")
+    votes: Votes | None = Field(default=None, description="The resampled vote, when there was one.")
+    escalation_reason: str | None = Field(default=None, description="Why the decision was escalated.")
 
     # The outcome. Empty only when the decision went to a person.
     decision: bool | None = Field(description="The routing decision: true when the condition holds.")
@@ -158,7 +159,7 @@ class DecisionRecord(StrictModel):
             problems.append(f"policy {self.policy.value} cannot produce gate branch {branch.value}")
 
         if self.policy == Policy.CONFIDENCE_GATED and self.run.gate_config_id is None:
-            problems.append("a P2 record must name its gate configuration in run.gate_config_id")
+            problems.append("a confidence-gated record must name its gate configuration in gate_config_id")
 
         if branch in BRANCHES_WITH_FIRST_CALL:
             if self.first_decision is None or self.first_probability is None:
@@ -223,7 +224,7 @@ class DecisionRecord(StrictModel):
 
 
 class GateConfig(StrictModel):
-    """Gate settings fitted by calibration (FR9) and read by the runtime gate (FR2-FR4)."""
+    """Gate settings fitted by calibration and read by the runtime gate."""
 
     schema_version: Literal[1] = 1
     config_id: str = Field(description="Identifier that decision records cite in run.gate_config_id.")
@@ -234,9 +235,9 @@ class GateConfig(StrictModel):
 
     band_lower: float = Field(ge=0, le=1, description="Lower band boundary on the deciding probability.")
     band_upper: float = Field(ge=0, le=1, description="Upper band boundary on the deciding probability.")
-    resample_count: int = Field(ge=1, description="k: resampled evaluations for an in-band decision (FR3).")
+    resample_count: int = Field(ge=1, description="k: resampled evaluations for an in-band decision.")
     settlement_margin: int = Field(
-        ge=1, description="Votes by which the majority must lead for the decision to settle (FR4)."
+        ge=1, description="Votes by which the majority must lead for the decision to settle."
     )
 
     @model_validator(mode="after")
