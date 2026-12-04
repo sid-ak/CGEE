@@ -38,3 +38,5 @@ The plan lives in this repository's [GitHub issues](https://github.com/sid-ak/CG
 ## Status
 
 Repository initialized November 19, 2026. Installation and reproduction steps are added as the components are built.
+
+The serving environment (GPU machine, model server and basic checks) is described in [docs/usage.md](docs/usage.md).
