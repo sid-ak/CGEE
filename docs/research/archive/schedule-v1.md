@@ -1,13 +1,13 @@
 # 13-week schedule, v1
 
 !!! note "Archived plan"
-    This is version 1 of the plan, dated November 8, 2026, kept as a record. The live plan is in the [GitHub issues](https://github.com/sid-ak/CGEE/issues), where every later change is made.
+    This is version 1 of the plan, dated November 8, 2026, kept as a record. The current plan is [schedule and work plan](../plan.md), and every change is made in the [GitHub issues](https://github.com/sid-ak/CGEE/issues).
 
 | | |
 |---|---|
 | Project | Confidence-Gated Edge Evaluation: Measuring and Reducing Run-to-Run Routing Divergence in Attractor-Style Coding Pipelines |
 | Topic | Area III, Attractors — A2: Natural-Language Edge Semantics and Deterministic Agent Execution |
-| Source | [Research proposal](proposal.md) (October 2, 2026), Chapter 5; Chapters 3, 4 and 6 as referenced |
+| Source | [Research proposal](../proposal.md) (October 2, 2026), Chapter 5; Chapters 3, 4 and 6 as referenced |
 | Version | v1 — November 8, 2026 (DRAFT) |
 | Companion document | [Research work plan, v1](work-plan-v1.md) (same task IDs T01–T30, milestones M1–M7 and dates) |
 
