@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "config_id": "example-not-fitted",
+  "fitted_on": "2026-12-03",
+  "fitted_for": {
+    "model": "Qwen/Qwen3.5-9B",
+    "model_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "serving_manifest": "configs/serving_environment.yaml",
+    "batch_size": 1
+  },
+  "band_lower": 0.5,
+  "band_upper": 0.9,
+  "resample_count": 5,
+  "settlement_margin": 2
+}
