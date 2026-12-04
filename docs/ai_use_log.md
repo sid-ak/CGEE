@@ -152,6 +152,5 @@ Checks:
 
 Pending author review:
 
-- The design choices in ADR 0003, and ADR 0002 from T05. Both stay Proposed until reviewed.
 - The wording changes in `docs/requirements.md`.
 

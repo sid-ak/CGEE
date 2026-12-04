@@ -1,6 +1,6 @@
 # NNNN. Title of the decision
 
-- Status: Proposed | Accepted | Superseded by NNNN
+- Status: Accepted | Superseded by NNNN
 - Date: YYYY-MM-DD
 - Task: TNN (#issue)
 

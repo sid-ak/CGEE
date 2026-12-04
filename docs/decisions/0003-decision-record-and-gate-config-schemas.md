@@ -1,6 +1,6 @@
 # 0003. Decision record and gate configuration schemas
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-03
 - Task: T03 (#10)
 
