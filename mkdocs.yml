@@ -1,8 +1,8 @@
 # Documentation site, built with Zensical (docs/decisions/0004-documentation-site.md).
 #
 # The site is built from the repository root, so every Markdown file is published at its own path
-# and a relative link resolves the same way on GitHub and on the site. `uv run zensical build
-# --strict` fails on a link to a page that does not exist.
+# and a relative link resolves the same way on GitHub and on the site. The command
+# `uv run --group docs zensical build --strict` fails on a link to a page that does not exist.
 
 site_name: CGEE
 site_description: Confidence-Gated Edge Evaluation
