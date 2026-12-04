@@ -105,3 +105,28 @@ Verification performed:
 ### T04 ([#11](https://github.com/sid-ak/CGEE/issues/11))
 
 Claude Code (Claude Opus 5.5) proposed and wrote the repository layout from the folders listed in the issue, the folder READMEs, the decision-record setup (`docs/decisions/` with a template and ADR 0001), the README layout section and this log's move to one entry per task. The author chose the per-task log format and asked for decision records. Checked: the tree was listed after the change, and every folder README was read against the issue's folder list.
+
+### T05 ([#12](https://github.com/sid-ak/CGEE/issues/12))
+
+Claude Code (Claude Opus 5.5) did most of the hands-on work, with the author approving each step that spent money or downloaded files:
+
+- Compared the serving options, read the cloud platform's documentation, and recommended a dedicated A40 virtual machine over the Mac and the platform's shared model gateway.
+- Created the virtual machine and added the author's SSH public key through the platform's web console, after the author signed in.
+- Installed the NVIDIA driver and vLLM over SSH, chose Qwen3.5-9B, and downloaded it pinned to a commit after the author approved the 19.3 GB download.
+- Wrote the probe that confirmed log-probabilities and identical repeats, the server script, the environment manifest, ADR 0002 and the usage-guide changes.
+
+Checks:
+
+- Weight hashes compared with the hashes Hugging Face publishes for the pinned revision: all four matched.
+- `scripts/probe_logprobs.py 10` gave one distinct result, both before and after a full restart of the machine and the server.
+- `scripts/serve.sh` refused a second start while the server was running.
+- The usage guide's curl example returned a token and its log-probabilities.
+
+Mistakes along the way, each caught and fixed during the session:
+
+- The first server start failed because the image has no C compiler.
+- Two process checks matched their own command lines.
+- Log timestamps were first estimated rather than read from the clock.
+
+A local command log, not committed, has every command and its output.
+
