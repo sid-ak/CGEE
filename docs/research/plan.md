@@ -1,6 +1,6 @@
 # Schedule and work plan
 
-The current plan for carrying out the [research proposal](proposal.md), as of December 4, 2026 (week 5). It summarizes the [GitHub issues](https://github.com/sid-ak/CGEE/issues), which stay the authoritative copy: each task issue holds its steps, acceptance check and risks, and each milestone's due date is set on GitHub. The first version of the plan is kept in the [archive](archive/schedule-v1.md).
+The current plan for carrying out the [research proposal](proposal.md). It summarizes the [GitHub issues](https://github.com/sid-ak/CGEE/issues), which stay the authoritative copy: each task issue holds its steps, acceptance check and risks. The plan records the order of the work, not its dates. The first version of the plan is kept in the [archive](archive/schedule-v1.md).
 
 ## Objective
 
@@ -17,43 +17,27 @@ The study measures repeatability, cost and expressiveness. Decision correctness 
 - Done: [T01](https://github.com/sid-ak/CGEE/issues/8), [T02](https://github.com/sid-ak/CGEE/issues/9) and [T04.1](https://github.com/sid-ak/CGEE/issues/70).
 - In review: [T03](https://github.com/sid-ak/CGEE/issues/10), [T04](https://github.com/sid-ak/CGEE/issues/11) and [T05](https://github.com/sid-ak/CGEE/issues/12), in [#74](https://github.com/sid-ak/CGEE/pull/74).
 - Next: [T06](https://github.com/sid-ak/CGEE/issues/13), the 30-replay smoke test, which also settles the [open question on run-to-run variation](https://github.com/sid-ak/CGEE/issues/13#issuecomment-7422828162).
-- Behind schedule: M1, M2 and M3 were due November 15–22 and are not yet met. Their due dates have not been moved.
 
 ## Milestones
 
-The acceptance criterion of each milestone is in the proposal's [milestone table](proposal.md#tbl-milestones).
+The milestones are reached in order, and each one's tasks are listed in the order they run. The acceptance criterion of each milestone is in the proposal's [milestone table](proposal.md#tbl-milestones).
 
-| Milestone | Due | Status |
+| Milestone | Tasks | Status |
 | --- | --- | --- |
-| [M1](https://github.com/sid-ak/CGEE/issues/1): Pinned serving environment | Nov 15 | In progress, overdue |
-| [M2](https://github.com/sid-ak/CGEE/issues/2): Frozen edge corpus | Nov 15 | Not started, overdue |
-| [M3](https://github.com/sid-ak/CGEE/issues/3): Calibration results | Nov 22 | Not started, overdue |
-| [M4](https://github.com/sid-ak/CGEE/issues/4): Tested runtime gate | Dec 20 | Not started |
-| [M5](https://github.com/sid-ak/CGEE/issues/5): Complete raw data | Jan 17 | Not started |
-| [M6](https://github.com/sid-ak/CGEE/issues/6): Analysis results | Jan 24 | Not started |
-| [M7](https://github.com/sid-ak/CGEE/issues/7): Final report and presentation | Feb 12 | Not started |
+| [M1](https://github.com/sid-ak/CGEE/issues/1): Pinned serving environment | [T03](https://github.com/sid-ak/CGEE/issues/10), [T04](https://github.com/sid-ak/CGEE/issues/11), [T04.1](https://github.com/sid-ak/CGEE/issues/70), [T05](https://github.com/sid-ak/CGEE/issues/12), [T06](https://github.com/sid-ak/CGEE/issues/13) | In progress |
+| [M2](https://github.com/sid-ak/CGEE/issues/2): Frozen edge corpus | [T07](https://github.com/sid-ak/CGEE/issues/14), [T08](https://github.com/sid-ak/CGEE/issues/15), [T09](https://github.com/sid-ak/CGEE/issues/16) | Not started |
+| [M3](https://github.com/sid-ak/CGEE/issues/3): Calibration results | [T10](https://github.com/sid-ak/CGEE/issues/17), [T11](https://github.com/sid-ak/CGEE/issues/18), [T12](https://github.com/sid-ak/CGEE/issues/19) | Not started |
+| [M4](https://github.com/sid-ak/CGEE/issues/4): Tested runtime gate | [T13](https://github.com/sid-ak/CGEE/issues/20), [T14](https://github.com/sid-ak/CGEE/issues/21), [T15](https://github.com/sid-ak/CGEE/issues/22), [T16](https://github.com/sid-ak/CGEE/issues/23), [T17](https://github.com/sid-ak/CGEE/issues/24), [T18](https://github.com/sid-ak/CGEE/issues/25), [T19](https://github.com/sid-ak/CGEE/issues/26), [T20](https://github.com/sid-ak/CGEE/issues/27) | Not started |
+| [M5](https://github.com/sid-ak/CGEE/issues/5): Complete raw data | [T21](https://github.com/sid-ak/CGEE/issues/28), [T22](https://github.com/sid-ak/CGEE/issues/29), [T23](https://github.com/sid-ak/CGEE/issues/30) | Not started |
+| [M6](https://github.com/sid-ak/CGEE/issues/6): Analysis results | [T24](https://github.com/sid-ak/CGEE/issues/31), [T25](https://github.com/sid-ak/CGEE/issues/32), [T31](https://github.com/sid-ak/CGEE/issues/38) | Not started |
+| [M7](https://github.com/sid-ak/CGEE/issues/7): Final report and presentation | [T26](https://github.com/sid-ak/CGEE/issues/33), [T27](https://github.com/sid-ak/CGEE/issues/34), [T28](https://github.com/sid-ak/CGEE/issues/35), [T29](https://github.com/sid-ak/CGEE/issues/36) | Not started |
 
-## Schedule
+Notes on the task list:
 
-Weeks follow the term calendar. [T30](https://github.com/sid-ak/CGEE/issues/37), the weekly records, runs every week.
-
-| Week | Dates | Tasks | Milestone or event |
-| --- | --- | --- | --- |
-| 1 | Oct 26 – Nov 1 | [T01](https://github.com/sid-ak/CGEE/issues/8) | |
-| 2 | Nov 2 – Nov 8 | [T01](https://github.com/sid-ak/CGEE/issues/8), [T02](https://github.com/sid-ak/CGEE/issues/9) | |
-| 3 | Nov 9 – Nov 15 | [T03](https://github.com/sid-ak/CGEE/issues/10)–[T09](https://github.com/sid-ak/CGEE/issues/16) | M1, M2 |
-| 4 | Nov 16 – Nov 22 | [T04.1](https://github.com/sid-ak/CGEE/issues/70), [T10](https://github.com/sid-ak/CGEE/issues/17)–[T12](https://github.com/sid-ak/CGEE/issues/19) | M3 |
-| Break | Nov 23 – Nov 29 | | |
-| 5 | Nov 30 – Dec 6 | [T13](https://github.com/sid-ak/CGEE/issues/20)–[T16](https://github.com/sid-ak/CGEE/issues/23) | |
-| 6 | Dec 7 – Dec 13 | [T16](https://github.com/sid-ak/CGEE/issues/23)–[T18](https://github.com/sid-ak/CGEE/issues/25) | Mid-project presentation, Dec 10 |
-| 7 | Dec 14 – Dec 20 | [T18](https://github.com/sid-ak/CGEE/issues/25)–[T20](https://github.com/sid-ak/CGEE/issues/27) | M4 |
-| Break | Dec 21 – Jan 3 | | |
-| 8 | Jan 4 – Jan 10 | [T21](https://github.com/sid-ak/CGEE/issues/28), [T22](https://github.com/sid-ak/CGEE/issues/29) | Study frozen and tagged |
-| 9 | Jan 11 – Jan 17 | [T23](https://github.com/sid-ak/CGEE/issues/30) | M5 |
-| 10 | Jan 18 – Jan 24 | [T24](https://github.com/sid-ak/CGEE/issues/31), [T25](https://github.com/sid-ak/CGEE/issues/32), [T31](https://github.com/sid-ak/CGEE/issues/38) (optional) | M6 |
-| 11 | Jan 25 – Jan 31 | [T26](https://github.com/sid-ak/CGEE/issues/33) | |
-| 12 | Feb 1 – Feb 7 | [T27](https://github.com/sid-ak/CGEE/issues/34), [T28](https://github.com/sid-ak/CGEE/issues/35) | |
-| 13 | Feb 8 – Feb 12 | [T29](https://github.com/sid-ak/CGEE/issues/36) | M7 |
+- [T01](https://github.com/sid-ak/CGEE/issues/8) and [T02](https://github.com/sid-ak/CGEE/issues/9), the proposal review and the first plan, came before M1 and are done.
+- [T16](https://github.com/sid-ak/CGEE/issues/23) and [T17](https://github.com/sid-ak/CGEE/issues/24) are the mid-project presentation.
+- [T31](https://github.com/sid-ak/CGEE/issues/38) is an optional stretch task.
+- [T30](https://github.com/sid-ak/CGEE/issues/37), the weekly records, runs throughout.
 
 ## Environment
 
@@ -72,4 +56,3 @@ Weeks follow the term calendar. [T30](https://github.com/sid-ak/CGEE/issues/37),
 ## Open questions
 
 - Where run-to-run variation comes from: at temperature 0 and batch size 1 the server is fully repeatable, so the replays need a stated source of variation. The analysis and options are on [T06](https://github.com/sid-ak/CGEE/issues/13#issuecomment-7422828162).
-- Milestone dates: M1–M3 are overdue, and later milestones may need to move once T06 shows how long calibration takes.
