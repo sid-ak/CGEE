@@ -42,6 +42,7 @@ theme:
 markdown_extensions:
   - admonition
   - attr_list
+  - md_in_html
   - tables
   - toc:
       permalink: true
@@ -50,6 +51,10 @@ markdown_extensions:
 nav:
   - Overview: README.md
   - Usage guide: docs/usage.md
+  - Research:
+      - Proposal: docs/research/proposal.md
+      - 13-week schedule, v1: docs/research/schedule-v1.md
+      - Research work plan, v1: docs/research/work-plan-v1.md
   - Decisions:
       - docs/decisions/0004-documentation-site.md
   - Project records:
