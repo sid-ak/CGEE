@@ -1,0 +1,52 @@
+name: Docs
+
+# Builds the documentation site on every pull request, failing on a link to a page that does not
+# exist, and publishes it to GitHub Pages on every push to main. The reasons for the setup are in
+# docs/decisions/0004-documentation-site.md.
+
+on:
+  pull_request:
+    # `ready_for_review` is not a default type: it is what runs the checks once a draft is marked ready.
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    # Draft pull requests run no CI. A job skipped this way reports success, which is harmless
+    # because a draft cannot be merged.
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Build the site, failing on a link to a missing page
+        run: uv run --locked --group docs zensical build --strict
+
+      - name: Keep the built site for the deploy job
+        if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/
+
+  deploy:
+    # Runs only on a push to main, after the build passed, so it never runs for a draft.
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v5

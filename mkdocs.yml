@@ -1,0 +1,56 @@
+# Documentation site, built with Zensical (docs/decisions/0004-documentation-site.md).
+#
+# The site is built from the repository root, so every Markdown file is published at its own path
+# and a relative link resolves the same way on GitHub and on the site. The command
+# `uv run --group docs zensical build --strict` fails on a link to a page that does not exist.
+
+site_name: CGEE
+site_description: Confidence-Gated Edge Evaluation
+site_url: https://sid-ak.github.io/CGEE/
+repo_url: https://github.com/sid-ak/CGEE
+repo_name: sid-ak/CGEE
+edit_uri: edit/main/
+
+docs_dir: .
+site_dir: site
+
+# Files under the repository root that are not published: the local working notes and the
+# build output itself. Hidden folders (.venv, .github) are skipped by default.
+exclude_docs: |
+  /local/
+  /site/
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.footer
+    - search.highlight
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+
+nav:
+  - Overview: README.md
+  - Usage guide: docs/usage.md
+  - Decisions:
+      - docs/decisions/0004-documentation-site.md
+  - Project records:
+      - AI-use log: docs/ai_use_log.md
