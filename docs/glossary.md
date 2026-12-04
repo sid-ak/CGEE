@@ -113,7 +113,7 @@ A2 is the research topic the project addresses: natural-language edge semantics 
 
 ### Risks
 
-The risk register of the [v1 work plan](research/archive/work-plan-v1.md#7-risks), renumbered with the RK prefix so it does not collide with the runtime components R1–R5. Task and milestone issues still cite these as "plan R1" to "plan R10".
+The risk register of the [v1 work plan](research/archive/work-plan-v1.md#7-risks), renumbered with the RK prefix so it does not collide with the runtime components R1–R5. The milestone and task issues cite risks by these IDs.
 
 | ID | Risk | Trigger |
 | --- | --- | --- |
