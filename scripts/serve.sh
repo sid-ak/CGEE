@@ -29,6 +29,7 @@ source "$HOME/vllm-env/bin/activate"
 # --language-model-only      turns off the model's image and video inputs
 # --gpu-memory-utilization   share of GPU memory vLLM reserves at startup (model plus request cache)
 # --host 127.0.0.1           reachable only from inside the VM
+# --port 8000                port of the OpenAI-compatible API that requests and the health check use
 nohup vllm serve "$MODEL_DIR" \
   --served-model-name qwen3.5-9b \
   --seed 0 \

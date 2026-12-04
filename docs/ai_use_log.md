@@ -147,7 +147,6 @@ Checks:
   - Editing an exported schema file made the drift test fail.
   - Disabling the majority rule made its test fail.
 - `uv run ruff check src tests` passed, including the docstring rules.
-
 - The automated review could not run the tests, so the PR adds a CI workflow that lints, tests and checks the exported schemas on every pull request.
 
 Pending author review:
