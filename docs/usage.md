@@ -42,11 +42,23 @@ The VM is started and stopped from the compute console (Virtual Machines → `cg
 
 The server does not start on boot. [scripts/serve.sh](../scripts/serve.sh) starts it with the pinned settings, each explained in the script's comments, and refuses to start a second copy.
 
-1. `scp scripts/serve.sh scripts/probe_logprobs.py cgee-serve:~/`: copy the scripts to the VM (needed once, and again after either changes).
+1. `scp scripts/serve.sh cgee-serve:~/`: copy the start script to the VM (needed once, and again after it changes).
 2. `ssh cgee-serve 'bash ~/serve.sh'`: start the server in the background, logging to `~/vllm-serve.log`.
 3. `ssh cgee-serve 'curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/health'`: prints `200` once the server is ready, about two minutes after starting.
 4. `ssh cgee-serve 'tail -f ~/vllm-serve.log'`: follow the server log, where `Application startup complete.` marks readiness.
 5. `ssh cgee-serve "pkill -f '[v]llm serve'"`: stop the server. The brackets stop the pattern from matching the `pkill` command itself.
+
+## Running clients from the local machine
+
+The server only listens inside the VM. The probe and the replay runner run from the repository on the local machine, through an SSH tunnel that makes the server's port appear locally, so the VM needs no copy of the Python package.
+
+1. `ssh -f -N -o ExitOnForwardFailure=yes -L 8000:127.0.0.1:8000 cgee-serve`: open the tunnel in the background. It forwards local port 8000 to the server.
+2. `curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/health`: prints `200` when the tunnel and the server are up.
+3. `uv run python scripts/probe_logprobs.py 10`: sends one yes/no edge question ten times and prints the answer token's probability for each. The last line, `distinct results across 10 runs: 1`, means every repeat was identical.
+4. `uv run python -m cgee.replay corpus/smoke/tests-pass.json --replays 30 --output-dir data/smoke`: replays the smoke-test edge 30 times and writes one decision record per replay to a new file in `data/smoke/`, then prints how many distinct results there were.
+5. `pkill -f 'ssh -f -N -o ExitOnForwardFailure=yes -L 8000'`: close the tunnel.
+
+Both clients read the model, the request settings, the seed and the batch size from `configs/serving_environment.yaml` and `scripts/serve.sh`, so a request always matches the pinned server.
 
 ## Basic checks
 
@@ -54,9 +66,8 @@ Run on the VM after `ssh cgee-serve`.
 
 1. `nvidia-smi`: GPU, driver version and memory use. With the server running, about 40 GB is in use: vLLM reserves 90% of GPU memory at startup for the model and its request cache.
 2. `pgrep -fa '[v]llm serve'`: shows whether the server process is running.
-3. `python3 ~/probe_logprobs.py 10`: sends one yes/no edge question ten times and prints the answer token's probability for each. The last line, `distinct results across 10 runs: 1`, means every repeat was identical.
-4. `free -g`: memory on the VM. Most of the "used" memory is file cache from reading the model weights, which Linux releases on demand.
-5. A single yes/no request that returns the probability of the answer token:
+3. `free -g`: memory on the VM. Most of the "used" memory is file cache from reading the model weights, which Linux releases on demand.
+4. A single yes/no request that returns the probability of the answer token:
 
    ```
    curl -s http://127.0.0.1:8000/v1/chat/completions \
