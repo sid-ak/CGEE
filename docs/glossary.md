@@ -64,6 +64,7 @@ FR stands for functional requirement, QR for quality requirement, DR for data re
 | DR1 | Use only public specifications and synthetic or seeded repositories as inputs. |
 | DR2 | Record decisions in append-only JSON Lines files. |
 | ER1 | Run all three policies over the same corpus and snapshots. |
+
 ### Components
 
 Defined in the proposal's [components table](research/proposal.md#tbl-components).
@@ -81,6 +82,7 @@ R1–R5 form the runtime layer, and C1–C4 the offline calibration layer.
 | C2 | Replay runner | Replays each edge N times to get decision and p distributions. |
 | C3 | Noise floor | Measures flip rates of control edges across batch sizes. |
 | C4 | Threshold fitting | Fits the band, k and margin above the noise floor. |
+
 ### Policies
 
 Defined in the proposal's [policies table](research/proposal.md#tbl-policies).
@@ -108,6 +110,7 @@ SQ stands for supporting question and EQ for evaluation question. A2 is the rese
 | EQ2 | Does instability concentrate inside the calibrated band? (Premise) |
 | EQ3 | How much divergence comes from the serving stack rather than ambiguity? (Control) |
 | EQ4 | What agreement does each policy reach across replays? (Auditability) |
+
 ### Risks
 
 The risk register of the [v1 work plan](research/archive/work-plan-v1.md#7-risks), renumbered with the RK prefix so it does not collide with the runtime components R1–R5. The milestone and task issues cite risks by these IDs.
