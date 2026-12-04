@@ -1,6 +1,6 @@
 # 0002. Serving environment: vLLM and Qwen3.5-9B on an NVIDIA A40
 
-- Status: Accepted
+- Status: Proposed
 - Date: 2026-12-03
 - Task: T05 (#12)
 

@@ -142,14 +142,16 @@ It also raised an open question for calibration. T05 showed that repeats at temp
 
 Checks:
 
-- `uv run pytest`: 26 tests passed.
+- `uv run pytest`: 28 tests passed after the review fixes (a shared serving-setup model, rejected tied votes, required time zones).
 - The tests were shown to fail when they should:
   - Editing an exported schema file made the drift test fail.
   - Disabling the majority rule made its test fail.
 - `uv run ruff check src tests` passed, including the docstring rules.
 
+- The automated review could not run the tests, so the PR adds a CI workflow that lints, tests and checks the exported schemas on every pull request.
+
 Pending author review:
 
-- The design choices in ADR 0003.
+- The design choices in ADR 0003, and ADR 0002 from T05. Both stay Proposed until reviewed.
 - The wording changes in `docs/requirements.md`.
 
