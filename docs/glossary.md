@@ -43,6 +43,8 @@ Every term, abbreviation and identifier used across the project's documents, in 
 
 Defined in the proposal's [requirements table](research/proposal.md#tbl-requirements).
 
+FR stands for functional requirement, QR for quality requirement, DR for data requirement and ER for evaluation requirement.
+
 | ID | Requirement |
 | --- | --- |
 | FR1 | Evaluate each edge condition once and read the deciding-token probability p. |
@@ -62,12 +64,11 @@ Defined in the proposal's [requirements table](research/proposal.md#tbl-requirem
 | DR1 | Use only public specifications and synthetic or seeded repositories as inputs. |
 | DR2 | Record decisions in append-only JSON Lines files. |
 | ER1 | Run all three policies over the same corpus and snapshots. |
-
-FR stands for functional requirement, QR for quality requirement, DR for data requirement and ER for evaluation requirement.
-
 ### Components
 
 Defined in the proposal's [components table](research/proposal.md#tbl-components).
+
+R1–R5 form the runtime layer, and C1–C4 the offline calibration layer.
 
 | ID | Component | Role |
 | --- | --- | --- |
@@ -80,9 +81,6 @@ Defined in the proposal's [components table](research/proposal.md#tbl-components
 | C2 | Replay runner | Replays each edge N times to get decision and p distributions. |
 | C3 | Noise floor | Measures flip rates of control edges across batch sizes. |
 | C4 | Threshold fitting | Fits the band, k and margin above the noise floor. |
-
-R1–R5 form the runtime layer, and C1–C4 the offline calibration layer.
-
 ### Policies
 
 Defined in the proposal's [policies table](research/proposal.md#tbl-policies).
@@ -97,6 +95,8 @@ Defined in the proposal's [policies table](research/proposal.md#tbl-policies).
 
 Supporting questions are in the proposal's [section 1.6](research/proposal.md#16-supporting-questions), evaluation questions in its [evaluation questions table](research/proposal.md#tbl-eq).
 
+SQ stands for supporting question and EQ for evaluation question. A2 is the research topic the project addresses: natural-language edge semantics and deterministic agent execution.
+
 | ID | Question |
 | --- | --- |
 | SQ1 | How should the determinism of one edge decision be measured? |
@@ -108,9 +108,6 @@ Supporting questions are in the proposal's [section 1.6](research/proposal.md#16
 | EQ2 | Does instability concentrate inside the calibrated band? (Premise) |
 | EQ3 | How much divergence comes from the serving stack rather than ambiguity? (Control) |
 | EQ4 | What agreement does each policy reach across replays? (Auditability) |
-
-A2 is the research topic the project addresses: natural-language edge semantics and deterministic agent execution.
-
 ### Risks
 
 The risk register of the [v1 work plan](research/archive/work-plan-v1.md#7-risks), renumbered with the RK prefix so it does not collide with the runtime components R1–R5. The milestone and task issues cite risks by these IDs.
