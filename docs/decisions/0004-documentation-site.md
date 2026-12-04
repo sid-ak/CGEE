@@ -38,7 +38,7 @@ Build the site with Zensical from a plain `mkdocs.yml` at the repository root, w
 
 ## Consequences
 
-- A broken link between documents fails `uv run --group docs zensical build --strict`, which CI runs on every pull request that is not a draft.
+- A broken link between documents fails `uv run --group docs zensical build --strict`, which CI runs on every pull request that is not a draft. A draft pull request is not built until it is marked ready for review.
 - The site is tied to Zensical. MkDocs 1.6 refuses the repository root as the source folder (tested), so moving back to it would mean moving the documentation into a child folder and changing how the folder READMEs are published.
 - Non-Markdown files in the repository, such as scripts and configuration files, are copied to the site as plain files, so links to them from the documentation keep working. A link to a folder that has no README has no page on the site and points to the folder on GitHub instead.
 - The site is published only from `main`, so a documentation change appears after its pull request merges.
