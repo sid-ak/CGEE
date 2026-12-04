@@ -1,0 +1,43 @@
+name: CI
+
+# Lints and tests the Python package on every pull request, and checks that the committed JSON
+# Schema files match the models they are exported from.
+
+on:
+  pull_request:
+    # `ready_for_review` is not a default type: it is what runs the checks once a draft is marked ready.
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    # Draft pull requests run no CI. A job skipped this way reports success, which is harmless
+    # because a draft cannot be merged. Later jobs reuse the condition with `if: *not-draft`.
+    if: &not-draft ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install the package and its development tools
+        run: uv sync --locked
+
+      - name: Lint, including the docstring rules
+        run: uv run ruff check src tests
+
+      - name: Check formatting
+        run: uv run ruff format --check src tests
+
+      - name: Run the tests
+        run: uv run pytest
+
+      - name: Check the exported JSON Schema matches the models
+        run: |
+          uv run python -m cgee.export_schemas
+          git diff --exit-code schemas/
