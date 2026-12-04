@@ -1,4 +1,4 @@
-# Usage guide
+# Usage Guide
 
 How to reach the serving machine, start the model server and run basic checks. This guide grows as components are added.
 

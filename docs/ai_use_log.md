@@ -1,4 +1,4 @@
-# AI-use log
+# AI-Use Log
 
 This log records all AI-assisted work in the CGEE project, with one entry per day. It is the source for the final report's AI-use disclosure and the AI-use note in the final presentation.
 
