@@ -1,6 +1,6 @@
 # Data
 
-Records produced by runs. Raw records are append-only JSON Lines files and are never edited: cleaning and aggregation happen in derived files under `analysis/`, so that every reported number can be traced back to the replays that produced it.
+Records produced by runs. Every record in this folder, pilot runs included, is raw: an append-only JSON Lines file that is never edited. Cleaning and aggregation happen in derived files under `analysis/`, so that every reported number can be traced back to the replays that produced it.
 
 | Folder | Contents | Written by |
 | --- | --- | --- |
