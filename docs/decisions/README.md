@@ -19,3 +19,4 @@ These are different from the decision records in `schemas/`, which are the per-t
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
 | [0002](0002-serving-environment.md) | Serving environment: vLLM and Qwen3.5-9B on an NVIDIA A40 | Proposed |
 | [0003](0003-decision-record-and-gate-config-schemas.md) | Decision record and gate configuration schemas | Proposed |
+| [0004](0004-documentation-site.md) | Documentation site: Zensical, built from the repository root, on GitHub Pages | Proposed |

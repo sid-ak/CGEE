@@ -50,6 +50,7 @@ markdown_extensions:
 
 nav:
   - Overview: README.md
+  - Requirements: docs/requirements.md
   - Usage Guide: docs/usage.md
   - Research:
       - Research Proposal: docs/research/proposal.md
@@ -58,6 +59,19 @@ nav:
           - 13-Week Schedule, v1: docs/research/archive/schedule-v1.md
           - Research Work Plan, v1: docs/research/archive/work-plan-v1.md
   - Decisions:
+      - Overview: docs/decisions/README.md
+      - docs/decisions/0001-record-architecture-decisions.md
+      - docs/decisions/0002-serving-environment.md
+      - docs/decisions/0003-decision-record-and-gate-config-schemas.md
       - docs/decisions/0004-documentation-site.md
+      - Template: docs/decisions/template.md
+  - Data and Code:
+      - Schemas: schemas/README.md
+      - Configurations: configs/README.md
+      - Corpus: corpus/README.md
+      - Data: data/README.md
+      - Analysis: analysis/README.md
+      - Scripts: scripts/README.md
   - Project Records:
+      - Weekly Records: docs/weekly/README.md
       - AI-Use Log: docs/ai_use_log.md

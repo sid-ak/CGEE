@@ -41,8 +41,8 @@ The plan lives in this repository's [GitHub issues](https://github.com/sid-ak/CG
 
 | Path | Contents |
 | --- | --- |
-| [`src/cgee/`](src/cgee/) | The Python package: the schema models, and later the runtime gate and calibration harness |
-| [`tests/`](tests/) | Tests for the Python package |
+| [`src/cgee/`](https://github.com/sid-ak/CGEE/tree/main/src/cgee) | The Python package: the schema models, and later the runtime gate and calibration harness |
+| [`tests/`](https://github.com/sid-ak/CGEE/tree/main/tests) | Tests for the Python package |
 | [`schemas/`](schemas/) | JSON Schema exported from the models, and example records |
 | [`configs/`](configs/) | Serving environment manifest and fitted gate configurations |
 | [`corpus/`](corpus/) | Frozen edge conditions, state snapshots, hashes, control edges and predicate rewrites |
@@ -60,19 +60,14 @@ Each folder in the table, other than the Python package and its tests, has a REA
 
 ## Development
 
-The Python package uses [uv](https://docs.astral.sh/uv/) and Python 3.12.
+The project uses [uv](https://docs.astral.sh/uv/) and Python 3.12. The documentation site is built with [Zensical](https://zensical.org/) from [`mkdocs.yml`](mkdocs.yml), with the repository root as its source folder, so every Markdown file is published at its own path.
 
 1. `uv sync`: create the environment and install the package with its development tools.
 2. `uv run pytest`: run the tests.
 3. `uv run ruff check src tests`: lint, including the rule that every module, class and function has a docstring.
 4. `uv run python -m cgee.export_schemas`: regenerate the JSON Schema files after changing a model.
-
-## Development
-
-The project uses [uv](https://docs.astral.sh/uv/) and Python 3.12. The documentation site is built with [Zensical](https://zensical.org/) from [`mkdocs.yml`](mkdocs.yml), with the repository root as its source folder, so every Markdown file is published at its own path.
-
-1. `uv run --group docs zensical serve`: preview the documentation site at http://localhost:8000, rebuilding on every change.
-2. `uv run --group docs zensical build --strict`: build the site into `site/`, failing on a link to a page that does not exist.
+5. `uv run --group docs zensical serve`: preview the documentation site at http://localhost:8000, rebuilding on every change.
+6. `uv run --group docs zensical build --strict`: build the site into `site/`, failing on a link to a page that does not exist.
 
 ## Status
 
