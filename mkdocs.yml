@@ -53,8 +53,11 @@ nav:
   - Usage guide: docs/usage.md
   - Research:
       - Proposal: docs/research/proposal.md
-      - 13-week schedule, v1: docs/research/schedule-v1.md
-      - Research work plan, v1: docs/research/work-plan-v1.md
+      - Schedule and work plan: docs/research/plan.md
+      - Glossary: docs/glossary.md
+      - Archive:
+          - 13-week schedule, v1: docs/research/archive/schedule-v1.md
+          - Research work plan, v1: docs/research/archive/work-plan-v1.md
   - Decisions:
       - docs/decisions/0004-documentation-site.md
   - Project records:
