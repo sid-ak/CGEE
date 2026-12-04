@@ -31,7 +31,7 @@ How the three policies are recorded:
   - `escalated_human`: P2, unsettled vote, no typed predicate.
   - `predicate`: P3, decided by the typed predicate with no model call.
 - The routing decision is a boolean: true when the condition holds.
-- The first model call is recorded separately (`first_decision`, `first_probability`), and the vote counts only the k resampled evaluations. The settlement margin is a number of votes.
+- The first model call has its own fields (`first_decision`, `first_probability`), separate from `votes`, as the [FR3 clarification](../requirements.md#changes-from-the-research-proposal) requires.
 - Human escalation during replays follows the [FR4 change](../requirements.md#changes-from-the-research-proposal), so that one escalation does not stop the experiment. In production use the pipeline would stop at that transition.
 - Rules that tie fields together are checked by the Pydantic model only. Examples:
   - A resampled decision carries its votes.
