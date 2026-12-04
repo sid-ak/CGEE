@@ -58,7 +58,13 @@ nav:
       - Archive:
           - 13-Week Schedule, v1: docs/research/archive/schedule-v1.md
           - Research Work Plan, v1: docs/research/archive/work-plan-v1.md
-  - Decisions: docs/decisions/
+  - Decisions:
+      - Overview: docs/decisions/README.md
+      - docs/decisions/0001-record-architecture-decisions.md
+      - docs/decisions/0002-serving-environment.md
+      - docs/decisions/0003-decision-record-and-gate-config-schemas.md
+      - docs/decisions/0004-documentation-site.md
+      - Template: docs/decisions/template.md
   - Data and Code:
       - Schemas: schemas/README.md
       - Configurations: configs/README.md
