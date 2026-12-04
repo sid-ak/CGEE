@@ -47,7 +47,7 @@ model:
     model.safetensors-00004-of-00004.safetensors: b62b0c4cd7e44edee103ee8f4fe225f246d5e768e07bfd5f25b63a8aa1fdd0c6
 
 server:
-  launch_script: scripts/serve.sh  # holds every server flag, including batch size 1 (--max-num-seqs 1)
+  launch_script: scripts/serve.sh  # holds every server flag
   endpoint: http://127.0.0.1:8000/v1/chat/completions
   request_settings:           # sent with every edge evaluation
     temperature: 0
