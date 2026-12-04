@@ -89,8 +89,12 @@ Verification performed:
   - GitHub API queries confirmed one component label per task, the Task type on every task and record, and T30's thirteen blockers.
 - Institution references: a dry run confirmed no institution-specific term remained before applying, and a second run after applying reported no remaining changes.
 - M1 briefs: the content was drawn from the research proposal and plan, and from the Week 3 progress notes for the hosted-API limitation and the hardware options.
-- Usage guide: the commands came from the session that set up the machine; the request example was not yet run in its curl form (checked in T05).
-- Review workflow: the YAML parsed; the first run failed because the Claude GitHub App was not yet installed on the repository.
+- Usage guide:
+  - The commands came from the session that set up the machine.
+  - The request example had not yet been run in its curl form (checked in T05).
+- Review workflow:
+  - The YAML parsed.
+  - The first run failed because the Claude GitHub App was not yet installed on the repository.
 - Weekly links: tested on W02 first, then checked from the task side that every task except T30 relates to at least one week.
 - Pending author review:
   - The README text.
