@@ -1,24 +1,22 @@
 # AI-Use Log
 
-This log records all AI-assisted work in the CGEE project, with one entry per day. It is the source for the final report's AI-use disclosure and the AI-use note in the final presentation.
+This log records the AI-assisted work in the CGEE project, with one entry per task. Each entry is written in the pull request that completes the task. It is the source for the final report's AI-use disclosure and the AI-use note in the final presentation.
 
 ## Scope
 
 - Covered: AI used for planning, coding, analysis, writing, editing and slides.
 - Not covered: the locally served model whose edge decisions are studied. That model is part of the system under study, and its calls are recorded in the run traces, not here.
 
-## Entry fields
+## Entry format
 
-Each daily entry records:
-
-- Date.
-- Tool and model.
-- Work done: each AI-assisted activity that day, with its purpose and the accepted output and affected artifacts.
-- Verification performed. Only checks that actually happened are recorded, and checks still owed by the author are marked as pending.
+- Heading: the task number, linked to its GitHub issue.
+- Body: a brief of how AI was used for the task. The brief has no fixed format yet.
 
 ## Entries
 
-### 2026-11-19
+### Before T04
+
+All AI-assisted work before T04, covering T01 ([#8](https://github.com/sid-ak/CGEE/issues/8)), T02 ([#9](https://github.com/sid-ak/CGEE/issues/9)), T04.1 ([#70](https://github.com/sid-ak/CGEE/issues/70)) and repository setup. Recorded November 19 and December 3, 2026, as one entry per day before the log moved to one entry per task.
 
 Tool and model: Claude Code desktop app, Claude Opus 5.5 (`claude-opus-5-5`).
 
@@ -69,6 +67,16 @@ Work done:
      - "What this is" and "What it takes" sections, followed by the existing fields under "Details", on M1, T03, T04, T04.1, T05 and T06.
      - A shorter single-section version was tried and rejected in favor of this one.
 
+10. Usage guide (December 3).
+    - Purpose: Document how to reach the GPU machine, start the model server and run basic checks.
+    - Output: `docs/usage.md` (commit `fa2005f`).
+11. Automated pull-request review (December 3).
+    - Purpose: Review every pull request with Claude before it merges, adapted from a workflow used in another of the author's repositories.
+    - Output: `.github/workflows/claude-code-review.yml` (commit `6489ee0`, pull request #71).
+12. Weekly records linked to tasks (December 3).
+    - Purpose: Link each weekly record issue to the task issues it covers with GitHub's "Relates to" relationship.
+    - Output: W02–W13 linked to their tasks, matching the author's W01 → T01 link.
+
 Verification performed:
 
 - Push results confirmed each commit reached `origin/main`.
@@ -81,8 +89,15 @@ Verification performed:
   - GitHub API queries confirmed one component label per task, the Task type on every task and record, and T30's thirteen blockers.
 - Institution references: a dry run confirmed no institution-specific term remained before applying, and a second run after applying reported no remaining changes.
 - M1 briefs: the content was drawn from the research proposal and plan, and from the Week 3 progress notes for the hosted-API limitation and the hardware options.
+- Usage guide: the commands came from the session that set up the machine; the request example was not yet run in its curl form (checked in T05).
+- Review workflow: the YAML parsed; the first run failed because the Claude GitHub App was not yet installed on the repository.
+- Weekly links: tested on W02 first, then checked from the task side that every task except T30 relates to at least one week.
 - Pending author review:
   - The README text.
   - The issue content against the original plan.
   - The guideline summary against the original documents.
   - The M1 briefs.
+
+### T04 ([#11](https://github.com/sid-ak/CGEE/issues/11))
+
+Claude Code (Claude Opus 5.5) proposed and wrote the repository layout from the folders listed in the issue, the folder READMEs, the decision-record setup (`docs/decisions/` with a template and ADR 0001), the README layout section and this log's move to one entry per task. The author chose the per-task log format and asked for decision records. Checked: the tree was listed after the change, and every folder README was read against the issue's folder list.
