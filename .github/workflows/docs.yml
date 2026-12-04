@@ -1,8 +1,7 @@
 name: Docs
 
 # Builds the documentation site on every pull request, failing on a link to a page that does not
-# exist, and publishes it to GitHub Pages on every push to main. The reasons for the setup are in
-# docs/decisions/0004-documentation-site.md.
+# exist, and publishes it to GitHub Pages on every push to main.
 
 on:
   pull_request:
