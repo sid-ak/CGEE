@@ -2,6 +2,8 @@
 
 Measuring and reducing run-to-run routing divergence in Attractor-style coding pipelines.
 
+The documentation is published at [sid-ak.github.io/CGEE](https://sid-ak.github.io/CGEE/).
+
 ## Overview
 
 In an Attractor-style pipeline, a language model chooses the next stage by judging edge conditions written in natural language. The same condition, given the same input, can be judged differently from one run to the next, and the divergence goes unrecorded.
@@ -34,6 +36,13 @@ The plan lives in this repository's [GitHub issues](https://github.com/sid-ak/CG
   - Each milestone issue lists the risks that trigger in its window, the completion criteria it satisfies, and the contributions it provides evidence for.
   - Each task issue lists the risks that threaten it.
   - A risk that fires gets the `risk triggered` label.
+
+## Development
+
+The project uses [uv](https://docs.astral.sh/uv/) and Python 3.12. The documentation site is built with [Zensical](https://zensical.org/) from [`mkdocs.yml`](mkdocs.yml), with the repository root as its source folder, so every Markdown file is published at its own path.
+
+1. `uv run --group docs zensical serve`: preview the documentation site at http://localhost:8000, rebuilding on every change.
+2. `uv run --group docs zensical build --strict`: build the site into `site/`, failing on a link to a page that does not exist.
 
 ## Status
 
