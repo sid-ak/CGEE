@@ -56,7 +56,7 @@ The plan lives in this repository's [GitHub issues](https://github.com/sid-ak/CG
 | [`docs/ai_use_log.md`](docs/ai_use_log.md) | AI-assisted work, one entry per task |
 | [`mkdocs.yml`](mkdocs.yml) | Configuration of the documentation site |
 
-Each folder in the table, other than the Python package and its tests, has a README stating its rules, such as which files are immutable and which task writes them.
+Each folder in the table, other than the Python package and its tests, has a README stating its rules, such as which files are immutable.
 
 ## Development
 
