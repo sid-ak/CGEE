@@ -1,6 +1,6 @@
 # 0004. Documentation site: Zensical, built from the repository root, on GitHub Pages
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-04
 - Task: none
 
