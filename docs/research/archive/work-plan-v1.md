@@ -34,7 +34,7 @@ Scope carried forward (proposal Sections 1.9–1.12).
 - What is measured: repeatability, cost and expressiveness.
 - Out of scope: decision correctness, end-to-end pipeline re-execution, production systems, and proprietary code (Section 1.10).
 
-Note on the A2 topic instruction. The Prompt Pack's A2 instruction mentions correctness labels and reference comparison. The approved proposal explicitly excludes correctness (Section 1.10, first delimitation). This plan therefore keeps repeatability as the measured construct. It records "consistency is not correctness" as a stated limitation and does not add a correctness study.
+Note on the A2 topic instruction. Planning guidance for the A2 topic mentions correctness labels and reference comparison. The approved proposal explicitly excludes correctness (Section 1.10, first delimitation). This plan therefore keeps repeatability as the measured construct. It records "consistency is not correctness" as a stated limitation and does not add a correctness study.
 
 Expected contributions (proposal Chapter 6). These remain expected until evidence supports them. A rigorous null or negative result satisfies the completion criteria in Section 12.
 
@@ -283,7 +283,7 @@ Deliverables:
 | # | Change | Reason | Effect |
 |---|---|---|---|
 | 1 | The 10-week plan is remapped to 13 working weeks; milestone dates moved (Section 3) | Term calendar | No scope change. The extra weeks hold the pilot, the W6 presentation, the W8 freeze and report revision. |
-| 2 | Pilot (T15) and W6 presentation added | Syllabus requirements | Pilot traces are labeled development and excluded from final data |
-| 3 | Study freeze (T21) added before final runs | Syllabus W8; separation of final evaluation | Strengthens the pre-specification of analysis rules |
+| 2 | Pilot (T15) and W6 presentation added | Planned checkpoints | Pilot traces are labeled development and excluded from final data |
+| 3 | Study freeze (T21) added before final runs | Study freeze before final evaluation | Strengthens the pre-specification of analysis rules |
 | 4 | WP1 starts in W3 rather than Week 1; R2 and R6 triggers re-dated | Plans delivered in W2 | M1 is due Nov 15 |
 | 5 | Compute is specified as Azure GPU or a local Mac; engine chosen in T05 | Confirmed access | Consistent with the proposal's "local serving engine such as vLLM" |
