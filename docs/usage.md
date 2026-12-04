@@ -4,12 +4,7 @@ How to reach the serving machine, start the model server and run basic checks. T
 
 ## Serving environment
 
-The decision model runs on a cloud virtual machine with one GPU:
-
-- Machine: `cgee-serve`, Ubuntu 24.04, 8 vCPU, 32 GB RAM, 200 GB disk.
-- GPU: NVIDIA A40 (46 GB), NVIDIA driver 620.70.06 (server branch, open kernel module).
-- Inference server: vLLM 0.34.0 with PyTorch 2.14.0 (CUDA 13.0), in the Python environment `~/vllm-env`.
-- Model: `Qwen/Qwen3.5-9B` in bf16, pinned to commit `c202236235762e1c871ad0ccb60c8ee5ba337b9a`, stored in `~/models/Qwen3.5-9B`.
+The decision model runs on a cloud virtual machine, `cgee-serve`, with one NVIDIA A40 GPU, serving Qwen3.5-9B through vLLM. The exact stack (driver, library versions, model revision and weight hashes) is recorded in [configs/serving_environment.yaml](../configs/serving_environment.yaml), and the reasons for it in [ADR 0002](decisions/0002-serving-environment.md).
 
 The machine bills per hour only while it is running, so it is stopped between work sessions.
 
@@ -45,38 +40,23 @@ The VM is started and stopped from the compute console (Virtual Machines → `cg
 
 ## Model server
 
-The server does not start on boot. After each VM start:
+The server does not start on boot. [scripts/serve.sh](../scripts/serve.sh) starts it with the pinned settings, each explained in the script's comments, and refuses to start a second copy.
 
-1. `ssh cgee-serve`: log in.
-2. `source ~/vllm-env/bin/activate`: enter the Python environment.
-3. Start the server in the background:
-
-   ```
-   nohup vllm serve ~/models/Qwen3.5-9B \
-     --served-model-name qwen3.5-9b \
-     --seed 0 \
-     --max-num-seqs 1 \
-     --max-model-len 8192 \
-     --max-logprobs 20 \
-     --language-model-only \
-     --gpu-memory-utilization 0.90 \
-     --host 127.0.0.1 --port 8000 \
-     > ~/vllm-serve.log 2>&1 &
-   ```
-
-   - `--max-num-seqs 1` processes one request at a time, which pins the batch size.
-   - `--language-model-only` turns off the model's image and video inputs.
-   - `--host 127.0.0.1` keeps the server reachable only from inside the VM.
-4. `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/health`: prints `200` once the server is ready, about two minutes after starting.
-5. `tail -f ~/vllm-serve.log`: follow the server log; `Application startup complete.` marks readiness.
-6. `pkill -f '[v]llm serve'`: stop the server. The brackets stop the pattern from matching the `pkill` command itself.
+1. `scp scripts/serve.sh scripts/probe_logprobs.py cgee-serve:~/`: copy the scripts to the VM (needed once, and again after either changes).
+2. `ssh cgee-serve 'bash ~/serve.sh'`: start the server in the background, logging to `~/vllm-serve.log`.
+3. `ssh cgee-serve 'curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/health'`: prints `200` once the server is ready, about two minutes after starting.
+4. `ssh cgee-serve 'tail -f ~/vllm-serve.log'`: follow the server log, where `Application startup complete.` marks readiness.
+5. `ssh cgee-serve "pkill -f '[v]llm serve'"`: stop the server. The brackets stop the pattern from matching the `pkill` command itself.
 
 ## Basic checks
 
+Run on the VM after `ssh cgee-serve`.
+
 1. `nvidia-smi`: GPU, driver version and memory use. With the server running, about 40 GB is in use: vLLM reserves 90% of GPU memory at startup for the model and its request cache.
 2. `pgrep -fa '[v]llm serve'`: shows whether the server process is running.
-3. `free -g`: memory on the VM. Most of the "used" memory is file cache from reading the model weights, which Linux releases on demand.
-4. A single yes/no request that returns the probability of the answer token:
+3. `python3 ~/probe_logprobs.py 10`: sends one yes/no edge question ten times and prints the answer token's probability for each. The last line, `distinct results across 10 runs: 1`, means every repeat was identical.
+4. `free -g`: memory on the VM. Most of the "used" memory is file cache from reading the model weights, which Linux releases on demand.
+5. A single yes/no request that returns the probability of the answer token:
 
    ```
    curl -s http://127.0.0.1:8000/v1/chat/completions \

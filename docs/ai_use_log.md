@@ -1,24 +1,22 @@
 # AI-Use Log
 
-This log records all AI-assisted work in the CGEE project, with one entry per day. It is the source for the final report's AI-use disclosure and the AI-use note in the final presentation.
+This log records the AI-assisted work in the CGEE project, with one entry per task. Each entry is written in the pull request that completes the task. It is the source for the final report's AI-use disclosure and the AI-use note in the final presentation.
 
 ## Scope
 
 - Covered: AI used for planning, coding, analysis, writing, editing and slides.
 - Not covered: the locally served model whose edge decisions are studied. That model is part of the system under study, and its calls are recorded in the run traces, not here.
 
-## Entry fields
+## Entry format
 
-Each daily entry records:
-
-- Date.
-- Tool and model.
-- Work done: each AI-assisted activity that day, with its purpose and the accepted output and affected artifacts.
-- Verification performed. Only checks that actually happened are recorded, and checks still owed by the author are marked as pending.
+- Heading: the task number, linked to its GitHub issue.
+- Body: a brief of how AI was used for the task. The brief has no fixed format yet.
 
 ## Entries
 
-### 2026-11-19
+### Before T04
+
+All AI-assisted work before T04, covering T01 ([#8](https://github.com/sid-ak/CGEE/issues/8)), T02 ([#9](https://github.com/sid-ak/CGEE/issues/9)), T04.1 ([#70](https://github.com/sid-ak/CGEE/issues/70)) and repository setup. Recorded November 19 and December 3, 2026, as one entry per day before the log moved to one entry per task.
 
 Tool and model: Claude Code desktop app, Claude Opus 5.5 (`claude-opus-5-5`).
 
@@ -69,6 +67,16 @@ Work done:
      - "What this is" and "What it takes" sections, followed by the existing fields under "Details", on M1, T03, T04, T04.1, T05 and T06.
      - A shorter single-section version was tried and rejected in favor of this one.
 
+10. Usage guide (December 3).
+    - Purpose: Document how to reach the GPU machine, start the model server and run basic checks.
+    - Output: `docs/usage.md` (commit `fa2005f`).
+11. Automated pull-request review (December 3).
+    - Purpose: Review every pull request with Claude before it merges, adapted from a workflow used in another of the author's repositories.
+    - Output: `.github/workflows/claude-code-review.yml` (commit `6489ee0`, pull request #71).
+12. Weekly records linked to tasks (December 3).
+    - Purpose: Link each weekly record issue to the task issues it covers with GitHub's "Relates to" relationship.
+    - Output: W02–W13 linked to their tasks, matching the author's W01 → T01 link.
+
 Verification performed:
 
 - Push results confirmed each commit reached `origin/main`.
@@ -81,8 +89,67 @@ Verification performed:
   - GitHub API queries confirmed one component label per task, the Task type on every task and record, and T30's thirteen blockers.
 - Institution references: a dry run confirmed no institution-specific term remained before applying, and a second run after applying reported no remaining changes.
 - M1 briefs: the content was drawn from the research proposal and plan, and from the Week 3 progress notes for the hosted-API limitation and the hardware options.
+- Usage guide:
+  - The commands came from the session that set up the machine.
+  - The request example had not yet been run in its curl form (checked in T05).
+- Review workflow:
+  - The YAML parsed.
+  - The first run failed because the Claude GitHub App was not yet installed on the repository.
+- Weekly links: tested on W02 first, then checked from the task side that every task except T30 relates to at least one week.
 - Pending author review:
   - The README text.
   - The issue content against the original plan.
   - The guideline summary against the original documents.
   - The M1 briefs.
+
+### T04 ([#11](https://github.com/sid-ak/CGEE/issues/11))
+
+Claude Code (Claude Opus 5.5) proposed and wrote the repository layout from the folders listed in the issue, the folder READMEs, the decision-record setup (`docs/decisions/` with a template and ADR 0001), the README layout section and this log's move to one entry per task. The author chose the per-task log format and asked for decision records. Checked: the tree was listed after the change, and every folder README was read against the issue's folder list.
+
+### T05 ([#12](https://github.com/sid-ak/CGEE/issues/12))
+
+Claude Code (Claude Opus 5.5) did most of the hands-on work, with the author approving each step that spent money or downloaded files:
+
+- Compared the serving options, read the cloud platform's documentation, and recommended a dedicated A40 virtual machine over the Mac and the platform's shared model gateway.
+- Created the virtual machine and added the author's SSH public key through the platform's web console, after the author signed in.
+- Installed the NVIDIA driver and vLLM over SSH, chose Qwen3.5-9B, and downloaded it pinned to a commit after the author approved the 19.3 GB download.
+- Wrote the probe that confirmed log-probabilities and identical repeats, the server script, the environment manifest, ADR 0002 and the usage-guide changes.
+
+Checks:
+
+- Weight hashes compared with the hashes Hugging Face publishes for the pinned revision: all four matched.
+- `scripts/probe_logprobs.py 10` gave one distinct result, both before and after a full restart of the machine and the server.
+- `scripts/serve.sh` refused a second start while the server was running.
+- The usage guide's curl example returned a token and its log-probabilities.
+
+Mistakes along the way, each caught and fixed during the session:
+
+- The first server start failed because the image has no C compiler.
+- Two process checks matched their own command lines.
+- Log timestamps were first estimated rather than read from the clock.
+
+A local command log, not committed, has every command and its output.
+
+### T03 ([#10](https://github.com/sid-ak/CGEE/issues/10))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Extracted FR1–FR9 and the decision-record fields from the research proposal.
+- Proposed the wording changes and the schema design: one record type for all policies with a gate-branch field, a boolean decision, a vote over the k resamples only, and human escalations recorded without a decision.
+- Wrote the Pydantic models, the JSON Schema export, the example records, the tests, the Python project setup, the requirements document and ADR 0003.
+
+It also raised an open question for calibration. T05 showed that repeats at temperature 0 are identical, so resampling will need a temperature above 0.
+
+Checks:
+
+- `uv run pytest`: 28 tests passed after the review fixes (a shared serving-setup model, rejected tied votes, required time zones).
+- The tests were shown to fail when they should:
+  - Editing an exported schema file made the drift test fail.
+  - Disabling the majority rule made its test fail.
+- `uv run ruff check src tests` passed, including the docstring rules.
+- The automated review could not run the tests, so the PR adds a CI workflow that lints, tests and checks the exported schemas on every pull request.
+
+Pending author review:
+
+- The wording changes in `docs/requirements.md`.
+

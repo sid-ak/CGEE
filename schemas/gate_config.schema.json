@@ -1,0 +1,102 @@
+{
+  "$defs": {
+    "ServingSetup": {
+      "additionalProperties": false,
+      "description": "The model and serving setup a decision ran under, or a gate configuration was fitted on.",
+      "properties": {
+        "batch_size": {
+          "description": "Batch size the server ran with.",
+          "minimum": 1,
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "model": {
+          "description": "Model repository, for example Qwen/Qwen3.5-9B.",
+          "title": "Model",
+          "type": "string"
+        },
+        "model_revision": {
+          "description": "Exact model revision (commit hash) that was served.",
+          "title": "Model Revision",
+          "type": "string"
+        },
+        "serving_manifest": {
+          "description": "Path of the serving environment manifest in configs/.",
+          "title": "Serving Manifest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "model_revision",
+        "serving_manifest",
+        "batch_size"
+      ],
+      "title": "ServingSetup",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Gate settings fitted by calibration and read by the runtime gate.",
+  "properties": {
+    "band_lower": {
+      "description": "Lower band boundary on the deciding probability.",
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Band Lower",
+      "type": "number"
+    },
+    "band_upper": {
+      "description": "Upper band boundary on the deciding probability.",
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Band Upper",
+      "type": "number"
+    },
+    "config_id": {
+      "description": "Identifier that decision records cite in run.gate_config_id.",
+      "title": "Config Id",
+      "type": "string"
+    },
+    "fitted_for": {
+      "$ref": "#/$defs/ServingSetup",
+      "description": "The setup the thresholds were fitted on; valid only for it."
+    },
+    "fitted_on": {
+      "description": "Date the thresholds were fitted.",
+      "format": "date",
+      "title": "Fitted On",
+      "type": "string"
+    },
+    "resample_count": {
+      "description": "k: resampled evaluations for an in-band decision.",
+      "minimum": 1,
+      "title": "Resample Count",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "settlement_margin": {
+      "description": "Votes by which the majority must lead for the decision to settle.",
+      "minimum": 1,
+      "title": "Settlement Margin",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "config_id",
+    "fitted_on",
+    "fitted_for",
+    "band_lower",
+    "band_upper",
+    "resample_count",
+    "settlement_margin"
+  ],
+  "title": "GateConfig",
+  "type": "object"
+}

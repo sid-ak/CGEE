@@ -1,0 +1,272 @@
+{
+  "$defs": {
+    "GateBranch": {
+      "description": "The path a single routing decision took through its policy.",
+      "enum": [
+        "single_shot",
+        "accepted",
+        "settled",
+        "escalated_predicate",
+        "escalated_human",
+        "predicate"
+      ],
+      "title": "GateBranch",
+      "type": "string"
+    },
+    "Policy": {
+      "description": "The routing policy a run uses.",
+      "enum": [
+        "single_shot",
+        "confidence_gated",
+        "predicate_hardened"
+      ],
+      "title": "Policy",
+      "type": "string"
+    },
+    "RunMetadata": {
+      "additionalProperties": false,
+      "description": "What a decision was made under, so that every decision is attributable.",
+      "properties": {
+        "batch_size": {
+          "description": "Batch size the server ran with.",
+          "minimum": 1,
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "gate_config_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "config_id of the gate configuration in force. Required for the confidence-gated policy.",
+          "title": "Gate Config Id"
+        },
+        "model": {
+          "description": "Model repository, for example Qwen/Qwen3.5-9B.",
+          "title": "Model",
+          "type": "string"
+        },
+        "model_revision": {
+          "description": "Exact model revision (commit hash) that was served.",
+          "title": "Model Revision",
+          "type": "string"
+        },
+        "seed": {
+          "description": "Sampling seed sent with the model calls.",
+          "title": "Seed",
+          "type": "integer"
+        },
+        "serving_manifest": {
+          "description": "Path of the serving environment manifest in configs/.",
+          "title": "Serving Manifest",
+          "type": "string"
+        },
+        "temperature": {
+          "description": "Sampling temperature sent with the model calls.",
+          "minimum": 0,
+          "title": "Temperature",
+          "type": "number"
+        }
+      },
+      "required": [
+        "model",
+        "model_revision",
+        "serving_manifest",
+        "batch_size",
+        "seed",
+        "temperature"
+      ],
+      "title": "RunMetadata",
+      "type": "object"
+    },
+    "Votes": {
+      "additionalProperties": false,
+      "description": "How the k resampled evaluations of one decision split between the two outcomes.",
+      "properties": {
+        "fails": {
+          "description": "Resampled evaluations that judged the condition not to hold.",
+          "minimum": 0,
+          "title": "Fails",
+          "type": "integer"
+        },
+        "holds": {
+          "description": "Resampled evaluations that judged the condition to hold.",
+          "minimum": 0,
+          "title": "Holds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "holds",
+        "fails"
+      ],
+      "title": "Votes",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One routing decision: one line of the append-only JSON Lines trace.",
+  "properties": {
+    "completion_tokens": {
+      "description": "Generated tokens across all of this decision's calls.",
+      "minimum": 0,
+      "title": "Completion Tokens",
+      "type": "integer"
+    },
+    "condition": {
+      "description": "The edge condition as evaluated, in natural language.",
+      "title": "Condition",
+      "type": "string"
+    },
+    "decision": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The routing decision: true when the condition holds.",
+      "title": "Decision"
+    },
+    "edge_id": {
+      "description": "Identifier of the edge in the corpus.",
+      "title": "Edge Id",
+      "type": "string"
+    },
+    "escalation_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Why the decision was escalated.",
+      "title": "Escalation Reason"
+    },
+    "first_decision": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The first call's judgment: true when the condition holds.",
+      "title": "First Decision"
+    },
+    "first_probability": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Probability of the deciding token in the first call.",
+      "title": "First Probability"
+    },
+    "gate_branch": {
+      "$ref": "#/$defs/GateBranch"
+    },
+    "inference_calls": {
+      "description": "Model calls made for this decision.",
+      "minimum": 0,
+      "title": "Inference Calls",
+      "type": "integer"
+    },
+    "latency_ms": {
+      "description": "Wall-clock time for the whole decision, in milliseconds.",
+      "minimum": 0,
+      "title": "Latency Ms",
+      "type": "number"
+    },
+    "policy": {
+      "$ref": "#/$defs/Policy"
+    },
+    "prompt_tokens": {
+      "description": "Prompt tokens across all of this decision's calls.",
+      "minimum": 0,
+      "title": "Prompt Tokens",
+      "type": "integer"
+    },
+    "recorded_at": {
+      "description": "When the decision finished, with a time zone.",
+      "format": "date-time",
+      "title": "Recorded At",
+      "type": "string"
+    },
+    "replay_index": {
+      "description": "Position of this replay within its edge's series, from 0.",
+      "minimum": 0,
+      "title": "Replay Index",
+      "type": "integer"
+    },
+    "run": {
+      "$ref": "#/$defs/RunMetadata"
+    },
+    "run_id": {
+      "description": "Identifier shared by every record of one run.",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "snapshot_hash": {
+      "description": "SHA-256 of the frozen upstream state snapshot.",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Snapshot Hash",
+      "type": "string"
+    },
+    "votes": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Votes"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The resampled vote, when there was one."
+    }
+  },
+  "required": [
+    "run_id",
+    "policy",
+    "edge_id",
+    "replay_index",
+    "recorded_at",
+    "condition",
+    "snapshot_hash",
+    "gate_branch",
+    "decision",
+    "inference_calls",
+    "prompt_tokens",
+    "completion_tokens",
+    "latency_ms",
+    "run"
+  ],
+  "title": "DecisionRecord",
+  "type": "object"
+}
