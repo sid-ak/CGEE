@@ -1,0 +1,5 @@
+{
+  "edge_id": "smoke-tests-pass",
+  "condition": "The test suite output shows that all tests passed.",
+  "snapshot": "$ pytest\n============================= test session starts ==============================\ncollected 48 items\n\ntests/test_api.py ........................                                [ 50%]\ntests/test_models.py ......................sx                            [100%]\n\n=================== 46 passed, 1 skipped, 1 xfailed in 4.81s ===================\n"
+}
