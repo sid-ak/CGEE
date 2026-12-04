@@ -1,6 +1,6 @@
 # Research Proposal
 
-The research proposal this project carries out, dated October 2, 2026. It is reproduced in full, without its title page and acknowledgments. Its abbreviations and key terms are on the [glossary](../glossary.md) page. The current plan is in [schedule and work plan](plan.md).
+The research proposal this project carries out, dated October 2, 2026. It is reproduced in full, without its title page and acknowledgments. Its abbreviations and key terms are on the [glossary](../glossary.md) page. The current plan is in the [GitHub issues](https://github.com/sid-ak/CGEE/issues).
 
 ## AI Use Disclosure
 

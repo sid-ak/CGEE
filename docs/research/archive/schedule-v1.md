@@ -1,7 +1,7 @@
 # 13-Week Schedule, v1
 
 !!! note "Archived plan"
-    This is version 1 of the plan, dated November 8, 2026, kept as a record. The current plan is [schedule and work plan](../plan.md), and every change is made in the [GitHub issues](https://github.com/sid-ak/CGEE/issues).
+    This is version 1 of the plan, dated November 8, 2026, kept as a record. The current plan is in the [GitHub issues](https://github.com/sid-ak/CGEE/issues), where every change is made.
 
 | | |
 |---|---|
