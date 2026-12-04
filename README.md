@@ -64,7 +64,7 @@ The project uses [uv](https://docs.astral.sh/uv/) and Python 3.12. The documenta
 
 1. `uv sync`: create the environment and install the package with its development tools.
 2. `uv run pytest`: run the tests.
-3. `uv run ruff check src tests`: lint, including the rule that every module, class and function has a docstring.
+3. `uv run ruff check`: lint the package, tests and scripts, including the rule that every module, class and function has a docstring.
 4. `uv run python -m cgee.export_schemas`: regenerate the JSON Schema files after changing a model.
 5. `uv run --group docs zensical serve`: preview the documentation site at http://localhost:8000, rebuilding on every change.
 6. `uv run --group docs zensical build --strict`: build the site into `site/`, failing on a link to a page that does not exist.
