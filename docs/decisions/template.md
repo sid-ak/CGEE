@@ -1,4 +1,4 @@
-# NNNN. Title of the decision
+# NNNN. Title of the Decision
 
 - Status: Accepted | Superseded by NNNN
 - Date: YYYY-MM-DD

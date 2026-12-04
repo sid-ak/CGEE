@@ -1,4 +1,4 @@
-# Edge corpus
+# Edge Corpus
 
 The frozen inputs to every run:
 
