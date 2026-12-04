@@ -1,0 +1,42 @@
+#!/bin/bash
+# Start the vLLM model server on the serving VM with the pinned settings (T05, #12).
+#
+# Run on the VM:  bash ~/serve.sh
+# The server runs in the background and logs to ~/vllm-serve.log. It is ready once
+# `curl -s http://127.0.0.1:8000/health` returns HTTP 200, about two minutes after starting.
+# The settings here are the ones recorded in configs/serving_environment.yaml; a change to
+# them is a change to the experiment's configuration.
+set -euo pipefail
+
+MODEL_DIR="$HOME/models/Qwen3.5-9B"
+LOG_FILE="$HOME/vllm-serve.log"
+
+# The brackets stop the pattern from matching this check's own command line.
+if pgrep -f '[v]llm serve' > /dev/null; then
+  echo "A vLLM server is already running; stop it first with: pkill -f '[v]llm serve'"
+  exit 1
+fi
+
+source "$HOME/vllm-env/bin/activate"
+
+# --served-model-name        the name requests use in their "model" field
+# --seed 0                   fixed sampling seed
+# --max-num-seqs 1           one request per engine step, which pins the batch size to 1
+# --max-model-len 8192       context limit per request; enough for an edge condition plus its state snapshot
+# --max-logprobs 20          most alternatives a request may ask probabilities for
+# --language-model-only      turns off the model's image and video inputs
+# --gpu-memory-utilization   share of GPU memory vLLM reserves at startup (model plus request cache)
+# --host 127.0.0.1           reachable only from inside the VM
+nohup vllm serve "$MODEL_DIR" \
+  --served-model-name qwen3.5-9b \
+  --seed 0 \
+  --max-num-seqs 1 \
+  --max-model-len 8192 \
+  --max-logprobs 20 \
+  --language-model-only \
+  --gpu-memory-utilization 0.90 \
+  --host 127.0.0.1 \
+  --port 8000 \
+  > "$LOG_FILE" 2>&1 &
+
+echo "Started vLLM (pid $!); log: $LOG_FILE"

@@ -44,6 +44,7 @@ The plan lives in this repository's [GitHub issues](https://github.com/sid-ak/CG
 | [`corpus/`](corpus/) | Frozen edge conditions, state snapshots, hashes, control edges and predicate rewrites |
 | [`data/`](data/) | Append-only raw records from calibration, pilot and final runs |
 | [`analysis/`](analysis/) | Scripts that compute every metric from the raw records, and their outputs |
+| [`scripts/`](scripts/) | Operational scripts for the serving machine: starting the model server and checking it |
 | [`docs/decisions/`](docs/decisions/) | Architecture decision records |
 | [`docs/weekly/`](docs/weekly/) | Weekly records W01–W13 |
 | [`docs/usage.md`](docs/usage.md) | How to reach the GPU machine and run the model server |
