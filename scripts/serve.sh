@@ -30,6 +30,10 @@ source "$HOME/vllm-env/bin/activate"
 # --gpu-memory-utilization   share of GPU memory vLLM reserves at startup (model plus request cache)
 # --host 127.0.0.1           reachable only from inside the VM
 # --port 8000                port of the OpenAI-compatible API that requests and the health check use
+#
+# Input comes from /dev/null and output goes to the log, so the server keeps nothing of the SSH
+# session open: `ssh cgee-serve 'bash ~/serve.sh'` returns once the server process is launched,
+# without waiting for it to be ready.
 nohup vllm serve "$MODEL_DIR" \
   --served-model-name qwen3.5-9b \
   --seed 0 \
@@ -40,6 +44,6 @@ nohup vllm serve "$MODEL_DIR" \
   --gpu-memory-utilization 0.90 \
   --host 127.0.0.1 \
   --port 8000 \
-  > "$LOG_FILE" 2>&1 &
+  < /dev/null > "$LOG_FILE" 2>&1 &
 
 echo "Started vLLM (pid $!); log: $LOG_FILE"
