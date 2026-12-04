@@ -13,7 +13,8 @@ on:
 jobs:
   test:
     # Draft pull requests run no CI. A job skipped this way reports success, which is harmless
-    # because a draft cannot be merged. Later jobs reuse the condition with `if: *not-draft`.
+    # because a draft cannot be merged. The anchor lets any job added later reuse the condition
+    # with `if: *not-draft`.
     if: &not-draft ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     permissions:
