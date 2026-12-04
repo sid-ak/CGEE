@@ -74,6 +74,12 @@ BRANCHES_BY_POLICY = {
 }
 
 
+def raise_if_problems(problems: list[str]) -> None:
+    """Raise one ValueError listing every broken rule, so a bad record reports all of them at once."""
+    if problems:
+        raise ValueError("; ".join(problems))
+
+
 class StrictModel(BaseModel):
     """Base for every schema model: unknown fields are an error, so a typo cannot pass silently."""
 
@@ -207,8 +213,7 @@ class DecisionRecord(StrictModel):
                 if self.decision != majority_holds:
                     problems.append("a settled decision must match the majority of the vote")
 
-        if problems:
-            raise ValueError("; ".join(problems))
+        raise_if_problems(problems)
         return self
 
     def expected_inference_calls(self) -> int | None:
@@ -248,6 +253,5 @@ class GateConfig(StrictModel):
             problems.append("band_lower must be below band_upper")
         if self.settlement_margin > self.resample_count:
             problems.append("settlement_margin cannot exceed resample_count, or no vote could ever settle")
-        if problems:
-            raise ValueError("; ".join(problems))
+        raise_if_problems(problems)
         return self
