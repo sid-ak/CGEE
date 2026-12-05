@@ -234,7 +234,7 @@ Claude Code (Claude Opus 5.5) did the following:
 
 - Ran the reproduction pilot from the local machine through an SSH tunnel, after the researcher started the VM: started the temporary server, screened the edges, ran all 32 cells (8 edges, 960 replays) and ran the analysis.
 - Restored the pinned server afterwards and checked it with the probe.
-- Committed the four extra candidates after the run had started. The first two cells' run log entries are therefore marked as modified code: two of their edge files were not yet committed. The program code was unchanged throughout.
+- Committed the four extra candidates only after the run had started. All four edge files were uncommitted until then, so ten run log entries are marked as modified code: the eight screening runs of those candidates and the first two cells of the full run. The program code was unchanged throughout.
 
 Checks:
 
