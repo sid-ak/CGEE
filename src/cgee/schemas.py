@@ -5,6 +5,8 @@
 - GateConfig: the settings file that calibration produces and the runtime gate reads.
 - RunLogEntry: one line of the append-only run log, which records every run that was attempted
   (RunStarted) and how it ended (RunFinished), including runs that failed and wrote no records.
+- PilotRecord: one replay of the reproduction pilot, which varies server load and answer format and
+  so records fields the decision record does not have.
 
 The JSON Schema files in schemas/ are exported from these models by cgee.export_schemas. JSON Schema
 checks the shape of a record (field names, types and ranges). The rules that tie several fields
@@ -354,3 +356,88 @@ class RunFinished(RunLogFields):
 
 class RunLogEntry(RootModel[Annotated[RunStarted | RunFinished, Field(discriminator="event")]]):
     """One line of the run log: a run starting, or a run finishing. The event field says which."""
+
+
+class Load(str, Enum):
+    """How busy the server was while a pilot replay ran."""
+
+    SEQUENTIAL = "sequential"
+    """One request at a time: the replay's request was the only one on the server."""
+
+    MIXED = "mixed"
+    """The replay's request ran while background requests of varying length were kept in flight."""
+
+
+class AnswerFormat(str, Enum):
+    """How a pilot replay asked the model to answer."""
+
+    ONE_WORD = "one_word"
+    """The answer is one token, yes or no."""
+
+    REASONING = "reasoning"
+    """A short explanation, then a fixed final line giving the verdict."""
+
+
+class PilotRecord(StrictModel):
+    """One replay of the reproduction pilot: one line of a pilot records file."""
+
+    schema_version: Literal[1] = 1
+
+    # Which replay this is.
+    run_id: str = Field(description="Identifier shared by every record of one run, which is one cell.")
+    edge_id: str = Field(description="Identifier of the pilot edge.")
+    replay_index: int = Field(ge=0, description="Position of this replay within its cell, from 0.")
+    recorded_at: AwareDatetime = Field(description="When the replay finished, with a time zone.")
+    load: Load
+    answer_format: AnswerFormat
+
+    # What was asked.
+    condition: str = Field(description="The edge condition as evaluated, in natural language.")
+    snapshot_hash: str = Field(
+        pattern=SHA256_PATTERN, description="SHA-256 of the frozen upstream state snapshot."
+    )
+    max_tokens: int = Field(ge=1, description="Output-token limit sent with the request.")
+
+    # The answer.
+    answer_text: str = Field(description="The model's whole answer.")
+    answer_tokens: list[str] = Field(description="The answer's tokens, in order.")
+    finish_reason: str = Field(description="Why generation stopped, as the server reported it.")
+    verdict: bool | None = Field(
+        description="True when the verdict is yes, false when no. Empty when no verdict was found."
+    )
+    verdict_position: int | None = Field(
+        default=None, ge=0, description="Index in answer_tokens of the verdict token."
+    )
+    yes_probability: float | None = Field(
+        default=None, ge=0, le=1, description="Probability the model gave to yes at the verdict position."
+    )
+
+    # Load and cost.
+    background_requests: int = Field(
+        ge=0, description="Background requests started while this replay's request was running."
+    )
+    prompt_tokens: int = Field(ge=0, description="Prompt tokens of the replay's request.")
+    completion_tokens: int = Field(ge=0, description="Generated tokens of the replay's request.")
+    latency_ms: float = Field(ge=0, description="Wall-clock time of the replay's request, in milliseconds.")
+
+    run: RunMetadata
+
+    @model_validator(mode="after")
+    def check_fields_agree(self) -> "PilotRecord":
+        """Check that a verdict comes with its position and probability, and that the load is consistent."""
+        problems = []
+        verdict_fields = [self.verdict, self.verdict_position, self.yes_probability]
+        filled = 0
+        for value in verdict_fields:
+            if value is not None:
+                filled += 1
+        if filled not in (0, len(verdict_fields)):
+            problems.append("verdict, verdict_position and yes_probability are all filled in or all empty")
+        if self.verdict_position is not None and self.verdict_position >= len(self.answer_tokens):
+            problems.append("verdict_position must point at one of the answer_tokens")
+        if self.load == Load.SEQUENTIAL and self.background_requests != 0:
+            problems.append("a sequential replay has no background requests")
+        if self.load == Load.MIXED and self.background_requests == 0:
+            problems.append("a mixed-load replay must have started background requests")
+        raise_if_problems(problems)
+        return self
