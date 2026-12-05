@@ -8,6 +8,9 @@ machine, or through an SSH tunnel to it, as docs/usage.md describes):
 It sends the same yes/no edge question the given number of times, prints the answer token and
 its probability for each run, and ends with how many distinct results it saw. One distinct
 result means every repeat returned the same token with exactly the same probabilities.
+
+Until December 5, 2026 this was the script scripts/probe_logprobs.py. The verification entries in
+configs/serving_environment.yaml use that path, because a manifest is not edited after a run.
 """
 
 import math

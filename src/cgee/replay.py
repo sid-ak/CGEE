@@ -124,6 +124,10 @@ def ask_server(body: dict, endpoint: str) -> tuple[dict, float]:
 def run_replays(edge_path: Path, replays: int, output_dir: Path, ask=ask_server) -> Path:
     """Replay one edge, write every record to a new JSON Lines file, and return that file's path.
 
+    The file is created only after every replay has succeeded. If the server cannot be reached or
+    the model gives an answer other than yes or no, the error is raised and nothing is written, so
+    the append-only data folder never holds an empty or partial run.
+
     `ask` sends one request and returns the response and its latency. Tests pass a stand-in that
     returns a recorded response, so the replay logic can be checked without a server.
     """
@@ -133,13 +137,16 @@ def run_replays(edge_path: Path, replays: int, output_dir: Path, ask=ask_server)
     started_at = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     run_id = f"replay-{edge['edge_id']}-{started_at}"
 
+    records = []
+    for replay_index in range(replays):
+        response, latency_ms = ask(body, settings.endpoint)
+        records.append(build_record(edge, response, replay_index, run_id, settings, latency_ms))
+
     output_dir.mkdir(parents=True, exist_ok=True)
     output_path = output_dir / f"{run_id}.jsonl"
     # Mode "x" creates the file and fails if it already exists, so a run never overwrites another.
     with open(output_path, "x", encoding="utf-8") as output:
-        for replay_index in range(replays):
-            response, latency_ms = ask(body, settings.endpoint)
-            record = build_record(edge, response, replay_index, run_id, settings, latency_ms)
+        for record in records:
             output.write(record.model_dump_json() + "\n")
     return output_path
 

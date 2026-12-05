@@ -120,3 +120,20 @@ def test_run_writes_one_valid_record_per_replay(tmp_path: Path) -> None:
         replay_indexes.append(record.replay_index)
     assert replay_indexes == [0, 1, 2]
     assert "3 replays, 1 distinct" in summarize(records_path)
+
+
+def test_failed_run_writes_no_file(tmp_path: Path) -> None:
+    """A run whose server fails partway through raises and leaves no file in the output folder."""
+    calls = []
+
+    def ask_then_fail(body: dict, endpoint: str) -> tuple[dict, float]:
+        """Answer the first request from the recording, then fail as an unreachable server would."""
+        calls.append(body)
+        if len(calls) > 1:
+            raise ConnectionError("server unreachable")
+        return recorded_ask(body, endpoint)
+
+    with pytest.raises(ConnectionError):
+        run_replays(SMOKE_EDGE, 3, tmp_path, ask=ask_then_fail)
+    assert len(calls) == 2
+    assert list(tmp_path.iterdir()) == []
