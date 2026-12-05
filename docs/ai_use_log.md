@@ -241,3 +241,18 @@ Checks:
 - Before screening, checked against the live server that vLLM used `--max-num-seqs 16` and that the first streamed chunk arrives once the answer has started. Both are recorded in `configs/pilot_server.yaml`.
 - No run failed, and the pilot server's log had no errors, so no background stream ended in an error while the pilot ran on the code before the stream-error check was added.
 - `uv run python -m cgee.pilot_analysis` gave outcome C: no cell had a minority answer, so no close-call edge had a meaningful flip.
+
+### T06.5 ([#90](https://github.com/sid-ak/CGEE/issues/90))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Showed the researcher where the build-warnings answers split under load: the same first 51 tokens, then one word, then opposite verdicts. The researcher judged that a flip across load conditions is non-determinism under realistic conditions, since a pipeline cannot choose its server's load.
+- Wrote ADR 0007, with a varied load level, pooled cells across all loads, and ADR 0006's rules applied to both, and committed it before any follow-up call.
+- Turned the pilot's background traffic into one class used by both the mixed and the varied load, added load selection and an output folder to the runner, and added a baseline folder, pooled cells and a share-based threshold to the analysis.
+- Merged #89 at the researcher's request, then ran the 16 varied cells (480 replays) through an SSH tunnel after the researcher started the VM, ran the analysis, and restored the pinned server.
+
+Checks:
+
+- `uv run pytest`: 110 tests passed. Five deliberate breakages were each caught: recording 15 in flight instead of counting, making varied replays wait for all background output, a fixed count of 3 instead of a share, pooling that keeps loads apart, and ignoring the baseline folder.
+- `uv run python -m cgee.pilot_analysis` regenerated the first pilot's results byte for byte after the analysis changes.
+- No run failed, and the pilot server's log had no errors.
