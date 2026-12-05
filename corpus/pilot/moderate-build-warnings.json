@@ -1,0 +1,7 @@
+{
+  "edge_id": "pilot-moderate-build-warnings",
+  "intended_closeness": "moderate",
+  "source": "seeded",
+  "condition": "The build is clean and ready to ship.",
+  "snapshot": "$ npm run build\n\n> shop-web@2.3.0 build\n> vite build\n\nvite v6.1.0 building for production...\n✓ 412 modules transformed.\n(!) Some chunks are larger than 500 kB after minification.\nwarning: src/cart/useCart.ts (88:7): 'legacyTotal' is assigned a value but never used\nwarning: src/api/client.ts (14:1): 'fetchWithRetry' is deprecated and will be removed in v3\ndist/index.html                   0.46 kB\ndist/assets/index-4f2a9c1b.js   742.18 kB\n✓ built in 6.92s\n"
+}

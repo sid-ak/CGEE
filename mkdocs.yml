@@ -65,6 +65,7 @@ nav:
       - docs/decisions/0003-decision-record-and-gate-config-schemas.md
       - docs/decisions/0004-documentation-site.md
       - docs/decisions/0005-run-log.md
+      - docs/decisions/0006-reproduction-pilot.md
       - Template: docs/decisions/template.md
   - Data and Code:
       - Schemas: schemas/README.md

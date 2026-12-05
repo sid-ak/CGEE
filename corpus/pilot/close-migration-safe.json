@@ -1,0 +1,7 @@
+{
+  "edge_id": "pilot-close-migration-safe",
+  "intended_closeness": "close",
+  "source": "seeded",
+  "condition": "The database migration is safe to run in production.",
+  "snapshot": "Migration 0042_add_order_status_index.sql\n\nCREATE INDEX idx_orders_status ON orders (status);\nALTER TABLE orders ALTER COLUMN status SET DEFAULT 'pending';\n\nNotes from the author:\n- The orders table has about 4 million rows.\n- Ran in staging in 38 seconds; staging has about 1 million rows.\n- Writes to orders are low overnight, and the deploy is scheduled for 02:00.\n"
+}
