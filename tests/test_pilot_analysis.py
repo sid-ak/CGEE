@@ -139,11 +139,17 @@ def test_a_flip_outside_the_predicted_range_is_outcome_b() -> None:
 
 
 def test_report_lists_every_cell_and_the_outcome() -> None:
-    """The report has one row per cell and ends with the outcome."""
+    """The report has one row per cell, ending with the fewest requests in flight, then the outcome."""
     summaries = summarize_cells(cells_for({"close": (0.5, 3)}))
     text = report(summaries, {"close": "close"})
-    assert "| close/one_word/mixed | close | no 3, yes 27 |" in text
-    assert "| close/one_word/sequential | close | yes 30 |" in text
+    rows = {}
+    for line in text.splitlines():
+        if line.startswith("| close/"):
+            rows[line.split(" | ")[0]] = line
+    assert rows["| close/one_word/mixed"].startswith("| close/one_word/mixed | close | no 3, yes 27 |")
+    assert rows["| close/one_word/mixed"].endswith("| 15 |")
+    assert rows["| close/one_word/sequential"].startswith("| close/one_word/sequential | close | yes 30 |")
+    assert rows["| close/one_word/sequential"].endswith("| 0 |")
     assert "## Outcome: A" in text
 
 

@@ -74,22 +74,36 @@ def reasoning_response(tokens: list[str], yes_logprob: float, no_logprob: float)
     }
 
 
-def busy_server(fail_background: bool = False) -> tuple[Ask, list[dict]]:
-    """Return a stand-in for a server under load, and the list of every request it received.
+def streaming_fillers(run_seconds: float, fail: bool = False) -> tuple[Callable, list[tuple[str, float]]]:
+    """Return a stand-in for sending background requests, and a list of what happened when.
 
-    Background requests ask for one alternative per token, while replay requests ask for more, which
-    is how the stand-in tells them apart. Every request is answered with the recorded response after
-    a short pause, so background requests overlap the replay's request as they would on a server.
-    With `fail_background`, background requests fail as an unreachable server would.
+    Each background request gives its first output after a short pause and then runs for
+    `run_seconds` more. The list collects ("first output", time) and ("finished", time) for every
+    background request, on the monotonic clock. With `fail`, every background request fails before
+    any output, as an unreachable server would.
     """
-    requests = []
+    events = []
+
+    def send_filler(body: dict, endpoint: str, on_first_output: Callable[[], None]) -> None:
+        """Pause, report the first output, run on, then finish; or fail at once."""
+        if fail:
+            raise ConnectionError("server unreachable")
+        time.sleep(0.005)
+        events.append(("first output", time.monotonic()))
+        on_first_output()
+        time.sleep(run_seconds)
+        events.append(("finished", time.monotonic()))
+
+    return send_filler, events
+
+
+def timed_ask() -> tuple[Ask, list[float]]:
+    """Return a stand-in for the replay's request, answering from the recording, and its send times."""
+    sent = []
 
     def ask(body: dict, endpoint: str) -> tuple[dict, float]:
-        """Record the request, wait briefly, then answer it or fail it."""
-        requests.append(body)
-        time.sleep(0.002)
-        if fail_background and body["top_logprobs"] == 1:
-            raise ConnectionError("server unreachable")
+        """Record when the request was sent, then answer it."""
+        sent.append(time.monotonic())
         return recorded_ask(body, endpoint)
 
-    return ask, requests
+    return ask, sent

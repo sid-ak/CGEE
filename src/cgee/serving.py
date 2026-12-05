@@ -10,6 +10,7 @@ repeating any value:
 import json
 import re
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
 
 import yaml
@@ -85,6 +86,26 @@ def send_chat_request(body: dict, endpoint: str) -> dict:
     request = urllib.request.Request(endpoint, data=data, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(request, timeout=120) as response:
         return json.loads(response.read())
+
+
+def send_streaming_request(body: dict, endpoint: str, on_first_output: Callable[[], None]) -> None:
+    """Send one streaming request, call `on_first_output` at its first chunk, then read the rest.
+
+    The server sends the first chunk once it has started producing the answer, so the call marks the
+    moment the request is known to be running on the server. Only the timing is wanted, so the
+    answer itself is read and discarded.
+    """
+    streamed = dict(body)
+    streamed["stream"] = True
+    data = json.dumps(streamed).encode("utf-8")
+    request = urllib.request.Request(endpoint, data=data, headers={"Content-Type": "application/json"})
+    first = True
+    with urllib.request.urlopen(request, timeout=300) as response:
+        for line in response:
+            # Each chunk is a line "data: {...}", and the stream ends with "data: [DONE]".
+            if first and line.startswith(b"data: {"):
+                on_first_output()
+                first = False
 
 
 def first_token(response: dict) -> tuple[str, float, list[tuple[str, float]]]:

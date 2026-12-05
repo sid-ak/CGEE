@@ -52,16 +52,22 @@ Run the reproduction pilot described below. Its design, measures and decision ru
 
 Server: both loads run on one temporary server with the pinned settings plus `--max-num-seqs 16`, so up to 16 requests share an engine step. The batch-size probe showed that sequential requests on that server return the same probabilities, to the last digit, as the pinned batch-size-1 server. The temporary server is recorded in `configs/pilot_server.yaml`, and the pinned server is restored after the pilot.
 
-Mixed load: each background request is a filler prompt of random length, between about 100 and 2,500 tokens, asking for a random number of output tokens, between 1 and 512. When one finishes, another starts, until the replay's answer returns. The filler lengths come from a seeded random generator. The exact batch composition at each step depends on timing and is not controlled, which is the condition under test.
+Mixed load:
+
+- Each background request is a filler prompt of random length, between about 100 and 2,500 tokens, asking for a random number of output tokens, between 64 and 512. The lengths come from a seeded random generator.
+- 15 workers each send one background request after another, with streaming on, until the replay's answer returns.
+- The replay's request is sent only once every worker's first background request has streamed its first output, so all 15 are running on the server when the replay's request arrives. The lower limit of 64 output tokens keeps them running after their first output.
+- Each record states how many background requests were in flight when the replay's request was sent: their first output had arrived and they had not finished.
+- The exact batch composition at each step depends on timing and is not controlled, which is the condition under test.
 
 Answer formats:
 
 - Both formats use temperature 0, the pinned seed, and the model's thinking mode turned off.
 - `one_word` uses the replay runner's existing question, with a limit of 1 output token.
-- `reasoning` asks for a short explanation followed by the fixed final line, with a limit of 512 output tokens. The verdict token is the first token after the last `Final answer:` in the output. A replay with no such token, for example one cut off at the limit, has no verdict.
+- `reasoning` asks for a short explanation followed by the fixed final line, with a limit of 512 output tokens. The verdict is the first word after the last `Final answer:` in the output, read from the text, so a word that shares a token with punctuation, as in `: yes` or `yes.`, still counts. The verdict token is the token that holds the word's first letter. A replay whose word is neither yes nor no, or that has no `Final answer:`, for example one cut off at the limit, has no verdict.
 - The full answer text and its tokens are stored for every replay.
 
-Deciding probability: P(yes) is the probability the model gives to "yes" at the verdict position, summed over the top 20 alternatives whose text, stripped of spaces and lowercased, is "yes". For `one_word` the verdict position is the first token.
+Deciding probability: P(yes) is the probability the model gives to "yes" at the verdict position, summed over the top 20 alternatives whose letters alone spell "yes", ignoring case, spaces and punctuation. For `one_word` the verdict is the answer's first word.
 
 ### Edges
 
@@ -113,7 +119,7 @@ The analysis applies these rules by script, from the raw records, and reports ev
 
 - Pilot replays are written as pilot records, defined by `PilotRecord` in `src/cgee/schemas.py` and exported as `schemas/pilot_record.schema.json`. The decision record stays at version 1.
 - Records go to `data/pilot/`, screening records to `data/pilot/screening/`. Every run, screening included, is logged in `data/run_log.jsonl` (ADR 0005).
-- A failed cell is run again in full. The failed attempt stays in the run log, and no records file is edited.
+- A failed cell is run again in full. The failed attempt stays in the run log, no records file is edited, and a cell that already has a records file is never run again.
 
 ### What the outcome informs
 

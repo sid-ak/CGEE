@@ -21,6 +21,7 @@ The two loads:
 import argparse
 import math
 import random
+import re
 import threading
 import time
 from datetime import datetime, timezone
@@ -37,6 +38,7 @@ from cgee.serving import (
     ServerSettings,
     build_chat_request,
     load_server_settings,
+    send_streaming_request,
 )
 
 PILOT_MANIFEST_PATH = "configs/pilot_server.yaml"
@@ -64,10 +66,13 @@ MAX_TOKENS = {AnswerFormat.ONE_WORD: 1, AnswerFormat.REASONING: 512}
 TOP_LOGPROBS = 20
 
 # The mixed load: how many background requests are kept in flight, and the ranges their prompt
-# length (in words) and output length (in tokens) are drawn from.
+# length (in words) and output length (in tokens) are drawn from. At least 64 output tokens keeps
+# each one running for a while after its first output, so it is still in flight when the replay is sent.
 BACKGROUND_REQUESTS = 15
+# How long to wait for every worker's first background request to start producing output.
+FILLER_START_TIMEOUT_S = 300
 FILLER_WORDS = (80, 2000)
-FILLER_OUTPUT_TOKENS = (1, 512)
+FILLER_OUTPUT_TOKENS = (64, 512)
 
 # Words that background prompts are built from. Each prompt starts with a random request number, so
 # that no two share a prefix and the server cannot reuse one prompt's cached work for another.
@@ -115,56 +120,64 @@ def answer_tokens(response: dict) -> list[dict]:
     return response["choices"][0]["logprobs"]["content"]
 
 
-def has_letter(text: str) -> bool:
-    """Return True when the text contains at least one letter."""
+# A word: a run of letters. Used to read the verdict whatever spaces or punctuation surround it.
+WORD = re.compile(r"[A-Za-z]+")
+
+
+def find_verdict(tokens: list[str], answer_format: AnswerFormat) -> tuple[bool | None, int | None]:
+    """Return the verdict (True for yes, False for no) and the index of the token that holds it.
+
+    For a one-word answer the verdict is the answer's first word. For a reasoning answer it is the
+    first word after the last "Final answer:". Reading the word from the text, rather than taking a
+    whole token, keeps the verdict when the tokenizer joins it to its neighbours, as in ": yes" or
+    "yes.". The verdict token is the token that holds the word's first letter. When there is no such
+    word, or it is neither yes nor no, the answer has no verdict and both values are None.
+    """
+    text = "".join(tokens)
+    search_from = 0
+    if answer_format == AnswerFormat.REASONING:
+        marker_start = text.rfind(VERDICT_MARKER)
+        if marker_start == -1:
+            return None, None
+        search_from = marker_start + len(VERDICT_MARKER)
+
+    match = WORD.search(text, search_from)
+    if match is None:
+        return None, None
+    word = match.group().lower()
+    if word == "yes":
+        verdict = True
+    elif word == "no":
+        verdict = False
+    else:
+        return None, None
+
+    token_end = 0
+    for position, token in enumerate(tokens):
+        token_end += len(token)
+        if token_end > match.start():
+            return verdict, position
+    return None, None
+
+
+def letters_only(text: str) -> str:
+    """Return the text's letters, lowercased, with everything else removed."""
+    letters = []
     for character in text:
         if character.isalpha():
-            return True
-    return False
-
-
-def find_verdict_position(tokens: list[str], answer_format: AnswerFormat) -> int | None:
-    """Return the index of the verdict token, or None when the answer has no verdict.
-
-    For a one-word answer the verdict is the first token. For a reasoning answer it is the first
-    token after the last "Final answer:" that contains a letter, so that spaces or markup between
-    the marker and the word are skipped. The token found must still be yes or no to count.
-    """
-    if answer_format == AnswerFormat.ONE_WORD:
-        if tokens:
-            return 0
-        return None
-
-    text = "".join(tokens)
-    marker_start = text.rfind(VERDICT_MARKER)
-    if marker_start == -1:
-        return None
-    marker_end = marker_start + len(VERDICT_MARKER)
-
-    # Walk the tokens, tracking where each starts in the text, to the first one after the marker.
-    token_start = 0
-    for position, token in enumerate(tokens):
-        if token_start >= marker_end and has_letter(token):
-            return position
-        token_start += len(token)
-    return None
-
-
-def verdict_from_token(token: str) -> bool | None:
-    """Return True for yes, False for no, and None for any other word."""
-    answer = token.strip().lower()
-    if answer == "yes":
-        return True
-    if answer == "no":
-        return False
-    return None
+            letters.append(character.lower())
+    return "".join(letters)
 
 
 def yes_probability(token_entry: dict) -> float:
-    """Return the probability of "yes" at one position, summed over its spellings among the alternatives."""
+    """Return the probability of "yes" at one position, summed over its spellings among the alternatives.
+
+    An alternative counts when its letters alone spell "yes", so "yes", " Yes", ": yes" and "yes."
+    all count, and "yesterday" does not.
+    """
     total = 0.0
     for option in token_entry["top_logprobs"]:
-        if option["token"].strip().lower() == "yes":
+        if letters_only(option["token"]) == "yes":
             total += math.exp(option["logprob"])
     return total
 
@@ -186,16 +199,10 @@ def build_pilot_record(
     for entry in entries:
         tokens.append(entry["token"])
 
-    verdict = None
-    verdict_position = None
+    verdict, verdict_position = find_verdict(tokens, answer_format)
     probability = None
-    position = find_verdict_position(tokens, answer_format)
-    if position is not None:
-        verdict = verdict_from_token(tokens[position])
-    # A verdict position whose token is neither yes nor no is no verdict at all.
-    if verdict is not None:
-        verdict_position = position
-        probability = yes_probability(entries[position])
+    if verdict_position is not None:
+        probability = yes_probability(entries[verdict_position])
 
     choice = response["choices"][0]
     usage = response["usage"]
@@ -243,48 +250,82 @@ def filler_request(generator: random.Random, settings: ServerSettings) -> dict:
     return build_chat_request(prompt, settings, top_logprobs=1, max_tokens=output_tokens)
 
 
-def ask_under_load(body: dict, settings: ServerSettings, ask, replay_index: int) -> tuple[dict, float, int]:
+class FillerTiming:
+    """When one background request's first output arrived and when it finished, on the monotonic clock."""
+
+    def __init__(self, ready: threading.Semaphore | None) -> None:
+        """Start with neither time known; `ready`, if given, is released when the first output arrives."""
+        self.first_output_at = None
+        self.finished_at = None
+        self.ready = ready
+
+    def note_first_output(self) -> None:
+        """Record when the first output arrived, and tell the replay if it is waiting for this request."""
+        self.first_output_at = time.monotonic()
+        if self.ready is not None:
+            self.ready.release()
+            self.ready = None
+
+    def in_flight_at(self, moment: float) -> bool:
+        """Return True when the request was running at that moment: output started, not finished."""
+        if self.first_output_at is None or self.first_output_at > moment:
+            return False
+        return self.finished_at is None or self.finished_at > moment
+
+
+def ask_under_load(
+    body: dict, settings: ServerSettings, ask, send_filler, replay_index: int
+) -> tuple[dict, float, int]:
     """Send the replay's request while background requests keep the server busy.
 
-    Each of the background workers sends one filler request after another until the replay's
-    request returns. All workers have sent their first request before the replay's request is sent,
-    so the server is busy from the start. Each worker draws its fillers from its own random
-    generator, seeded by the replay index and the worker's number, so the sequence of filler
-    lengths is the same whenever the pilot is run again.
+    Each background worker sends one filler request after another, with streaming on, until the
+    replay's request returns. The replay's request is sent only once every worker's first filler
+    has started producing output, so all of them are running on the server when it arrives. Each
+    worker draws its fillers from its own random generator, seeded by the replay index and the
+    worker's number, so the sequence of filler lengths is the same whenever the pilot is run again.
 
-    Returns the replay's response, its latency, and how many background requests were started. A
-    background request that fails is raised after the replay's request returns, because the replay
-    did not then run under the intended load.
+    Returns the replay's response, its latency, and how many background requests were in flight
+    when the replay's request was sent. A background request that fails is raised, because the
+    replay did not then run under the intended load.
     """
     stop = threading.Event()
-    # The main thread and every worker wait here, so the replay's request goes out last.
-    all_started = threading.Barrier(BACKGROUND_REQUESTS + 1)
-    started_counts = [0] * BACKGROUND_REQUESTS
+    # Released once by each worker when its first filler's first output arrives.
+    ready = threading.Semaphore(0)
+    timings = []
     errors = []
 
     def keep_server_busy(worker: int) -> None:
         """Send filler requests one after another until the replay's request has returned."""
         generator = random.Random(replay_index * 1000 + worker)
-        first = True
-        while first or not stop.is_set():
-            filler = filler_request(generator, settings)
-            started_counts[worker] += 1
-            if first:
-                all_started.wait()
-                first = False
+        # Only the worker's first filler tells the replay it may go.
+        timing = FillerTiming(ready)
+        while True:
+            timings.append(timing)
             try:
-                ask(filler, settings.endpoint)
+                send_filler(filler_request(generator, settings), settings.endpoint, timing.note_first_output)
             except Exception as error:
                 errors.append(error)
+                if timing.ready is not None:
+                    # It never produced output: release the waiting replay so it can report the failure.
+                    timing.ready.release()
                 return
+            timing.finished_at = time.monotonic()
+            if stop.is_set():
+                return
+            timing = FillerTiming(None)
 
     workers = []
     for worker in range(BACKGROUND_REQUESTS):
         thread = threading.Thread(target=keep_server_busy, args=(worker,))
         thread.start()
         workers.append(thread)
-    all_started.wait()
     try:
+        for _worker in range(BACKGROUND_REQUESTS):
+            if not ready.acquire(timeout=FILLER_START_TIMEOUT_S):
+                raise RuntimeError(f"background requests gave no output within {FILLER_START_TIMEOUT_S} s")
+        if errors:
+            raise RuntimeError(f"a background request failed, so the load was not as intended: {errors[0]}")
+        sent_at = time.monotonic()
         response, latency_ms = ask(body, settings.endpoint)
     finally:
         stop.set()
@@ -292,7 +333,31 @@ def ask_under_load(body: dict, settings: ServerSettings, ask, replay_index: int)
             thread.join()
     if errors:
         raise RuntimeError(f"a background request failed, so the load was not as intended: {errors[0]}")
-    return response, latency_ms, sum(started_counts)
+
+    return response, latency_ms, count_in_flight(timings, sent_at)
+
+
+def count_in_flight(timings: list[FillerTiming], moment: float) -> int:
+    """Return how many background requests were running at that moment."""
+    in_flight = 0
+    for timing in timings:
+        if timing.in_flight_at(moment):
+            in_flight += 1
+    return in_flight
+
+
+def cell_of(records_path: Path) -> tuple[str, Load, AnswerFormat]:
+    """Return the cell a records file belongs to: its edge, load and answer format."""
+    first = read_records(records_path)[0]
+    return first.edge_id, first.load, first.answer_format
+
+
+def completed_cells(output_dir: Path) -> set[tuple[str, Load, AnswerFormat]]:
+    """Return the cells that already have a records file in the folder."""
+    cells = set()
+    for records_path in sorted(output_dir.glob("*.jsonl")):
+        cells.add(cell_of(records_path))
+    return cells
 
 
 def run_cell(
@@ -303,12 +368,13 @@ def run_cell(
     output_dir: Path,
     run_log: Path,
     ask=ask_server,
+    send_filler=send_streaming_request,
 ) -> Path:
     """Replay one edge under one load and one answer format, and return the records file's path.
 
     The run is logged, and its file written only if every replay succeeds, as `record_run` in
-    cgee.run_log describes. `ask` sends one request and returns the response and its latency, so
-    tests can pass a stand-in instead of a server.
+    cgee.run_log describes. `ask` sends one request and returns the response and its latency, and
+    `send_filler` sends one background request, so tests can pass stand-ins instead of a server.
     """
     settings = load_pilot_settings()
     edge = load_edge(edge_path)
@@ -326,7 +392,9 @@ def run_cell(
                 response, latency_ms = ask(body, settings.endpoint)
                 background = 0
             else:
-                response, latency_ms, background = ask_under_load(body, settings, ask, replay_index)
+                response, latency_ms, background = ask_under_load(
+                    body, settings, ask, send_filler, replay_index
+                )
             record = build_pilot_record(
                 edge, response, replay_index, run_id, settings, latency_ms, load, answer_format, background
             )
@@ -383,15 +451,32 @@ def screen(edge_paths: list[Path], output_dir: Path, run_log: Path, ask=ask_serv
 
 
 def run_pilot(
-    edge_paths: list[Path], replays: int, output_dir: Path, run_log: Path, ask=ask_server
+    edge_paths: list[Path],
+    replays: int,
+    output_dir: Path,
+    run_log: Path,
+    ask=ask_server,
+    send_filler=send_streaming_request,
 ) -> list[Path]:
-    """Run every cell of the pilot, edge by edge, and return the records files in the order written."""
+    """Run every cell of the pilot that has no records file yet, and return the files written, in order.
+
+    A cell that already has a records file is skipped, so after a failure the same command runs the
+    failed cell again and continues with the rest, without running any completed cell twice.
+    """
+    done = completed_cells(output_dir)
     written = []
     for edge_path in edge_paths:
+        edge_id = load_edge(edge_path)["edge_id"]
         for answer_format in AnswerFormat:
             for load in Load:
+                cell = f"{edge_id}/{answer_format.value}/{load.value}"
+                if (edge_id, load, answer_format) in done:
+                    print(f"skipping {cell}: it already has a records file")
+                    continue
                 started = time.perf_counter()
-                records_path = run_cell(edge_path, load, answer_format, replays, output_dir, run_log, ask)
+                records_path = run_cell(
+                    edge_path, load, answer_format, replays, output_dir, run_log, ask, send_filler
+                )
                 minutes = (time.perf_counter() - started) / 60
                 print(f"wrote {records_path} ({minutes:.1f} min)")
                 written.append(records_path)

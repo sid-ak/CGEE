@@ -101,7 +101,7 @@
       "type": "array"
     },
     "background_requests": {
-      "description": "Background requests started while this replay's request was running.",
+      "description": "Background requests in flight when this replay's request was sent: their output had started and had not finished.",
       "minimum": 0,
       "title": "Background Requests",
       "type": "integer"

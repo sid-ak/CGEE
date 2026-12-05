@@ -8,21 +8,31 @@ from pathlib import Path
 import jsonschema
 import pytest
 from pydantic import ValidationError
-from stand_ins import SMOKE_EDGE, busy_server, load_recorded_response, reasoning_response, recorded_ask
+from stand_ins import (
+    SMOKE_EDGE,
+    load_recorded_response,
+    reasoning_response,
+    recorded_ask,
+    streaming_fillers,
+    timed_ask,
+)
 
 from cgee.export_schemas import SCHEMA_DIRECTORY
 from cgee.pilot import (
     BACKGROUND_REQUESTS,
     FILLER_OUTPUT_TOKENS,
     VERDICT_MARKER,
+    FillerTiming,
     build_pilot_record,
     closeness_class,
+    count_in_flight,
     filler_request,
-    find_verdict_position,
+    find_verdict,
     load_pilot_settings,
     pilot_prompt,
     read_records,
     run_cell,
+    run_pilot,
     screen,
     yes_probability,
 )
@@ -65,7 +75,7 @@ def test_reasoning_prompt_asks_for_the_fixed_final_line() -> None:
 
 
 def test_verdict_is_the_first_word_after_the_last_marker() -> None:
-    """The verdict token is found after the last marker, skipping spaces and markup tokens."""
+    """The verdict is read after the last marker, skipping spaces and markup tokens."""
     tokens = [
         "Final",
         " answer",
@@ -81,27 +91,35 @@ def test_verdict_is_the_first_word_after_the_last_marker() -> None:
         " ",
         "no",
     ]
-    assert find_verdict_position(tokens, AnswerFormat.REASONING) == 12
+    assert find_verdict(tokens, AnswerFormat.REASONING) == (False, 12)
 
 
-def test_reasoning_without_a_marker_has_no_verdict() -> None:
-    """An answer cut off before its final line has no verdict position."""
-    tokens = ["The", " suite", " skipped", " one"]
-    assert find_verdict_position(tokens, AnswerFormat.REASONING) is None
-    assert find_verdict_position(["Final", " answer", ":"], AnswerFormat.REASONING) is None
+def test_verdict_joined_to_its_neighbours_is_still_read() -> None:
+    """A verdict sharing a token with the colon, or with a full stop, is still found, at that token."""
+    assert find_verdict(["Final", " answer", ": yes"], AnswerFormat.REASONING) == (True, 2)
+    assert find_verdict(["Final", " answer", ":", " no."], AnswerFormat.REASONING) == (False, 3)
 
 
-def test_one_word_verdict_is_the_first_token() -> None:
-    """A one-word answer's verdict is its only token."""
-    assert find_verdict_position(["yes"], AnswerFormat.ONE_WORD) == 0
+def test_answer_without_a_verdict_word_has_no_verdict() -> None:
+    """An answer cut off before its final line, or ending with another word, has no verdict."""
+    assert find_verdict(["The", " suite", " skipped", " one"], AnswerFormat.REASONING) == (None, None)
+    assert find_verdict(["Final", " answer", ":"], AnswerFormat.REASONING) == (None, None)
+    assert find_verdict(["Final", " answer", ":", " yesterday"], AnswerFormat.REASONING) == (None, None)
+
+
+def test_one_word_verdict_is_the_first_word() -> None:
+    """A one-word answer's verdict is its first word."""
+    assert find_verdict(["yes"], AnswerFormat.ONE_WORD) == (True, 0)
+    assert find_verdict(["No"], AnswerFormat.ONE_WORD) == (False, 0)
 
 
 def test_yes_probability_sums_every_spelling_of_yes() -> None:
-    """The probability of yes adds up "yes", " Yes" and similar, and ignores other tokens."""
+    """The probability of yes adds up "yes", " Yes" and ": yes", and ignores "yesterday" and "no"."""
     entry = {
         "top_logprobs": [
             {"token": "yes", "logprob": math.log(0.5)},
-            {"token": " Yes", "logprob": math.log(0.25)},
+            {"token": " Yes", "logprob": math.log(0.15)},
+            {"token": ": yes", "logprob": math.log(0.1)},
             {"token": "no", "logprob": math.log(0.2)},
             {"token": "yesterday", "logprob": math.log(0.05)},
         ]
@@ -193,34 +211,87 @@ def test_sequential_cell_writes_valid_records_and_logs_the_run(tmp_path: Path) -
     assert finished.status == RunStatus.COMPLETED
 
 
-def test_mixed_cell_sends_each_replay_alongside_background_requests(tmp_path: Path) -> None:
-    """Under mixed load every replay's request goes out with at least 15 background requests in flight."""
-    ask, requests = busy_server()
+def test_mixed_replay_is_sent_only_once_every_background_request_has_output(tmp_path: Path) -> None:
+    """Each replay's request is sent after all 15 first background requests start output, while they run."""
+    send_filler, events = streaming_fillers(run_seconds=0.2)
+    ask, sent = timed_ask()
     records_path = run_cell(
-        SMOKE_EDGE, Load.MIXED, AnswerFormat.ONE_WORD, 2, tmp_path, tmp_path / "run_log.jsonl", ask=ask
+        SMOKE_EDGE,
+        Load.MIXED,
+        AnswerFormat.ONE_WORD,
+        2,
+        tmp_path,
+        tmp_path / "run_log.jsonl",
+        ask=ask,
+        send_filler=send_filler,
     )
-    replay_requests = 0
-    for body in requests:
-        if body["top_logprobs"] != 1:
-            replay_requests += 1
-    assert replay_requests == 2
-
-    total_background = 0
+    first_outputs = []
+    for event, moment in events:
+        if event == "first output":
+            first_outputs.append(moment)
+    first_outputs.sort()
+    # The 15 earliest first outputs belong to the first replay's first background requests.
+    assert sent[0] >= first_outputs[BACKGROUND_REQUESTS - 1]
     for record in read_records(records_path):
-        assert record.background_requests >= BACKGROUND_REQUESTS
-        total_background += record.background_requests
-    assert total_background == len(requests) - replay_requests
+        assert record.background_requests == BACKGROUND_REQUESTS
+
+
+def test_background_request_counts_only_while_it_runs() -> None:
+    """A background request is in flight from its first output until it finishes, and not before or after."""
+    timing = FillerTiming(None)
+    assert not timing.in_flight_at(5.0)
+    timing.first_output_at = 1.0
+    assert not timing.in_flight_at(0.5)
+    assert timing.in_flight_at(5.0)
+    timing.finished_at = 3.0
+    assert timing.in_flight_at(2.0)
+    assert not timing.in_flight_at(3.0)
+
+
+def test_only_running_background_requests_are_counted() -> None:
+    """Of a request not yet started, one running and one finished, only the running one counts."""
+    not_started = FillerTiming(None)
+    running = FillerTiming(None)
+    running.first_output_at = 1.0
+    finished = FillerTiming(None)
+    finished.first_output_at = 1.0
+    finished.finished_at = 1.5
+    assert count_in_flight([not_started, running, finished], 2.0) == 1
 
 
 def test_failed_background_request_fails_the_cell(tmp_path: Path) -> None:
-    """When the background load fails, the cell fails, writes no records and is logged as failed."""
-    ask, _requests = busy_server(fail_background=True)
+    """Failed background load stops the cell before the replay's request; nothing is written; it is logged."""
+    send_filler, _events = streaming_fillers(run_seconds=0.0, fail=True)
+    ask, sent = timed_ask()
     run_log = tmp_path / "run_log.jsonl"
     records_dir = tmp_path / "records"
     with pytest.raises(RuntimeError, match="background request failed"):
-        run_cell(SMOKE_EDGE, Load.MIXED, AnswerFormat.ONE_WORD, 2, records_dir, run_log, ask=ask)
+        run_cell(
+            SMOKE_EDGE,
+            Load.MIXED,
+            AnswerFormat.ONE_WORD,
+            2,
+            records_dir,
+            run_log,
+            ask=ask,
+            send_filler=send_filler,
+        )
+    assert sent == []
     assert not records_dir.exists()
     assert RunFinished.model_validate(read_log(run_log)[-1]).status == RunStatus.FAILED
+
+
+def test_rerunning_the_pilot_skips_completed_cells(tmp_path: Path) -> None:
+    """A second run of the same command writes nothing new: every cell already has its records file."""
+    send_filler, _events = streaming_fillers(run_seconds=0.05)
+    # The run log lives elsewhere, as data/run_log.jsonl does, so the records folder holds only cells.
+    run_log = tmp_path / "log" / "run_log.jsonl"
+    records_dir = tmp_path / "records"
+    first = run_pilot([SMOKE_EDGE], 2, records_dir, run_log, ask=recorded_ask, send_filler=send_filler)
+    assert len(first) == 4
+    second = run_pilot([SMOKE_EDGE], 2, records_dir, run_log, ask=recorded_ask, send_filler=send_filler)
+    assert second == []
+    assert len(list(records_dir.glob("*.jsonl"))) == 4
 
 
 @pytest.mark.parametrize(
@@ -279,7 +350,7 @@ def test_pilot_record_passes_the_exported_json_schema(pilot_record: dict) -> Non
         ({"yes_probability": None}, "all filled in or all empty"),
         ({"verdict_position": 3}, "must point at one of the answer_tokens"),
         ({"background_requests": 4}, "sequential replay has no background requests"),
-        ({"load": "mixed"}, "must have started background requests"),
+        ({"load": "mixed"}, "must have had background requests in flight"),
     ],
 )
 def test_pilot_record_rules(pilot_record: dict, changes: dict, message: str) -> None:

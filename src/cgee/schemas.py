@@ -414,7 +414,9 @@ class PilotRecord(StrictModel):
 
     # Load and cost.
     background_requests: int = Field(
-        ge=0, description="Background requests started while this replay's request was running."
+        ge=0,
+        description="Background requests in flight when this replay's request was sent: "
+        "their output had started and had not finished.",
     )
     prompt_tokens: int = Field(ge=0, description="Prompt tokens of the replay's request.")
     completion_tokens: int = Field(ge=0, description="Generated tokens of the replay's request.")
@@ -438,6 +440,6 @@ class PilotRecord(StrictModel):
         if self.load == Load.SEQUENTIAL and self.background_requests != 0:
             problems.append("a sequential replay has no background requests")
         if self.load == Load.MIXED and self.background_requests == 0:
-            problems.append("a mixed-load replay must have started background requests")
+            problems.append("a mixed-load replay must have had background requests in flight")
         raise_if_problems(problems)
         return self
