@@ -20,8 +20,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from cgee.results import distinct_results
-from cgee.run_log import RUN_LOG_PATH, append_entry, code_version, repository_path
-from cgee.schemas import DecisionRecord, GateBranch, Policy, RunFinished, RunStarted, RunStatus
+from cgee.run_log import RUN_LOG_PATH, code_version, record_run, repository_path
+from cgee.schemas import DecisionRecord, GateBranch, Policy, RunStarted
 from cgee.serving import (
     MANIFEST_PATH,
     ServerSettings,
@@ -123,17 +123,42 @@ def ask_server(body: dict, endpoint: str) -> tuple[dict, float]:
     return response, elapsed_ms
 
 
+def new_run_id(prefix: str) -> str:
+    """Return a run ID: the prefix, then the current UTC time to the second."""
+    started_at = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    return f"{prefix}-{started_at}"
+
+
+def started_entry(
+    run_id: str, tool: str, edge: dict, edge_path: Path, replays: int, output_path: Path, manifest: str
+) -> RunStarted:
+    """Return the run log's started entry for a run of one edge, with the code version it runs under.
+
+    Reading the code version raises when git cannot be run, so a run that cannot record its code
+    version stops here, before its started entry and before any request.
+    """
+    commit, modified = code_version()
+    return RunStarted(
+        run_id=run_id,
+        recorded_at=datetime.now(timezone.utc),
+        tool=tool,
+        policy=Policy.SINGLE_SHOT,
+        edge_id=edge["edge_id"],
+        edge_file=repository_path(edge_path),
+        snapshot_hash=snapshot_hash(edge["snapshot"]),
+        replays_requested=replays,
+        output_file=repository_path(output_path),
+        serving_manifest=manifest,
+        code_commit=commit,
+        code_modified=modified,
+    )
+
+
 def run_replays(edge_path: Path, replays: int, output_dir: Path, run_log: Path, ask=ask_server) -> Path:
     """Replay one edge, write every record to a new JSON Lines file, and return that file's path.
 
-    The records file is created only after every replay has succeeded, so every records file in the
-    data folder is a complete run. The run log gets a started entry before the first request and a
-    finished entry at the end. If the server cannot be reached or the model gives an answer other
-    than yes or no, the finished entry records the failure, how many replays had succeeded and the
-    error, and the error is raised again. A run killed outright leaves only its started entry.
-
-    A run that cannot read its code version with git stops before the started entry and before any
-    request, so it collects no data and leaves nothing to log.
+    The run is logged, and its file written only if every replay succeeds, as `record_run` in
+    cgee.run_log describes. If the model gives an answer other than yes or no, the run fails.
 
     `ask` sends one request and returns the response and its latency. Tests pass a stand-in that
     returns a recorded response, so the replay logic can be checked without a server.
@@ -141,58 +166,17 @@ def run_replays(edge_path: Path, replays: int, output_dir: Path, run_log: Path, 
     settings = load_server_settings()
     edge = load_edge(edge_path)
     body = build_chat_request(edge_prompt(edge), settings, TOP_LOGPROBS)
-    started_at = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    run_id = f"replay-{edge['edge_id']}-{started_at}"
+    run_id = new_run_id(f"replay-{edge['edge_id']}")
     output_path = output_dir / f"{run_id}.jsonl"
-    commit, modified = code_version()
-    started = RunStarted(
-        run_id=run_id,
-        recorded_at=datetime.now(timezone.utc),
-        tool="cgee.replay",
-        policy=Policy.SINGLE_SHOT,
-        edge_id=edge["edge_id"],
-        edge_file=repository_path(edge_path),
-        snapshot_hash=snapshot_hash(edge["snapshot"]),
-        replays_requested=replays,
-        output_file=repository_path(output_path),
-        serving_manifest=MANIFEST_PATH,
-        code_commit=commit,
-        code_modified=modified,
-    )
-    append_entry(run_log, started)
+    started = started_entry(run_id, "cgee.replay", edge, edge_path, replays, output_path, MANIFEST_PATH)
 
-    records = []
-    try:
+    def collect(records: list) -> None:
+        """Ask the server once per replay, appending each record as it arrives."""
         for replay_index in range(replays):
             response, latency_ms = ask(body, settings.endpoint)
             records.append(build_record(edge, response, replay_index, run_id, settings, latency_ms))
-        output_dir.mkdir(parents=True, exist_ok=True)
-        # Mode "x" creates the file and fails if it already exists, so a run never overwrites another.
-        with open(output_path, "x", encoding="utf-8") as output:
-            output.write("".join(record.model_dump_json() + "\n" for record in records))
-    except BaseException as error:
-        # BaseException, so that a run stopped with Ctrl-C is logged as failed too.
-        failed = RunFinished(
-            run_id=run_id,
-            recorded_at=datetime.now(timezone.utc),
-            status=RunStatus.FAILED,
-            replays_collected=len(records),
-            output_file=None,
-            error=f"{type(error).__name__}: {error}",
-        )
-        append_entry(run_log, failed)
-        raise
 
-    completed = RunFinished(
-        run_id=run_id,
-        recorded_at=datetime.now(timezone.utc),
-        status=RunStatus.COMPLETED,
-        replays_collected=len(records),
-        output_file=repository_path(output_path),
-        error=None,
-    )
-    append_entry(run_log, completed)
-    return output_path
+    return record_run(run_log, started, output_path, collect)
 
 
 def summarize(records_path: Path) -> str:

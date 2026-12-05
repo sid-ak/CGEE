@@ -61,13 +61,16 @@ def load_server_settings(root: Path = REPOSITORY_ROOT) -> ServerSettings:
     )
 
 
-def build_chat_request(prompt: str, settings: ServerSettings, top_logprobs: int) -> dict:
-    """Return a request for one output token with its probability and the top alternatives."""
+def build_chat_request(prompt: str, settings: ServerSettings, top_logprobs: int, max_tokens: int = 1) -> dict:
+    """Return a request with each output token's probability and its top alternatives.
+
+    The default of one output token is the edge question's answer, yes or no. A longer limit is for
+    answers that reason before their verdict.
+    """
     body = {
         "model": settings.served_model_name,
         "messages": [{"role": "user", "content": prompt}],
-        # The answer is a single token, yes or no.
-        "max_tokens": 1,
+        "max_tokens": max_tokens,
         "top_logprobs": top_logprobs,
     }
     # The pinned settings from the manifest: temperature, logprobs and the chat template options.
