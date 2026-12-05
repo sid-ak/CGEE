@@ -20,3 +20,4 @@ These are different from the decision records in `schemas/`, which are the per-t
 | [0002](0002-serving-environment.md) | Serving Environment: vLLM and Qwen3.5-9B on an NVIDIA A40 | Accepted |
 | [0003](0003-decision-record-and-gate-config-schemas.md) | Decision Record and Gate Configuration Schemas | Accepted |
 | [0004](0004-documentation-site.md) | Documentation Site: Zensical, Built from the Repository Root, on GitHub Pages | Accepted |
+| [0005](0005-run-log.md) | Run Log: Every Attempted Run, With Its Code Version | Accepted |

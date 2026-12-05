@@ -11,7 +11,7 @@ so a model change and its exported schema always land in the same commit.
 import json
 from pathlib import Path
 
-from cgee.schemas import DecisionRecord, GateConfig
+from cgee.schemas import DecisionRecord, GateConfig, RunLogEntry
 
 # Repository root: this file is src/cgee/export_schemas.py.
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -21,6 +21,7 @@ SCHEMA_DIRECTORY = REPOSITORY_ROOT / "schemas"
 SCHEMA_FILES = {
     "decision_record.schema.json": DecisionRecord,
     "gate_config.schema.json": GateConfig,
+    "run_log_entry.schema.json": RunLogEntry,
 }
 
 

@@ -1,8 +1,10 @@
-"""Pydantic models for the two data formats the system exchanges.
+"""Pydantic models for the data formats the system exchanges.
 
 - DecisionRecord: one line of the append-only JSON Lines trace, written for every routing decision.
   Every policy writes the same shape, so the analysis reads all runs the same way.
 - GateConfig: the settings file that calibration produces and the runtime gate reads.
+- RunLogEntry: one line of the append-only run log, which records every run that was attempted
+  (RunStarted) and how it ended (RunFinished), including runs that failed and wrote no records.
 
 The JSON Schema files in schemas/ are exported from these models by cgee.export_schemas. JSON Schema
 checks the shape of a record (field names, types and ranges). The rules that tie several fields
@@ -12,12 +14,15 @@ model validators.
 
 from datetime import date
 from enum import Enum
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel, model_validator
 
 # A SHA-256 digest written as 64 lowercase hexadecimal characters.
 SHA256_PATTERN = r"^[0-9a-f]{64}$"
+
+# A full Git commit hash: 40 lowercase hexadecimal characters.
+GIT_COMMIT_PATTERN = r"^[0-9a-f]{40}$"
 
 
 class Policy(str, Enum):
@@ -255,3 +260,97 @@ class GateConfig(StrictModel):
             problems.append("settlement_margin cannot exceed resample_count, or no vote could ever settle")
         raise_if_problems(problems)
         return self
+
+
+class RunStatus(str, Enum):
+    """How a run ended."""
+
+    COMPLETED = "completed"
+    """Every replay succeeded and the records file was written."""
+
+    FAILED = "failed"
+    """The run stopped with an error. Its records were not written; the error says why."""
+
+
+class RunLogFields(StrictModel):
+    """Fields shared by both kinds of run log entry."""
+
+    schema_version: Literal[1] = 1
+    run_id: str = Field(description="The run's identifier, the same as in its decision records.")
+    recorded_at: AwareDatetime = Field(description="When this entry was written, with a time zone.")
+    backfilled: bool = Field(
+        default=False,
+        description="True for an entry written after the fact, for a run that predates the run log.",
+    )
+    note: str | None = Field(
+        default=None,
+        description="Free text. Required for a backfilled entry: where its values came from.",
+    )
+
+    def backfill_problems(self) -> list[str]:
+        """Return the broken rule, if any, for a backfilled entry: it must say where its values came from."""
+        if self.backfilled and not self.note:
+            return ["a backfilled entry must give a note saying where its values came from"]
+        return []
+
+
+class RunStarted(RunLogFields):
+    """Written before a run's first model call, so that every attempt is recorded, even one that crashes."""
+
+    event: Literal["started"] = "started"
+    tool: str = Field(description="The module that ran, for example cgee.replay.")
+    policy: Policy
+    edge_id: str = Field(description="Identifier of the edge in the corpus.")
+    edge_file: str = Field(description="Path of the edge file, relative to the repository root.")
+    snapshot_hash: str = Field(
+        pattern=SHA256_PATTERN, description="SHA-256 of the edge's frozen upstream state snapshot."
+    )
+    replays_requested: int = Field(ge=1, description="How many replays the run was asked for.")
+    output_file: str = Field(description="Where the records go if the run completes.")
+    serving_manifest: str = Field(description="Path of the serving environment manifest in configs/.")
+    code_commit: str = Field(
+        pattern=GIT_COMMIT_PATTERN, description="The Git commit checked out when the run started."
+    )
+    code_modified: bool = Field(
+        description="True when files outside data/ differed from code_commit, so the code that ran "
+        "is not exactly the commit."
+    )
+
+    @model_validator(mode="after")
+    def check_backfill(self) -> "RunStarted":
+        """Check that a backfilled entry says where its values came from."""
+        raise_if_problems(self.backfill_problems())
+        return self
+
+
+class RunFinished(RunLogFields):
+    """Written when a run ends, whether it completed or failed. A started run with none crashed."""
+
+    event: Literal["finished"] = "finished"
+    status: RunStatus
+    replays_collected: int = Field(ge=0, description="Replays that had succeeded when the run ended.")
+    output_file: str | None = Field(
+        description="The records file. Empty for a failed run, which writes no records."
+    )
+    error: str | None = Field(description="The error that stopped a failed run. Empty for a completed run.")
+
+    @model_validator(mode="after")
+    def check_status(self) -> "RunFinished":
+        """Check that a completed run names its file and no error, and a failed run the reverse."""
+        problems = self.backfill_problems()
+        if self.status == RunStatus.COMPLETED:
+            if self.output_file is None:
+                problems.append("a completed run must name its output_file")
+            if self.error is not None:
+                problems.append("a completed run has no error")
+        else:
+            if self.output_file is not None:
+                problems.append("a failed run writes no records, so it has no output_file")
+            if not self.error:
+                problems.append("a failed run must give the error that stopped it")
+        raise_if_problems(problems)
+        return self
+
+
+class RunLogEntry(RootModel[Annotated[RunStarted | RunFinished, Field(discriminator="event")]]):
+    """One line of the run log: a run starting, or a run finishing. The event field says which."""
