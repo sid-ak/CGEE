@@ -71,7 +71,7 @@ The pilot runs on a temporary server: the pinned server with `--max-num-seqs 16`
     4. `ssh cgee-serve "grep -i -E 'duplicate keys|max_num_seqs' ~/vllm-serve.log"`: shows vLLM's warning that `--max-num-seqs` was given twice. vLLM uses the last value, 16.
 2. Open the tunnel and check the server, as in steps 1 and 2 of the section above.
 3. `uv run python -m cgee.pilot screen corpus/pilot/*.json corpus/smoke/tests-pass.json`: calls each candidate edge once per answer format and prints its probability of "yes" and its closeness class. The author approves the edge set from this list.
-4. `uv run python -m cgee.pilot run <approved edge files>`: runs every cell of the pilot, 30 replays each, into `data/pilot/`. A failed cell is run again in full with the same command for that edge alone.
+4. `uv run python -m cgee.pilot run <approved edge files>`: runs every cell of the pilot, 30 replays each, into `data/pilot/`. It stops at the first failed cell. Running the same command again skips every cell that already has a records file, so it runs the failed cell again in full and continues with the rest.
 5. `uv run python -m cgee.pilot_analysis`: computes the measures and the outcome, A, B or C, and writes them to `analysis/pilot/results.md`.
 6. Restore the pinned server:
     1. `ssh cgee-serve "pkill -f '[v]llm serve'"`: stop the temporary server.
