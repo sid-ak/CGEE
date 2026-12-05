@@ -210,7 +210,7 @@ Claude Code (Claude Opus 5.5) did the following:
 
 Checks:
 
-- Pending: the researcher screens the candidates on the pilot server and approves the edge set.
+- Screened the nine candidates on the pilot server. Only the smoke-test edge landed in the moderate class, so four more candidates were written and screened. The set run was every close and moderate edge (three and two) plus the three edges written as clear: eight edges. The researcher asked for the pilot steps to be run end to end, so the set followed the band rules rather than a separate approval. The screening records are in `data/pilot/screening/`.
 
 ### T06.3 ([#87](https://github.com/sid-ak/CGEE/issues/87))
 
@@ -226,4 +226,18 @@ Checks:
 - Three deliberate breakages were each caught: reading the first verdict marker instead of the last, counting only one spelling of "yes", and creating the records folder before a run's replays succeed.
 - After review, five more deliberate breakages were each caught: sending the replay's request without waiting for background output, counting every background request rather than those running, never skipping completed cells, reading the verdict from the marker itself, and the earlier spelling match for "yes". Ignoring stream errors and accepting an empty stream were each caught too.
 - A copy of `serve.sh` with `vllm` replaced by `echo`, run with bash 5, showed that no extra arguments leave the pinned command unchanged and that extra arguments come last.
-- Pending: the pilot commands in the usage guide have not been run against the server yet.
+- The pilot commands in the usage guide were run against the server, as T06.4 records.
+
+### T06.4 ([#88](https://github.com/sid-ak/CGEE/issues/88))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Ran the reproduction pilot from the local machine through an SSH tunnel, after the researcher started the VM: started the temporary server, screened the edges, ran all 32 cells (8 edges, 960 replays) and ran the analysis.
+- Restored the pinned server afterwards and checked it with the probe.
+- Committed the four extra candidates after the run had started. The first two cells' run log entries are therefore marked as modified code: two of their edge files were not yet committed. The program code was unchanged throughout.
+
+Checks:
+
+- Before screening, checked against the live server that vLLM used `--max-num-seqs 16` and that the first streamed chunk arrives once the answer has started. Both are recorded in `configs/pilot_server.yaml`.
+- No run failed, and the pilot server's log had no errors, so no background stream ended in an error while the pilot ran on the code before the stream-error check was added.
+- `uv run python -m cgee.pilot_analysis` gave outcome C: no cell had a minority answer, so no close-call edge had a meaningful flip.
