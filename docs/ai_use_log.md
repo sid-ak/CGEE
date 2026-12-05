@@ -153,3 +153,20 @@ Pending author review:
 
 - The wording changes in `docs/requirements.md`.
 
+
+### T06 ([#13](https://github.com/sid-ak/CGEE/issues/13))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Wrote the replay runner (`cgee.replay`) and moved the server client into one shared module (`cgee.serving`), which reads every pinned setting from the environment manifest and `serve.sh`. The probe now uses the same client.
+- Chose the provisional smoke-test edge: a test-suite output with one skipped and one expected-failure test, judged against "all tests passed".
+- Moved the log-probability probe from `scripts/probe_logprobs.py` into the package as `cgee.probe`, so `scripts/` holds only standalone scripts, and replaced the copied distinct-results loop in the probe and the replay summary with one helper, `distinct_results`, in a neutral module (`cgee.results`) so the probe does not import the replay runner.
+- Ran the 30-replay smoke test and a batch-size probe for the open question on run-to-run variation, through an SSH tunnel to the serving VM.
+
+Checks:
+
+- The refactored probe reproduced the December 3 logprob to the last digit, so moving it onto the shared client did not change the request.
+- All 30 smoke-test records validate against the decision-record schema, with replay indexes 0–29 and the full run metadata.
+- `uv run pytest`: 39 tests passed. The replay tests use a real recorded server response, and two deliberate breakages were each caught by a test. A third breakage was not caught, which showed a dead comment check in the flag reader. The check was removed.
+- `uv run ruff check` and `uv run ruff format --check` now lint the whole repository, not only `src` and `tests`.
+- The batch-size probe ran on a temporary server with a larger batch limit, then the pinned server was restored and re-checked.

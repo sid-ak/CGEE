@@ -1,8 +1,7 @@
 # Scripts
 
-Operational scripts run on the serving machine, copied there with `scp` as described in [docs/usage.md](../docs/usage.md):
+Operational scripts for the serving machine, described in [docs/usage.md](../docs/usage.md). Every script here is standalone: it imports nothing from the `cgee` package and can be copied to another machine and run there. Code that uses the package, such as the log-probability probe (`cgee.probe`) and the replay runner (`cgee.replay`), lives in `src/cgee/` and runs with `uv run python -m`.
 
-- `serve.sh` starts the model server with the pinned settings. It is the only place those settings are written, and the manifest in `configs/` points to it.
-- `probe_logprobs.py` checks that the server returns the deciding token's probability and that repeated identical requests agree.
+- `serve.sh` runs on the VM and starts the model server with the pinned settings. It is the only place those settings are written, and the manifest in `configs/` points to it.
 
 A change to `serve.sh` changes the serving configuration, so it is recorded in a new environment manifest.

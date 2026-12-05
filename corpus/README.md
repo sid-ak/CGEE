@@ -8,3 +8,5 @@ The frozen inputs to every run:
 - Typed-predicate rewrites, each with a verdict on whether it preserves the condition's meaning and the reasoning behind it.
 
 The corpus is hashed and versioned before any run, and does not change once runs start.
+
+`smoke/` holds one provisional edge used to check the serving setup and the replay runner end to end. It is not part of the study corpus. An edge file is JSON with three fields: `edge_id`, `condition` (the natural-language condition) and `snapshot` (the frozen pipeline state, as text). The snapshot hash in each decision record is the SHA-256 of `snapshot`.
