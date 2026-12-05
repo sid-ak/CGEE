@@ -14,7 +14,7 @@ import statistics
 from collections import Counter
 from pathlib import Path
 
-from cgee.pilot import PILOT_DATA_DIR, SCREENING_DATA_DIR, closeness_class, read_records
+from cgee.pilot import PILOT_DATA_DIR, SCREENING_DATA_DIR, cell_key, closeness_class, read_records
 from cgee.schemas import AnswerFormat, Load, PilotRecord
 
 RESULTS_PATH = Path("analysis/pilot/results.md")
@@ -137,8 +137,7 @@ def read_cells(data_dir: Path) -> dict[tuple[str, Load, AnswerFormat], list[Pilo
         raise ValueError(f"{data_dir} has no pilot records files")
     for records_path in records_paths:
         records = read_records(records_path)
-        first = records[0]
-        key = (first.edge_id, first.load, first.answer_format)
+        key = cell_key(records)
         if key in cells:
             raise ValueError(f"cell {key} has more than one records file in {data_dir}")
         cells[key] = records

@@ -346,9 +346,9 @@ def count_in_flight(timings: list[FillerTiming], moment: float) -> int:
     return in_flight
 
 
-def cell_of(records_path: Path) -> tuple[str, Load, AnswerFormat]:
-    """Return the cell a records file belongs to: its edge, load and answer format."""
-    first = read_records(records_path)[0]
+def cell_key(records: list[PilotRecord]) -> tuple[str, Load, AnswerFormat]:
+    """Return the cell a run's records belong to: their edge, load and answer format."""
+    first = records[0]
     return first.edge_id, first.load, first.answer_format
 
 
@@ -356,7 +356,7 @@ def completed_cells(output_dir: Path) -> set[tuple[str, Load, AnswerFormat]]:
     """Return the cells that already have a records file in the folder."""
     cells = set()
     for records_path in sorted(output_dir.glob("*.jsonl")):
-        cells.add(cell_of(records_path))
+        cells.add(cell_key(read_records(records_path)))
     return cells
 
 

@@ -38,7 +38,7 @@ from cgee.pilot import (
 )
 from cgee.replay import edge_prompt, load_edge
 from cgee.schemas import AnswerFormat, Load, PilotRecord, RunFinished, RunStarted, RunStatus
-from cgee.serving import load_server_settings
+from cgee.serving import load_server_settings, read_stream
 
 REASONING_TOKENS = ["The", " suite", " skipped", " one", " test", ".\n", "Final", " answer", ":", " no"]
 
@@ -358,3 +358,35 @@ def test_pilot_record_rules(pilot_record: dict, changes: dict, message: str) -> 
     pilot_record.update(changes)
     with pytest.raises(ValidationError, match=message):
         PilotRecord.model_validate(pilot_record)
+
+
+def test_stream_reports_its_first_output_once() -> None:
+    """A normal stream calls back once, at its first chunk, and not for the end marker."""
+    calls = []
+    lines = [b'data: {"choices": [{"delta": {"role": "assistant"}}]}\n', b"\n", b'data: {"choices": []}\n']
+    read_stream(lines + [b"data: [DONE]\n"], recording_callback(calls))
+    assert calls == ["first output"]
+
+
+def test_stream_with_an_error_chunk_fails() -> None:
+    """An error sent inside the stream raises rather than passing for a running request."""
+    calls = []
+    lines = [b'data: {"choices": []}\n', b'data: {"error": {"message": "out of memory"}}\n']
+    with pytest.raises(RuntimeError, match="reported an error"):
+        read_stream(lines, recording_callback(calls))
+
+
+def test_stream_without_output_fails() -> None:
+    """A stream that ends with no chunk raises, so the waiting replay learns the real failure."""
+    with pytest.raises(RuntimeError, match="without any output"):
+        read_stream([b"data: [DONE]\n"], recording_callback([]))
+
+
+def recording_callback(calls: list[str]):
+    """Return a callback that records each call in the list."""
+
+    def note() -> None:
+        """Record one call."""
+        calls.append("first output")
+
+    return note
