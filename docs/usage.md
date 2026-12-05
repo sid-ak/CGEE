@@ -54,7 +54,7 @@ The server only listens inside the VM. The probe and the replay runner run from 
 
 1. `ssh -f -N -o ExitOnForwardFailure=yes -L 8000:127.0.0.1:8000 cgee-serve`: open the tunnel in the background. It forwards local port 8000 to the server.
 2. `curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/health`: prints `200` when the tunnel and the server are up.
-3. `uv run python scripts/probe_logprobs.py 10`: sends one yes/no edge question ten times and prints the answer token's probability for each. The last line, `distinct results across 10 runs: 1`, means every repeat was identical.
+3. `uv run python -m cgee.probe 10`: sends one yes/no edge question ten times and prints the answer token's probability for each. The last line, `distinct results across 10 runs: 1`, means every repeat was identical.
 4. `uv run python -m cgee.replay corpus/smoke/tests-pass.json --replays 30 --output-dir data/smoke`: replays the smoke-test edge 30 times and writes one decision record per replay to a new file in `data/smoke/`, then prints how many distinct results there were.
 5. `pkill -f 'ssh -f -N -o ExitOnForwardFailure=yes -L 8000'`: close the tunnel.
 

@@ -143,16 +143,26 @@ def run_replays(edge_path: Path, replays: int, output_dir: Path, ask=ask_server)
     return output_path
 
 
+def distinct_results(results: list) -> list:
+    """Return each different result once, in the order first seen.
+
+    Results are compared with ==, not hashed, so a result may hold lists, such as the alternative
+    tokens of an answer.
+    """
+    distinct = []
+    for result in results:
+        if result not in distinct:
+            distinct.append(result)
+    return distinct
+
+
 def summarize(records_path: Path) -> str:
     """Describe how many replays there were and how many distinct (decision, probability) pairs."""
     outcomes = []
     for line in records_path.read_text(encoding="utf-8").splitlines():
         record = json.loads(line)
         outcomes.append((record["decision"], record["first_probability"]))
-    distinct = []
-    for outcome in outcomes:
-        if outcome not in distinct:
-            distinct.append(outcome)
+    distinct = distinct_results(outcomes)
     lines = [f"{len(outcomes)} replays, {len(distinct)} distinct (decision, probability) results:"]
     for decision, probability in distinct:
         count = outcomes.count((decision, probability))

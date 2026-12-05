@@ -3,7 +3,7 @@
 Run from the repository root, with the server reachable at the manifest's endpoint (on the serving
 machine, or through an SSH tunnel to it, as docs/usage.md describes):
 
-    uv run python scripts/probe_logprobs.py 10
+    uv run python -m cgee.probe 10
 
 It sends the same yes/no edge question the given number of times, prints the answer token and
 its probability for each run, and ends with how many distinct results it saw. One distinct
@@ -13,6 +13,7 @@ result means every repeat returned the same token with exactly the same probabil
 import math
 import sys
 
+from cgee.replay import distinct_results
 from cgee.serving import build_chat_request, first_token, load_server_settings, send_chat_request
 
 # A sample edge condition in the style the study uses: the model must answer only yes or no.
@@ -47,11 +48,7 @@ def main() -> None:
         # Keep the exact token and the full alternative list, so even a last-digit change counts as different.
         seen.append((token, logprob, alternatives))
 
-    distinct = []
-    for result in seen:
-        if result not in distinct:
-            distinct.append(result)
-    print(f"distinct results across {repeats} runs: {len(distinct)}")
+    print(f"distinct results across {repeats} runs: {len(distinct_results(seen))}")
 
 
 if __name__ == "__main__":

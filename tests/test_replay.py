@@ -13,6 +13,7 @@ import pytest
 from cgee.replay import (
     build_record,
     decision_from_token,
+    distinct_results,
     edge_prompt,
     load_edge,
     run_replays,
@@ -94,6 +95,12 @@ def test_edge_prompt_contains_the_condition_and_the_frozen_state() -> None:
     prompt = edge_prompt(edge)
     assert edge["condition"] in prompt
     assert edge["snapshot"] in prompt
+
+
+def test_distinct_results_keep_first_seen_order_and_accept_lists() -> None:
+    """Repeats collapse to one, in first-seen order, and results holding lists still compare."""
+    results = [("yes", -0.1, [("no", -2.0)]), ("no", -0.5, []), ("yes", -0.1, [("no", -2.0)])]
+    assert distinct_results(results) == [("yes", -0.1, [("no", -2.0)]), ("no", -0.5, [])]
 
 
 def test_record_from_a_recorded_response_is_a_valid_single_shot_record() -> None:
