@@ -8,8 +8,8 @@ Records produced by runs. Every record in this folder, pilot runs included, is r
 | `pilot/` | Pilot runs on a subset of edges, used to check the metrics and the protocol |
 | `raw/final/` | Final runs of all three policies, 30 replays per edge |
 | `smoke/` | Replays of the provisional smoke-test edge, which check the serving setup and the replay runner |
-| `run_log.jsonl` | One started and one finished entry for every run attempted, completed or failed, with the code version it ran under |
+| `run_log.jsonl` | The run log: every run attempted, completed or failed |
 
-Every record follows the decision-record schema in `schemas/`.
+Every records file follows the decision-record schema in `schemas/`, and the run log follows the run log entry schema there.
 
-Every records file is a complete run: the replay runner writes it only after every replay has succeeded. Every attempt, including a run that failed and so wrote no records, is in `run_log.jsonl`, with how many replays it collected and the error that stopped it. A started entry with no finished entry marks a run that was killed. The completed runs in the log are exactly the records files here, and a test checks this. The reasons are in [ADR 0005](../docs/decisions/0005-run-log.md).
+Every records file is a complete run, and every attempt, including one that failed and wrote no records, is in `run_log.jsonl`. What the run log records, and why, is in [ADR 0005](../docs/decisions/0005-run-log.md).

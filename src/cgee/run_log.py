@@ -19,10 +19,16 @@ def code_version(root: Path = REPOSITORY_ROOT) -> tuple[str, bool]:
     """Return the checked-out commit and whether any file outside data/ differs from it.
 
     Files under data/ are left out: every run appends to them, so counting them would mark every
-    run after the first as modified.
+    run after the first as modified. Raises RuntimeError when git cannot be run there, for example
+    outside a checkout: a run's code version is required, so the run must not start without it.
     """
-    commit = git(root, "rev-parse", "HEAD").strip()
-    changes = git(root, "status", "--porcelain", "--", ".", ":(exclude)data")
+    try:
+        commit = git(root, "rev-parse", "HEAD").strip()
+        changes = git(root, "status", "--porcelain", "--", ".", ":(exclude)data")
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise RuntimeError(
+            f"cannot read the code version with git in {root}: run from a Git checkout of the repository"
+        ) from error
     return commit, bool(changes.strip())
 
 

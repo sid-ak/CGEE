@@ -132,6 +132,9 @@ def run_replays(edge_path: Path, replays: int, output_dir: Path, run_log: Path, 
     than yes or no, the finished entry records the failure, how many replays had succeeded and the
     error, and the error is raised again. A run killed outright leaves only its started entry.
 
+    A run that cannot read its code version with git stops before the started entry and before any
+    request, so it collects no data and leaves nothing to log.
+
     `ask` sends one request and returns the response and its latency. Tests pass a stand-in that
     returns a recorded response, so the replay logic can be checked without a server.
     """
