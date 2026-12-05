@@ -79,6 +79,16 @@ The pilot runs on a temporary server: the pinned server with `--max-num-seqs 16`
     3. `uv run python -m cgee.probe 10`: once the health check returns `200`, prints `distinct results across 10 runs: 1`, as the pinned server always has.
 7. Commit `data/pilot/`, `data/run_log.jsonl` and `analysis/pilot/results.md`.
 
+## Varied-load follow-up
+
+The follow-up runs the same eight pilot edges under background traffic that varies for the whole cell, as [ADR 0007](decisions/0007-varied-load-follow-up-pilot.md) describes. It uses the same temporary server as the pilot, and takes about 30 minutes.
+
+1. Start the temporary server and open the tunnel, as in steps 1 and 2 of the section above.
+2. `uv run python -m cgee.pilot run corpus/pilot/close-review-approve.json corpus/pilot/moderate-build-warnings.json corpus/pilot/moderate-deploy-healthy.json corpus/smoke/tests-pass.json corpus/pilot/moderate-review-nits.json corpus/pilot/clear-build-failed.json corpus/pilot/clear-tests-green.json corpus/pilot/clear-tests-red.json --loads varied --output-dir data/pilot_varied`: runs the 16 varied cells into `data/pilot_varied/`. Running it again skips completed cells.
+3. `uv run python -m cgee.pilot_analysis --data-dir data/pilot_varied --baseline-dir data/pilot --results analysis/pilot_varied/results.md`: computes the varied cells and the pooled cells, and both outcomes.
+4. Restore the pinned server, as in step 6 of the section above.
+5. Commit `data/pilot_varied/`, `data/run_log.jsonl` and `analysis/pilot_varied/results.md`.
+
 ## Basic checks
 
 Run on the VM after `ssh cgee-serve`.
