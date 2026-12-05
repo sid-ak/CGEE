@@ -5,6 +5,11 @@
 # The server runs in the background and logs to ~/vllm-serve.log. docs/usage.md describes how
 # to check that it is ready.
 #
+# Any arguments are passed to vLLM after the pinned flags. vLLM uses the last value of a flag
+# given twice, so `bash ~/serve.sh --max-num-seqs 16` starts a temporary server that differs from
+# the pinned one in that flag only. Such a server is not the pinned environment: it has its own
+# manifest in configs/. With no arguments, the script starts the pinned server.
+#
 # This script is the only place the server settings are written. configs/serving_environment.yaml
 # records the rest of the stack and points here, so a change to these flags is a change to the
 # experiment's configuration and needs a new manifest.
@@ -44,6 +49,7 @@ nohup vllm serve "$MODEL_DIR" \
   --gpu-memory-utilization 0.90 \
   --host 127.0.0.1 \
   --port 8000 \
+  "$@" \
   < /dev/null > "$LOG_FILE" 2>&1 &
 
 echo "Started vLLM (pid $!); log: $LOG_FILE"
