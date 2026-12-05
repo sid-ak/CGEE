@@ -21,3 +21,4 @@ These are different from the decision records in `schemas/`, which are the per-t
 | [0003](0003-decision-record-and-gate-config-schemas.md) | Decision Record and Gate Configuration Schemas | Accepted |
 | [0004](0004-documentation-site.md) | Documentation Site: Zensical, Built from the Repository Root, on GitHub Pages | Accepted |
 | [0005](0005-run-log.md) | Run Log: Every Attempted Run, With Its Code Version | Accepted |
+| [0006](0006-reproduction-pilot.md) | Reproduction Pilot: Pre-Registered Plan and Decision Rules | Accepted |
