@@ -218,12 +218,12 @@ Claude Code (Claude Opus 5.5) did the following:
 
 - Wrote the pilot runner (`cgee.pilot`), the pilot record model and its exported schema, and the temporary server's manifest, and made `serve.sh` pass extra arguments on to vLLM.
 - Moved the run logging that the replay runner did into one shared function (`record_run`), so the pilot runner reuses it rather than copying it.
-- After review, made the replay's request wait for every background request's first streamed output and count only those still in flight, read the verdict word from the text so `: yes` and `yes.` count, and made `run` skip cells that already have records, so a failed cell can be rerun without duplicating the others.
+- After review, made the replay's request wait for every background request's first streamed output and count only those still in flight, read the verdict word from the text so `: yes` and `yes.` count, and made `run` skip cells that already have records, so a failed cell can be rerun without duplicating the others. A second review led to one shared cell-key helper, and to background streams that raise on an error chunk or on ending without output.
 
 Checks:
 
-- `uv run pytest`: 99 tests passed, using the recorded server response and a constructed reasoning answer. The mixed-load test checks that each replay's request is sent only after all 15 background requests have streamed their first output, and that all 15 are still running when it is sent.
+- `uv run pytest`: 102 tests passed, using the recorded server response and a constructed reasoning answer. The mixed-load test checks that each replay's request is sent only after all 15 background requests have streamed their first output, and that all 15 are still running when it is sent.
 - Three deliberate breakages were each caught: reading the first verdict marker instead of the last, counting only one spelling of "yes", and creating the records folder before a run's replays succeed.
-- After review, five more deliberate breakages were each caught: sending the replay's request without waiting for background output, counting every background request rather than those running, never skipping completed cells, reading the verdict from the marker itself, and the earlier spelling match for "yes".
+- After review, five more deliberate breakages were each caught: sending the replay's request without waiting for background output, counting every background request rather than those running, never skipping completed cells, reading the verdict from the marker itself, and the earlier spelling match for "yes". Ignoring stream errors and accepting an empty stream were each caught too.
 - A copy of `serve.sh` with `vllm` replaced by `echo`, run with bash 5, showed that no extra arguments leave the pinned command unchanged and that extra arguments come last.
 - Pending: the pilot commands in the usage guide have not been run against the server yet.

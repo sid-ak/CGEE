@@ -10,7 +10,7 @@ repeating any value:
 import json
 import re
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 import yaml
@@ -99,13 +99,29 @@ def send_streaming_request(body: dict, endpoint: str, on_first_output: Callable[
     streamed["stream"] = True
     data = json.dumps(streamed).encode("utf-8")
     request = urllib.request.Request(endpoint, data=data, headers={"Content-Type": "application/json"})
-    first = True
     with urllib.request.urlopen(request, timeout=300) as response:
-        for line in response:
-            # Each chunk is a line "data: {...}", and the stream ends with "data: [DONE]".
-            if first and line.startswith(b"data: {"):
-                on_first_output()
-                first = False
+        read_stream(response, on_first_output)
+
+
+def read_stream(lines: Iterable[bytes], on_first_output: Callable[[], None]) -> None:
+    """Read a streamed answer line by line, calling `on_first_output` once, at the first chunk.
+
+    Each chunk is a line "data: {...}", and the stream ends with "data: [DONE]". Raises RuntimeError
+    when a chunk reports an error, or when the stream ends without any chunk, so that a request that
+    failed is never taken for one that ran.
+    """
+    first = True
+    for line in lines:
+        if not line.startswith(b"data: {"):
+            continue
+        chunk = json.loads(line[len(b"data: ") :])
+        if "error" in chunk or chunk.get("object") == "error":
+            raise RuntimeError(f"the server reported an error in the stream: {chunk}")
+        if first:
+            on_first_output()
+            first = False
+    if first:
+        raise RuntimeError("the stream ended without any output")
 
 
 def first_token(response: dict) -> tuple[str, float, list[tuple[str, float]]]:
