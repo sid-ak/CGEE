@@ -18,6 +18,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from cgee.results import distinct_results
 from cgee.schemas import DecisionRecord, GateBranch, Policy
 from cgee.serving import (
     MANIFEST_PATH,
@@ -141,19 +142,6 @@ def run_replays(edge_path: Path, replays: int, output_dir: Path, ask=ask_server)
             record = build_record(edge, response, replay_index, run_id, settings, latency_ms)
             output.write(record.model_dump_json() + "\n")
     return output_path
-
-
-def distinct_results(results: list) -> list:
-    """Return each different result once, in the order first seen.
-
-    Results are compared with ==, not hashed, so a result may hold lists, such as the alternative
-    tokens of an answer.
-    """
-    distinct = []
-    for result in results:
-        if result not in distinct:
-            distinct.append(result)
-    return distinct
 
 
 def summarize(records_path: Path) -> str:

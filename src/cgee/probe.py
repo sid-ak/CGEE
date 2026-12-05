@@ -13,7 +13,7 @@ result means every repeat returned the same token with exactly the same probabil
 import math
 import sys
 
-from cgee.replay import distinct_results
+from cgee.results import distinct_results
 from cgee.serving import build_chat_request, first_token, load_server_settings, send_chat_request
 
 # A sample edge condition in the style the study uses: the model must answer only yes or no.
