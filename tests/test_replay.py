@@ -111,7 +111,7 @@ def test_record_from_a_recorded_response_is_a_valid_single_shot_record() -> None
 
 def test_run_writes_one_valid_record_per_replay(tmp_path: Path) -> None:
     """A run of three replays writes three schema-valid lines, numbered 0 to 2, to a new file."""
-    records_path = run_replays(SMOKE_EDGE, 3, tmp_path, ask=recorded_ask)
+    records_path = run_replays(SMOKE_EDGE, 3, tmp_path, tmp_path / "run_log.jsonl", ask=recorded_ask)
     lines = records_path.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 3
     replay_indexes = []
@@ -122,8 +122,8 @@ def test_run_writes_one_valid_record_per_replay(tmp_path: Path) -> None:
     assert "3 replays, 1 distinct" in summarize(records_path)
 
 
-def test_failed_run_writes_no_file(tmp_path: Path) -> None:
-    """A run whose server fails partway through raises and leaves no file in the output folder."""
+def test_failed_run_writes_no_records_file(tmp_path: Path) -> None:
+    """A run whose server fails partway through raises and leaves no records file behind."""
     calls = []
 
     def ask_then_fail(body: dict, endpoint: str) -> tuple[dict, float]:
@@ -133,7 +133,8 @@ def test_failed_run_writes_no_file(tmp_path: Path) -> None:
             raise ConnectionError("server unreachable")
         return recorded_ask(body, endpoint)
 
+    records_dir = tmp_path / "records"
     with pytest.raises(ConnectionError):
-        run_replays(SMOKE_EDGE, 3, tmp_path, ask=ask_then_fail)
+        run_replays(SMOKE_EDGE, 3, records_dir, tmp_path / "run_log.jsonl", ask=ask_then_fail)
     assert len(calls) == 2
-    assert list(tmp_path.iterdir()) == []
+    assert not records_dir.exists()

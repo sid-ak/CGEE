@@ -171,3 +171,16 @@ Checks:
 - `uv run pytest`: 40 tests passed. The replay tests use a real recorded server response, and two deliberate breakages were each caught by a test. A third breakage was not caught, which showed a dead comment check in the flag reader. The check was removed.
 - `uv run ruff check` and `uv run ruff format --check` now lint the whole repository, not only `src` and `tests`.
 - The batch-size probe ran on a temporary server with a larger batch limit, then the pinned server was restored and re-checked.
+
+### Run log (no task)
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Discussed logging with the researcher. After the T06 review fix stopped failed runs from leaving files in `data/`, the researcher pointed out that a failed run then left no sign that it happened. The researcher chose a separate run log, keeping records files for completed runs only.
+- Wrote the run log (`cgee.run_log`), its entry models (`RunStarted`, `RunFinished`) and exported schema, the replay runner's started and finished entries, and ADR 0005.
+- Backfilled entries for the December 4 smoke run. The run predates the log, so its code version was worked out from commit times: the runner it used was committed four minutes after the run.
+
+Checks:
+
+- `uv run pytest`: 51 tests passed. Three deliberate breakages were each caught: writing the started entry after the replays, counting `data/` changes as modified code, and not logging a failed run.
+- A test checks that the completed runs in the committed log are exactly the records files in `data/`.
