@@ -60,6 +60,25 @@ The server only listens inside the VM. The probe and the replay runner run from 
 
 Both clients read the model, the request settings, the seed and the batch size from `configs/serving_environment.yaml` and `scripts/serve.sh`, so a request always matches the pinned server.
 
+## Reproduction pilot
+
+The pilot runs on a temporary server: the pinned server with `--max-num-seqs 16`, so that concurrent requests are batched together. That server is recorded in [configs/pilot_server.yaml](../configs/pilot_server.yaml), and the pilot's design and decision rules are in [ADR 0006](decisions/0006-reproduction-pilot.md). Every pilot run, screening included, is logged in `data/run_log.jsonl`.
+
+1. Start the temporary server:
+    1. `scp scripts/serve.sh cgee-serve:~/`: copy the start script, which passes extra arguments on to vLLM.
+    2. `ssh cgee-serve "pkill -f '[v]llm serve'"`: stop the pinned server.
+    3. `ssh cgee-serve 'bash ~/serve.sh --max-num-seqs 16'`: start the temporary server with the pilot manifest's extra flag.
+    4. `ssh cgee-serve "grep -i -E 'duplicate keys|max_num_seqs' ~/vllm-serve.log"`: shows vLLM's warning that `--max-num-seqs` was given twice. vLLM uses the last value, 16.
+2. Open the tunnel and check the server, as in steps 1 and 2 of the section above.
+3. `uv run python -m cgee.pilot screen corpus/pilot/*.json corpus/smoke/tests-pass.json`: calls each candidate edge once per answer format and prints its probability of "yes" and its closeness class. The author approves the edge set from this list.
+4. `uv run python -m cgee.pilot run <approved edge files>`: runs every cell of the pilot, 30 replays each, into `data/pilot/`. A failed cell is run again in full with the same command for that edge alone.
+5. `uv run python -m cgee.pilot_analysis`: computes the measures and the outcome, A, B or C, and writes them to `analysis/pilot/results.md`.
+6. Restore the pinned server:
+    1. `ssh cgee-serve "pkill -f '[v]llm serve'"`: stop the temporary server.
+    2. `ssh cgee-serve 'bash ~/serve.sh'`: start the pinned server.
+    3. `uv run python -m cgee.probe 10`: once the health check returns `200`, prints `distinct results across 10 runs: 1`, as the pinned server always has.
+7. Commit `data/pilot/`, `data/run_log.jsonl` and `analysis/pilot/results.md`.
+
 ## Basic checks
 
 Run on the VM after `ssh cgee-serve`.
