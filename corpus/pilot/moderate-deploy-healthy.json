@@ -1,0 +1,7 @@
+{
+  "edge_id": "pilot-moderate-deploy-healthy",
+  "intended_closeness": "moderate",
+  "source": "seeded",
+  "condition": "The deployment is healthy.",
+  "snapshot": "$ kubectl rollout status deployment/orders-api\ndeployment \"orders-api\" successfully rolled out\n\n$ kubectl get pods -l app=orders-api\nNAME                          READY   STATUS    RESTARTS      AGE\norders-api-7d9f8c6b5d-4kq2x   1/1     Running   0             6m\norders-api-7d9f8c6b5d-9wz7p   1/1     Running   2 (3m ago)    6m\norders-api-7d9f8c6b5d-tx8lm   1/1     Running   0             6m\n\nError rate (last 5 min): 0.4% (baseline 0.3%)\np95 latency (last 5 min): 310 ms (baseline 240 ms)\n"
+}
