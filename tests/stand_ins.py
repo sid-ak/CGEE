@@ -74,10 +74,12 @@ def reasoning_response(tokens: list[str], yes_logprob: float, no_logprob: float)
     }
 
 
-def streaming_fillers(run_seconds: float, fail: bool = False) -> tuple[Callable, list[tuple[str, float]]]:
+def streaming_fillers(
+    run_seconds: float, fail: bool = False, output_delay: float = 0.005
+) -> tuple[Callable, list[tuple[str, float]]]:
     """Return a stand-in for sending background requests, and a list of what happened when.
 
-    Each background request gives its first output after a short pause and then runs for
+    Each background request gives its first output after `output_delay` seconds and then runs for
     `run_seconds` more. The list collects ("first output", time) and ("finished", time) for every
     background request, on the monotonic clock. With `fail`, every background request fails before
     any output, as an unreachable server would.
@@ -88,7 +90,7 @@ def streaming_fillers(run_seconds: float, fail: bool = False) -> tuple[Callable,
         """Pause, report the first output, run on, then finish; or fail at once."""
         if fail:
             raise ConnectionError("server unreachable")
-        time.sleep(0.005)
+        time.sleep(output_delay)
         events.append(("first output", time.monotonic()))
         on_first_output()
         time.sleep(run_seconds)

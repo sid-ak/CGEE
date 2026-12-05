@@ -24,6 +24,7 @@ import random
 import re
 import threading
 import time
+import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -69,6 +70,10 @@ TOP_LOGPROBS = 20
 # length (in words) and output length (in tokens) are drawn from. At least 64 output tokens keeps
 # each one running for a while after its first output, so it is still in flight when the replay is sent.
 BACKGROUND_REQUESTS = 15
+# The varied load: each background worker waits a random idle gap in this range (seconds) before each
+# request, and each replay is sent after a random gap in the second range from the previous answer.
+VARIED_IDLE_GAP_S = (0.0, 3.0)
+VARIED_REPLAY_GAP_S = (0.5, 3.0)
 # How long to wait for every worker's first background request to start producing output.
 FILLER_START_TIMEOUT_S = 300
 FILLER_WORDS = (80, 2000)
@@ -90,6 +95,9 @@ CLOSENESS_BANDS = [
     ("clear", 0.95, 1.0),
     ("clear", 0.0, 0.05),
 ]
+
+# The loads `run` uses unless told otherwise: those of the first pilot.
+DEFAULT_LOADS = [Load.SEQUENTIAL, Load.MIXED]
 
 # Default replays per cell.
 REPLAYS_PER_CELL = 30
@@ -273,68 +281,122 @@ class FillerTiming:
         return self.finished_at is None or self.finished_at > moment
 
 
-def ask_under_load(
-    body: dict, settings: ServerSettings, ask, send_filler, replay_index: int
-) -> tuple[dict, float, int]:
-    """Send the replay's request while background requests keep the server busy.
+class BackgroundLoad:
+    """Background requests that keep the server busy while a replay's request runs.
 
-    Each background worker sends one filler request after another, with streaming on, until the
-    replay's request returns. The replay's request is sent only once every worker's first filler
-    has started producing output, so all of them are running on the server when it arrives. Each
-    worker draws its fillers from its own random generator, seeded by the replay index and the
-    worker's number, so the sequence of filler lengths is the same whenever the pilot is run again.
-
-    Returns the replay's response, its latency, and how many background requests were in flight
-    when the replay's request was sent. A background request that fails is raised, because the
-    replay did not then run under the intended load.
+    Each of the workers sends one filler request after another, with streaming on, until `stop` is
+    called. Before each filler a worker may wait an idle gap drawn from `idle_gap_s`, so the number
+    of requests in flight rises and falls. With no idle gap, every worker keeps one request in flight.
+    Each worker draws its fillers, and its gaps, from its own random generator, seeded by `seed` and
+    the worker's number, so the sequence of lengths and gaps is the same whenever the pilot is run
+    again.
     """
-    stop = threading.Event()
-    # Released once by each worker when its first filler's first output arrives.
-    ready = threading.Semaphore(0)
-    timings = []
-    errors = []
 
-    def keep_server_busy(worker: int) -> None:
-        """Send filler requests one after another until the replay's request has returned."""
-        generator = random.Random(replay_index * 1000 + worker)
-        # Only the worker's first filler tells the replay it may go.
-        timing = FillerTiming(ready)
+    def __init__(
+        self, settings: ServerSettings, send_filler, seed: int, idle_gap_s: tuple[float, float]
+    ) -> None:
+        """Prepare the workers without starting them."""
+        self.settings = settings
+        self.send_filler = send_filler
+        self.seed = seed
+        self.idle_gap_s = idle_gap_s
+        self.stopping = threading.Event()
+        # Released once by each worker when its first filler's first output arrives.
+        self.ready = threading.Semaphore(0)
+        self.timings = []
+        self.errors = []
+        self.workers = []
+
+    def start(self) -> None:
+        """Start every worker."""
+        for worker in range(BACKGROUND_REQUESTS):
+            thread = threading.Thread(target=self.keep_server_busy, args=(worker,))
+            thread.start()
+            self.workers.append(thread)
+
+    def keep_server_busy(self, worker: int) -> None:
+        """Send filler requests one after another, with any idle gaps, until the load is stopped."""
+        generator = random.Random(self.seed * 1000 + worker)
+        # Only the worker's first filler announces that it is running.
+        timing = FillerTiming(self.ready)
         while True:
-            timings.append(timing)
+            # The gap is drawn only when gaps are wanted, so that the fillers drawn with no gaps are
+            # exactly those of the earlier mixed load.
+            if self.idle_gap_s[1] > 0:
+                gap = generator.uniform(self.idle_gap_s[0], self.idle_gap_s[1])
+                # wait returns True when the load is stopped during the gap.
+                if self.stopping.wait(gap):
+                    return
+            self.timings.append(timing)
+            filler = filler_request(generator, self.settings)
             try:
-                send_filler(filler_request(generator, settings), settings.endpoint, timing.note_first_output)
+                self.send_filler(filler, self.settings.endpoint, timing.note_first_output)
             except Exception as error:
-                errors.append(error)
+                self.errors.append(error)
                 if timing.ready is not None:
-                    # It never produced output: release the waiting replay so it can report the failure.
+                    # It never produced output: release a waiting replay so it can report the failure.
                     timing.ready.release()
                 return
             timing.finished_at = time.monotonic()
-            if stop.is_set():
+            if self.stopping.is_set():
                 return
             timing = FillerTiming(None)
 
-    workers = []
-    for worker in range(BACKGROUND_REQUESTS):
-        thread = threading.Thread(target=keep_server_busy, args=(worker,))
-        thread.start()
-        workers.append(thread)
-    try:
+    def wait_until_running(self) -> None:
+        """Wait until every worker's first filler has started producing output."""
         for _worker in range(BACKGROUND_REQUESTS):
-            if not ready.acquire(timeout=FILLER_START_TIMEOUT_S):
+            if not self.ready.acquire(timeout=FILLER_START_TIMEOUT_S):
                 raise RuntimeError(f"background requests gave no output within {FILLER_START_TIMEOUT_S} s")
-        if errors:
-            raise RuntimeError(f"a background request failed, so the load was not as intended: {errors[0]}")
+        self.raise_if_failed()
+
+    def in_flight_at(self, moment: float) -> int:
+        """Return how many background requests were running at that moment."""
+        return count_in_flight(self.timings, moment)
+
+    def raise_if_failed(self) -> None:
+        """Raise when any background request has failed, because the load was then not as intended."""
+        if self.errors:
+            raise RuntimeError(
+                f"a background request failed, so the load was not as intended: {self.errors[0]}"
+            )
+
+    def stop(self) -> None:
+        """Tell every worker to stop after its current request, and wait for them all."""
+        self.stopping.set()
+        for thread in self.workers:
+            thread.join()
+
+
+def ask_under_load(
+    body: dict, settings: ServerSettings, ask, send_filler, replay_index: int
+) -> tuple[dict, float, int]:
+    """Send the replay's request under the mixed load: fresh background traffic for this replay alone.
+
+    The replay's request is sent only once every worker's first filler has started producing output,
+    so all of them are running on the server when it arrives. The traffic stops, and every filler
+    finishes, before this returns.
+
+    Returns the replay's response, its latency, and how many background requests were in flight
+    when the replay's request was sent.
+    """
+    load = BackgroundLoad(settings, send_filler, replay_index, (0.0, 0.0))
+    load.start()
+    try:
+        load.wait_until_running()
         sent_at = time.monotonic()
         response, latency_ms = ask(body, settings.endpoint)
     finally:
-        stop.set()
-        for thread in workers:
-            thread.join()
-    if errors:
-        raise RuntimeError(f"a background request failed, so the load was not as intended: {errors[0]}")
+        load.stop()
+    load.raise_if_failed()
+    return response, latency_ms, load.in_flight_at(sent_at)
 
-    return response, latency_ms, count_in_flight(timings, sent_at)
+
+def cell_seed(edge_id: str, answer_format: AnswerFormat) -> int:
+    """Return a seed for one cell's random draws that is the same on every run and every machine.
+
+    Python's own hash of a string changes between runs, so the seed is a CRC-32 checksum instead.
+    """
+    return zlib.crc32(f"{edge_id}/{answer_format.value}".encode("utf-8"))
 
 
 def count_in_flight(timings: list[FillerTiming], moment: float) -> int:
@@ -385,8 +447,20 @@ def run_cell(
     output_path = output_dir / f"{run_id}.jsonl"
     started = started_entry(run_id, "cgee.pilot", edge, edge_path, replays, output_path, PILOT_MANIFEST_PATH)
 
+    def add_record(
+        records: list, replay_index: int, response: dict, latency_ms: float, background: int
+    ) -> None:
+        """Turn one response into a pilot record and append it."""
+        record = build_pilot_record(
+            edge, response, replay_index, run_id, settings, latency_ms, load, answer_format, background
+        )
+        records.append(record)
+
     def collect(records: list) -> None:
-        """Run every replay of the cell, appending each record as it arrives."""
+        """Run every replay of the cell under its load, appending each record as it arrives."""
+        if load == Load.VARIED:
+            collect_under_varied_load(records)
+            return
         for replay_index in range(replays):
             if load == Load.SEQUENTIAL:
                 response, latency_ms = ask(body, settings.endpoint)
@@ -395,10 +469,24 @@ def run_cell(
                 response, latency_ms, background = ask_under_load(
                     body, settings, ask, send_filler, replay_index
                 )
-            record = build_pilot_record(
-                edge, response, replay_index, run_id, settings, latency_ms, load, answer_format, background
-            )
-            records.append(record)
+            add_record(records, replay_index, response, latency_ms, background)
+
+    def collect_under_varied_load(records: list) -> None:
+        """Run the replays while one stream of background traffic, with idle gaps, runs for the whole cell."""
+        seed = cell_seed(edge["edge_id"], answer_format)
+        replay_gaps = random.Random(seed)
+        traffic = BackgroundLoad(settings, send_filler, seed, VARIED_IDLE_GAP_S)
+        traffic.start()
+        try:
+            for replay_index in range(replays):
+                time.sleep(replay_gaps.uniform(VARIED_REPLAY_GAP_S[0], VARIED_REPLAY_GAP_S[1]))
+                traffic.raise_if_failed()
+                sent_at = time.monotonic()
+                response, latency_ms = ask(body, settings.endpoint)
+                add_record(records, replay_index, response, latency_ms, traffic.in_flight_at(sent_at))
+        finally:
+            traffic.stop()
+        traffic.raise_if_failed()
 
     return record_run(run_log, started, output_path, collect)
 
@@ -457,8 +545,11 @@ def run_pilot(
     run_log: Path,
     ask=ask_server,
     send_filler=send_streaming_request,
+    loads: list[Load] = DEFAULT_LOADS,
 ) -> list[Path]:
-    """Run every cell of the pilot that has no records file yet, and return the files written, in order.
+    """Run every cell of the pilot under the given loads that has no records file yet.
+
+    Returns the records files written, in order.
 
     A cell that already has a records file is skipped, so after a failure the same command runs the
     failed cell again and continues with the rest, without running any completed cell twice.
@@ -468,7 +559,7 @@ def run_pilot(
     for edge_path in edge_paths:
         edge_id = load_edge(edge_path)["edge_id"]
         for answer_format in AnswerFormat:
-            for load in Load:
+            for load in loads:
                 cell = f"{edge_id}/{answer_format.value}/{load.value}"
                 if (edge_id, load, answer_format) in done:
                     print(f"skipping {cell}: it already has a records file")
@@ -492,13 +583,27 @@ def main() -> None:
         "--replays", type=int, default=REPLAYS_PER_CELL, help="replays per cell for run (default 30)"
     )
     parser.add_argument("--run-log", type=Path, default=RUN_LOG_PATH, help="run log to append to")
+    parser.add_argument(
+        "--loads",
+        default=",".join(load.value for load in DEFAULT_LOADS),
+        help="comma-separated loads for run (default sequential,mixed; the follow-up uses varied)",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=PILOT_DATA_DIR,
+        help="folder for run's records (default data/pilot)",
+    )
     arguments = parser.parse_args()
+    loads = []
+    for name in arguments.loads.split(","):
+        loads.append(Load(name.strip()))
 
     if arguments.command == "screen":
         for line in screen(arguments.edges, SCREENING_DATA_DIR, arguments.run_log):
             print(line)
     else:
-        run_pilot(arguments.edges, arguments.replays, PILOT_DATA_DIR, arguments.run_log)
+        run_pilot(arguments.edges, arguments.replays, arguments.output_dir, arguments.run_log, loads=loads)
     print(f"logged every run in {arguments.run_log}")
 
 

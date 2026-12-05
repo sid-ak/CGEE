@@ -17,6 +17,7 @@ from stand_ins import (
     timed_ask,
 )
 
+import cgee.pilot
 from cgee.export_schemas import SCHEMA_DIRECTORY
 from cgee.pilot import (
     BACKGROUND_REQUESTS,
@@ -24,6 +25,7 @@ from cgee.pilot import (
     VERDICT_MARKER,
     FillerTiming,
     build_pilot_record,
+    cell_seed,
     closeness_class,
     count_in_flight,
     filler_request,
@@ -390,3 +392,98 @@ def recording_callback(calls: list[str]):
         calls.append("first output")
 
     return note
+
+
+@pytest.fixture
+def short_varied_gaps(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Shorten the varied load's gaps so its tests take a fraction of a second."""
+    monkeypatch.setattr(cgee.pilot, "VARIED_REPLAY_GAP_S", (0.01, 0.02))
+    monkeypatch.setattr(cgee.pilot, "VARIED_IDLE_GAP_S", (0.0, 0.02))
+
+
+def test_varied_cell_does_not_wait_for_the_background_traffic(
+    tmp_path: Path, short_varied_gaps: None
+) -> None:
+    """Varied replays go out at their own pace, so a replay sent before any background output counts none."""
+    send_filler, events = streaming_fillers(run_seconds=0.05, output_delay=0.5)
+    ask, sent = timed_ask()
+    records_path = run_cell(
+        SMOKE_EDGE,
+        Load.VARIED,
+        AnswerFormat.ONE_WORD,
+        3,
+        tmp_path,
+        tmp_path / "run_log.jsonl",
+        ask=ask,
+        send_filler=send_filler,
+    )
+    first_output_times = []
+    for event, moment in events:
+        if event == "first output":
+            first_output_times.append(moment)
+    assert sent[-1] < min(first_output_times)
+    for record in read_records(records_path):
+        assert record.load == Load.VARIED
+        assert record.background_requests == 0
+
+
+def test_varied_cell_counts_the_background_requests_running_at_each_replay(
+    tmp_path: Path, short_varied_gaps: None
+) -> None:
+    """Once background requests are running, a varied replay records them as in flight."""
+    send_filler, _events = streaming_fillers(run_seconds=1.0, output_delay=0.0)
+    records_path = run_cell(
+        SMOKE_EDGE,
+        Load.VARIED,
+        AnswerFormat.ONE_WORD,
+        3,
+        tmp_path,
+        tmp_path / "run_log.jsonl",
+        ask=recorded_ask,
+        send_filler=send_filler,
+    )
+    last = read_records(records_path)[-1]
+    assert 0 < last.background_requests <= BACKGROUND_REQUESTS
+
+
+def test_failed_background_request_fails_a_varied_cell(tmp_path: Path, short_varied_gaps: None) -> None:
+    """A background failure under varied load fails the cell, writes nothing and is logged as failed."""
+    send_filler, _events = streaming_fillers(run_seconds=0.0, fail=True)
+    run_log = tmp_path / "run_log.jsonl"
+    records_dir = tmp_path / "records"
+    with pytest.raises(RuntimeError, match="background request failed"):
+        run_cell(
+            SMOKE_EDGE,
+            Load.VARIED,
+            AnswerFormat.ONE_WORD,
+            30,
+            records_dir,
+            run_log,
+            ask=recorded_ask,
+            send_filler=send_filler,
+        )
+    assert not records_dir.exists()
+    assert RunFinished.model_validate(read_log(run_log)[-1]).status == RunStatus.FAILED
+
+
+def test_cell_seed_is_fixed_and_differs_between_cells() -> None:
+    """A cell's seed is a fixed checksum of its edge and format, so its gaps repeat on every run."""
+    assert cell_seed("pilot-close-review-approve", AnswerFormat.ONE_WORD) == 3456552531
+    assert cell_seed("pilot-close-review-approve", AnswerFormat.REASONING) != cell_seed(
+        "pilot-close-review-approve", AnswerFormat.ONE_WORD
+    )
+
+
+def test_rerunning_varied_cells_skips_completed_ones(tmp_path: Path, short_varied_gaps: None) -> None:
+    """The follow-up's command, run twice, writes each varied cell once."""
+    send_filler, _events = streaming_fillers(run_seconds=0.02)
+    run_log = tmp_path / "log" / "run_log.jsonl"
+    records_dir = tmp_path / "records"
+    first = run_pilot(
+        [SMOKE_EDGE], 2, records_dir, run_log, ask=recorded_ask, send_filler=send_filler, loads=[Load.VARIED]
+    )
+    second = run_pilot(
+        [SMOKE_EDGE], 2, records_dir, run_log, ask=recorded_ask, send_filler=send_filler, loads=[Load.VARIED]
+    )
+    assert len(first) == 2
+    assert second == []

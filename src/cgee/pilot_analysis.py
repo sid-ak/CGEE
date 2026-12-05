@@ -1,14 +1,21 @@
 """Compute the reproduction pilot's measures from its raw records and apply its decision rules.
 
-Run from the repository root once every cell of the pilot has been run:
+Run from the repository root once every cell of a pilot has been run. For the first pilot:
 
     uv run python -m cgee.pilot_analysis
 
-It reads every pilot records file in data/pilot/, and the screening records in data/pilot/screening/
-for each edge's closeness class. It writes one table row per cell, and the outcome of the decision
-rules, to analysis/pilot/results.md, and prints the same text.
+For the varied-load follow-up, whose first-call probabilities come from the first pilot's
+sequential cells, and which also reports every edge and format pooled across all loads:
+
+    uv run python -m cgee.pilot_analysis --data-dir data/pilot_varied --baseline-dir data/pilot \
+        --results analysis/pilot_varied/results.md
+
+It reads every records file in the data folder, and the screening records for each edge's closeness
+class. It writes one table row per cell, and the outcome of the decision rules, to the results file,
+and prints the same text.
 """
 
+import argparse
 import math
 import statistics
 from collections import Counter
@@ -19,8 +26,10 @@ from cgee.schemas import AnswerFormat, Load, PilotRecord
 
 RESULTS_PATH = Path("analysis/pilot/results.md")
 
-# A meaningful flip: at least this many minority answers in one cell.
+# A meaningful flip: at least 3 minority answers in 30 replays, that is, a minority share of at
+# least 10%. It is kept as two whole numbers so the comparison is exact for any number of replays.
 MEANINGFUL_MINORITY = 3
+MEANINGFUL_OUT_OF = 30
 
 # The predicts test: every cell with a meaningful flip must have a first-call probability of "yes"
 # inside this range. The plan's second condition, that no cell at or above 0.9 or at or below 0.1
@@ -203,26 +212,45 @@ def summarize_cell(records: list[PilotRecord], first_call_probability: float | N
     return summary
 
 
-def summarize_cells(cells: dict) -> dict:
+def summarize_cells(cells: dict, first_call_cells: dict | None = None) -> dict:
     """Return every cell's measures, with each cell's first-call probability from its sequential twin.
 
     The first-call probability of a cell is the probability of "yes" in replay 0 of the sequential
-    cell with the same edge and answer format. A cell whose sequential twin is missing is an error.
+    cell with the same edge and answer format. The sequential cells are looked up in
+    `first_call_cells`, which defaults to the cells themselves. A missing twin is an error.
     """
+    if first_call_cells is None:
+        first_call_cells = cells
     summaries = {}
     for key, records in cells.items():
         edge_id, _load, answer_format = key
         sequential_key = (edge_id, Load.SEQUENTIAL, answer_format)
-        if sequential_key not in cells:
+        if sequential_key not in first_call_cells:
             raise ValueError(f"cell {key} has no sequential cell to take its first-call probability from")
-        first_call = cells[sequential_key][0].yes_probability
+        first_call = first_call_cells[sequential_key][0].yes_probability
         summaries[key] = summarize_cell(records, first_call)
     return summaries
 
 
+def pool_cells(cell_sets: list[dict]) -> dict:
+    """Merge every cell of one edge and answer format, across loads and folders, into one pooled cell.
+
+    A pooled cell's key has None in place of the load, because it holds every load.
+    """
+    pooled = {}
+    for cells in cell_sets:
+        for key, records in cells.items():
+            edge_id, _load, answer_format = key
+            pooled_key = (edge_id, None, answer_format)
+            if pooled_key not in pooled:
+                pooled[pooled_key] = []
+            pooled[pooled_key].extend(records)
+    return pooled
+
+
 def is_meaningful_flip(summary: dict) -> bool:
-    """Return True when a cell has at least the threshold number of minority answers."""
-    return summary["minority"] >= MEANINGFUL_MINORITY
+    """Return True when a cell's minority share reaches the threshold: 3 in 30, or 10%."""
+    return summary["minority"] * MEANINGFUL_OUT_OF >= MEANINGFUL_MINORITY * summary["replays"]
 
 
 def predicts_test(summaries: dict) -> tuple[bool, list[str]]:
@@ -257,9 +285,11 @@ def decide(summaries: dict, classes: dict[str, str | None]) -> tuple[str, list[s
     return "B", reasons + breaks
 
 
-def format_key(key: tuple[str, Load, AnswerFormat]) -> str:
-    """Return a cell's key as edge/format/load."""
+def format_key(key: tuple[str, Load | None, AnswerFormat]) -> str:
+    """Return a cell's key as edge/format/load, with "pooled" for a cell that holds every load."""
     edge_id, load, answer_format = key
+    if load is None:
+        return f"{edge_id}/{answer_format.value}/pooled"
     return f"{edge_id}/{answer_format.value}/{load.value}"
 
 
@@ -270,14 +300,9 @@ def format_number(value: float | None) -> str:
     return f"{value:.4f}"
 
 
-def report(summaries: dict, classes: dict[str, str | None]) -> str:
-    """Return the results as Markdown: one row per cell, then the outcome and its reasons."""
-    letter, reasons = decide(summaries, classes)
+def cell_table(summaries: dict, classes: dict[str, str | None]) -> list[str]:
+    """Return the Markdown table of the cells' measures, one row per cell."""
     lines = [
-        "# Reproduction Pilot Results",
-        "",
-        "Generated by `cgee.pilot_analysis` from the records in `data/pilot/`. Do not edit by hand.",
-        "",
         "| Cell | Class | Outcomes | Flip rate | Minority (95% CI) | First-call P(yes) "
         "| P(yes) min / median / max | Distinct P(yes) | First divergence | Fewest in flight |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -306,20 +331,90 @@ def report(summaries: dict, classes: dict[str, str | None]) -> str:
             f"| {format_number(summary['first_call_probability'])} | {spread} "
             f"| {summary['distinct_probabilities']} | {divergence} | {summary['fewest_in_flight']} |"
         )
-    lines += ["", f"## Outcome: {letter}", ""]
+    return lines
+
+
+def outcome_section(heading: str, summaries: dict, classes: dict[str, str | None]) -> list[str]:
+    """Return a heading with the outcome the decision rules give these cells, then the reasons."""
+    letter, reasons = decide(summaries, classes)
+    lines = [f"## {heading}: {letter}", ""]
     for reason in reasons:
         lines.append(f"- {reason}")
+    return lines
+
+
+def report(summaries: dict, classes: dict[str, str | None]) -> str:
+    """Return the first pilot's results as Markdown: one row per cell, then the outcome."""
+    lines = [
+        "# Reproduction Pilot Results",
+        "",
+        "Generated by `cgee.pilot_analysis` from the records in `data/pilot/`. Do not edit by hand.",
+        "",
+    ]
+    lines += cell_table(summaries, classes)
+    lines += [""] + outcome_section("Outcome", summaries, classes)
+    return "\n".join(lines) + "\n"
+
+
+def follow_up_report(
+    summaries: dict, pooled: dict, classes: dict[str, str | None], data_dir: Path, baseline_dir: Path
+) -> str:
+    """Return the follow-up's results: its own cells and outcome, then the pooled cells and outcome."""
+    lines = [
+        "# Varied-Load Follow-Up Results",
+        "",
+        f"Generated by `cgee.pilot_analysis` from the records in `{data_dir}/`, with first-call "
+        f"probabilities and pooled cells drawn from `{baseline_dir}/` as well. Do not edit by hand.",
+        "",
+        "## Cells of the follow-up",
+        "",
+    ]
+    lines += cell_table(summaries, classes)
+    lines += [""] + outcome_section("Outcome within the follow-up's cells", summaries, classes)
+    lines += [
+        "",
+        "## Every load pooled",
+        "",
+        "Each row holds every replay of one edge and answer format, under every load in both folders.",
+        "",
+    ]
+    lines += cell_table(pooled, classes)
+    lines += [""] + outcome_section("Pooled outcome", pooled, classes)
     return "\n".join(lines) + "\n"
 
 
 def main() -> None:
-    """Analyse the pilot records, write the results file and print it."""
-    summaries = summarize_cells(read_cells(PILOT_DATA_DIR))
-    text = report(summaries, screening_classes(SCREENING_DATA_DIR))
-    RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    RESULTS_PATH.write_text(text, encoding="utf-8")
+    """Analyse a pilot's records, write the results file and print it."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--data-dir", type=Path, default=PILOT_DATA_DIR, help="folder of records to analyse")
+    parser.add_argument(
+        "--baseline-dir",
+        type=Path,
+        default=None,
+        help="folder whose sequential cells give first-call probabilities, and whose cells are pooled in",
+    )
+    parser.add_argument(
+        "--screening-dir",
+        type=Path,
+        default=SCREENING_DATA_DIR,
+        help="screening records, for closeness classes",
+    )
+    parser.add_argument("--results", type=Path, default=RESULTS_PATH, help="results file to write")
+    arguments = parser.parse_args()
+
+    cells = read_cells(arguments.data_dir)
+    classes = screening_classes(arguments.screening_dir)
+    if arguments.baseline_dir is None:
+        text = report(summarize_cells(cells), classes)
+    else:
+        baseline = read_cells(arguments.baseline_dir)
+        summaries = summarize_cells(cells, baseline)
+        pooled = summarize_cells(pool_cells([baseline, cells]), baseline)
+        text = follow_up_report(summaries, pooled, classes, arguments.data_dir, arguments.baseline_dir)
+    arguments.results.parent.mkdir(parents=True, exist_ok=True)
+    arguments.results.write_text(text, encoding="utf-8")
     print(text)
-    print(f"wrote {RESULTS_PATH}")
+    print(f"wrote {arguments.results}")
 
 
 if __name__ == "__main__":

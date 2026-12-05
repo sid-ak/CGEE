@@ -12,7 +12,9 @@ from cgee.pilot_analysis import (
     decide,
     first_divergence,
     flip_rate,
+    is_meaningful_flip,
     minority_count,
+    pool_cells,
     read_cells,
     report,
     screening_classes,
@@ -173,3 +175,42 @@ def test_screening_sets_each_edges_class(tmp_path: Path) -> None:
     write_cell(tmp_path, "close.jsonl", make_cell("close", Load.SEQUENTIAL, [("yes", 0.55)]))
     write_cell(tmp_path, "clear.jsonl", make_cell("clear", Load.SEQUENTIAL, [("no", 0.02)]))
     assert screening_classes(tmp_path) == {"close": "close", "clear": "clear"}
+
+
+def test_varied_cells_take_their_first_call_from_the_baseline() -> None:
+    """A follow-up cell's first-call probability is replay 0 of the first pilot's sequential cell."""
+    baseline = cells_for({"close": (0.55, 0)})
+    varied = {("close", Load.VARIED, AnswerFormat.ONE_WORD): make_cell("close", Load.VARIED, split(4, 0.5))}
+    summaries = summarize_cells(varied, baseline)
+    assert summaries[("close", Load.VARIED, AnswerFormat.ONE_WORD)][
+        "first_call_probability"
+    ] == pytest.approx(0.55)
+
+
+def test_opposite_steady_cells_pool_into_a_meaningful_flip() -> None:
+    """All-yes sequential, all-no varied: neither cell flips, but the pooled cell does, 30 in 60."""
+    sequential = {
+        ("close", Load.SEQUENTIAL, AnswerFormat.ONE_WORD): make_cell(
+            "close", Load.SEQUENTIAL, steady("yes", 0.55)
+        )
+    }
+    varied = {
+        ("close", Load.VARIED, AnswerFormat.ONE_WORD): make_cell("close", Load.VARIED, steady("no", 0.45))
+    }
+    cell_summaries = summarize_cells(varied, sequential)
+    assert not is_meaningful_flip(cell_summaries[("close", Load.VARIED, AnswerFormat.ONE_WORD)])
+
+    pooled = summarize_cells(pool_cells([sequential, varied]), sequential)
+    pooled_summary = pooled[("close", None, AnswerFormat.ONE_WORD)]
+    assert pooled_summary["replays"] == 60
+    assert pooled_summary["minority"] == 30
+    letter, _reasons = decide(pooled, {"close": "close"})
+    assert letter == "A"
+
+
+def test_meaningful_share_scales_with_the_number_of_replays() -> None:
+    """3 in 30 and 9 in 90 are meaningful flips; 2 in 30 and 8 in 90 are not."""
+    assert is_meaningful_flip({"minority": 3, "replays": 30})
+    assert not is_meaningful_flip({"minority": 2, "replays": 30})
+    assert is_meaningful_flip({"minority": 9, "replays": 90})
+    assert not is_meaningful_flip({"minority": 8, "replays": 90})

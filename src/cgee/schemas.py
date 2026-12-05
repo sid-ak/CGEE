@@ -367,6 +367,9 @@ class Load(str, Enum):
     MIXED = "mixed"
     """The replay's request ran while background requests of varying length were kept in flight."""
 
+    VARIED = "varied"
+    """Background traffic with random gaps ran for the whole cell, and replays were sent at random moments."""
+
 
 class AnswerFormat(str, Enum):
     """How a pilot replay asked the model to answer."""

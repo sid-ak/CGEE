@@ -13,7 +13,8 @@
       "description": "How busy the server was while a pilot replay ran.",
       "enum": [
         "sequential",
-        "mixed"
+        "mixed",
+        "varied"
       ],
       "title": "Load",
       "type": "string"
