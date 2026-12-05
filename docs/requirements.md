@@ -1,4 +1,4 @@
-# Functional requirements
+# Functional Requirements
 
 The functional requirements FR1–FR9, frozen in T03 (#10). FR1–FR5 describe the runtime gate, which wraps every edge decision. FR6–FR9 describe calibration, which runs offline once per model and serving configuration and produces the gate configuration that the runtime gate reads.
 

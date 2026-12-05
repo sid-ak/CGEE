@@ -7,5 +7,6 @@ Records produced by runs. Every record in this folder, pilot runs included, is r
 | `raw/calibration/` | Control-edge sweep and single-shot baseline replays |
 | `pilot/` | Pilot runs on a subset of edges, used to check the metrics and the protocol |
 | `raw/final/` | Final runs of all three policies, 30 replays per edge |
+| `smoke/` | Replays of the provisional smoke-test edge, which check the serving setup and the replay runner |
 
 Every record follows the decision-record schema in `schemas/`.

@@ -65,3 +65,8 @@ verification:
     check: scripts/probe_logprobs.py 10, after stopping and restarting the VM and the server
     result: >-
       Identical to the first check, down to the last digit of the logprob.
+  - date: 2026-12-04
+    check: scripts/probe_logprobs.py 10, run from the repository through an SSH tunnel
+    result: >-
+      Identical to the first check, down to the last digit of the logprob, after the probe moved
+      onto the shared client in src/cgee/serving.py.

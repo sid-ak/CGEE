@@ -1,4 +1,4 @@
-# 0003. Decision record and gate configuration schemas
+# 0003. Decision Record and Gate Configuration Schemas
 
 - Status: Accepted
 - Date: 2026-12-03

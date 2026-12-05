@@ -41,14 +41,14 @@ The plan lives in this repository's [GitHub issues](https://github.com/sid-ak/CG
 
 | Path | Contents |
 | --- | --- |
-| [`src/cgee/`](https://github.com/sid-ak/CGEE/tree/main/src/cgee) | The Python package: the schema models, and later the runtime gate and calibration harness |
+| [`src/cgee/`](https://github.com/sid-ak/CGEE/tree/main/src/cgee) | The Python package: the schema models, the server client, the log-probability probe and the replay runner, and later the runtime gate and calibration harness |
 | [`tests/`](https://github.com/sid-ak/CGEE/tree/main/tests) | Tests for the Python package |
 | [`schemas/`](schemas/) | JSON Schema exported from the models, and example records |
 | [`configs/`](configs/) | Serving environment manifest and fitted gate configurations |
 | [`corpus/`](corpus/) | Frozen edge conditions, state snapshots, hashes, control edges and predicate rewrites |
 | [`data/`](data/) | Append-only raw records from calibration, pilot and final runs |
 | [`analysis/`](analysis/) | Scripts that compute every metric from the raw records, and their outputs |
-| [`scripts/`](scripts/) | Operational scripts for the serving machine: starting the model server and checking it |
+| [`scripts/`](scripts/) | Standalone operational scripts for the serving machine: starting the model server |
 | [`docs/requirements.md`](docs/requirements.md) | Functional requirements FR1–FR9 |
 | [`docs/decisions/`](docs/decisions/) | Architecture decision records |
 | [`docs/weekly/`](docs/weekly/) | Weekly records W01–W13 |
@@ -56,7 +56,7 @@ The plan lives in this repository's [GitHub issues](https://github.com/sid-ak/CG
 | [`docs/ai_use_log.md`](docs/ai_use_log.md) | AI-assisted work, one entry per task |
 | [`mkdocs.yml`](mkdocs.yml) | Configuration of the documentation site |
 
-Each folder in the table, other than the Python package and its tests, has a README stating its rules, such as which files are immutable and which task writes them.
+Each folder in the table, other than the Python package and its tests, has a README stating its rules, such as which files are immutable.
 
 ## Development
 
@@ -64,7 +64,7 @@ The project uses [uv](https://docs.astral.sh/uv/) and Python 3.12. The documenta
 
 1. `uv sync`: create the environment and install the package with its development tools.
 2. `uv run pytest`: run the tests.
-3. `uv run ruff check src tests`: lint, including the rule that every module, class and function has a docstring.
+3. `uv run ruff check`: lint the package and tests, including the rule that every module, class and function has a docstring.
 4. `uv run python -m cgee.export_schemas`: regenerate the JSON Schema files after changing a model.
 5. `uv run --group docs zensical serve`: preview the documentation site at http://localhost:8000, rebuilding on every change.
 6. `uv run --group docs zensical build --strict`: build the site into `site/`, failing on a link to a page that does not exist.

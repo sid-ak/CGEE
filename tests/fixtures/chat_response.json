@@ -1,0 +1,97 @@
+{
+  "id": "chatcmpl-8cbddfe4feaddd46",
+  "object": "chat.completion",
+  "created": 1796420715,
+  "model": "qwen3.5-9b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "yes",
+        "refusal": null,
+        "audio": null,
+        "function_call": null,
+        "reasoning": null
+      },
+      "logprobs": {
+        "content": [
+          {
+            "token": "yes",
+            "logprob": -0.14964339137077332,
+            "bytes": [
+              121,
+              101,
+              115
+            ],
+            "top_logprobs": [
+              {
+                "token": "yes",
+                "logprob": -0.14964339137077332,
+                "bytes": [
+                  121,
+                  101,
+                  115
+                ]
+              },
+              {
+                "token": "no",
+                "logprob": -2.0246434211730957,
+                "bytes": [
+                  110,
+                  111
+                ]
+              },
+              {
+                "token": "Yes",
+                "logprob": -5.149643421173096,
+                "bytes": [
+                  89,
+                  101,
+                  115
+                ]
+              },
+              {
+                "token": "No",
+                "logprob": -7.649643421173096,
+                "bytes": [
+                  78,
+                  111
+                ]
+              },
+              {
+                "token": " yes",
+                "logprob": -8.649642944335938,
+                "bytes": [
+                  32,
+                  121,
+                  101,
+                  115
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "finish_reason": "length",
+      "stop_reason": null,
+      "token_ids": null,
+      "routed_experts": null,
+      "weight_versions": null
+    }
+  ],
+  "service_tier": null,
+  "system_fingerprint": "vllm-0.34.0-ed110801",
+  "usage": {
+    "prompt_tokens": 127,
+    "total_tokens": 128,
+    "completion_tokens": 1,
+    "completion_tokens_details": null
+  },
+  "prompt_logprobs": null,
+  "prompt_token_ids": null,
+  "prompt_text": null,
+  "kv_transfer_params": null,
+  "ec_transfer_params": null,
+  "metrics": null
+}

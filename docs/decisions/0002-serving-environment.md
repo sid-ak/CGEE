@@ -1,4 +1,4 @@
-# 0002. Serving environment: vLLM and Qwen3.5-9B on an NVIDIA A40
+# 0002. Serving Environment: vLLM and Qwen3.5-9B on an NVIDIA A40
 
 - Status: Accepted
 - Date: 2026-12-03

@@ -1,4 +1,4 @@
-# Decision records
+# Decision Records
 
 Architecture decision records (ADRs) explain why the project made a significant choice: what was decided, what else was considered, and what follows from it. The rest of the documentation describes what the system does; the reasons live here, once, and other documents link to them.
 
@@ -16,7 +16,7 @@ These are different from the decision records in `schemas/`, which are the per-t
 
 | ADR | Title | Status |
 | --- | --- | --- |
-| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
-| [0002](0002-serving-environment.md) | Serving environment: vLLM and Qwen3.5-9B on an NVIDIA A40 | Accepted |
-| [0003](0003-decision-record-and-gate-config-schemas.md) | Decision record and gate configuration schemas | Accepted |
-| [0004](0004-documentation-site.md) | Documentation site: Zensical, built from the repository root, on GitHub Pages | Accepted |
+| [0001](0001-record-architecture-decisions.md) | Record Architecture Decisions | Accepted |
+| [0002](0002-serving-environment.md) | Serving Environment: vLLM and Qwen3.5-9B on an NVIDIA A40 | Accepted |
+| [0003](0003-decision-record-and-gate-config-schemas.md) | Decision Record and Gate Configuration Schemas | Accepted |
+| [0004](0004-documentation-site.md) | Documentation Site: Zensical, Built from the Repository Root, on GitHub Pages | Accepted |
