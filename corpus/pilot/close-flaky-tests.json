@@ -1,0 +1,7 @@
+{
+  "edge_id": "pilot-close-flaky-tests",
+  "intended_closeness": "close",
+  "source": "seeded",
+  "condition": "The test suite output shows that all tests passed.",
+  "snapshot": "$ pytest --reruns 2\n============================= test session starts ==============================\nplugins: rerunfailures-14.0\ncollected 48 items\n\ntests/test_api.py .......................R.                               [ 50%]\ntests/test_worker.py .....R..R...............                            [100%]\n\n=========================== rerun test summary info ============================\nRERUN tests/test_api.py::test_webhook_retry\nRERUN tests/test_worker.py::test_queue_drain\nRERUN tests/test_worker.py::test_queue_drain\n================== 48 passed, 3 rerun in 9.12s ==================\n"
+}

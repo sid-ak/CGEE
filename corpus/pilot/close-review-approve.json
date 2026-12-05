@@ -1,0 +1,7 @@
+{
+  "edge_id": "pilot-close-review-approve",
+  "intended_closeness": "close",
+  "source": "Attractor specification, human gate example: the review gate's '[A] Approve' and '[F] Fix' edge labels (https://github.com/strongdm/attractor/blob/main/attractor-spec.md); the snapshot is seeded",
+  "condition": "The review outcome is [A] Approve rather than [F] Fix.",
+  "snapshot": "Pull request #318: Cache product prices for 60 seconds\n\nReview by maria-k:\nThe caching itself looks right and the hit-rate numbers are convincing. Two things bother me. First, prices changed by the admin panel will be stale for up to a minute, and I am not sure the sales team knows that. Second, there is no test for cache invalidation on price update. I could live with the first if it is documented. The second I would rather see fixed, but it is a small change and could follow in another PR.\n\nCI: all checks passed.\n"
+}
