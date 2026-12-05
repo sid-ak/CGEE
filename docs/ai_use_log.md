@@ -179,8 +179,9 @@ Claude Code (Claude Opus 5.5) did the following:
 - Discussed logging with the researcher. After the T06 review fix stopped failed runs from leaving files in `data/`, the researcher pointed out that a failed run then left no sign that it happened. The researcher chose a separate run log, keeping records files for completed runs only.
 - Wrote the run log (`cgee.run_log`), its entry models (`RunStarted`, `RunFinished`) and exported schema, the replay runner's started and finished entries, and ADR 0005.
 - Backfilled entries for the December 4 smoke run. The run predates the log, so its code version was worked out from commit times: the runner it used was committed four minutes after the run.
+- After review, moved the server stand-ins the tests copied into one shared module (`tests/stand_ins.py`), corrected the data folder README and cut the facts it repeated from ADR 0005, and made a run that cannot read its code version stop with a clear error before any request.
 
 Checks:
 
-- `uv run pytest`: 51 tests passed. Three deliberate breakages were each caught: writing the started entry after the replays, counting `data/` changes as modified code, and not logging a failed run.
+- `uv run pytest`: 53 tests passed. Three deliberate breakages were each caught: writing the started entry after the replays, counting `data/` changes as modified code, and not logging a failed run.
 - A test checks that the completed runs in the committed log are exactly the records files in `data/`.

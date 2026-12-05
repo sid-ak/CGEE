@@ -1,25 +1,18 @@
 """Tests for the run log: what a run writes to it, the rules its entries follow, and the committed log."""
 
-import json
 import subprocess
 from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
+from stand_ins import SMOKE_EDGE, ask_failing_after, recorded_ask
 
 from cgee.replay import run_replays
 from cgee.run_log import code_version
 from cgee.schemas import RunFinished, RunLogEntry, RunStarted, RunStatus
+from cgee.serving import REPOSITORY_ROOT
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-SMOKE_EDGE = REPOSITORY_ROOT / "corpus" / "smoke" / "tests-pass.json"
-RECORDED_RESPONSE = Path(__file__).parent / "fixtures" / "chat_response.json"
 COMMITTED_RUN_LOG = REPOSITORY_ROOT / "data" / "run_log.jsonl"
-
-
-def recorded_ask(body: dict, endpoint: str) -> tuple[dict, float]:
-    """Stand in for the server: return the recorded response and a fixed latency."""
-    return json.loads(RECORDED_RESPONSE.read_text(encoding="utf-8")), 12.5
 
 
 def read_run_log(path: Path) -> list[RunStarted | RunFinished]:
@@ -49,17 +42,9 @@ def test_completed_run_logs_a_started_and_a_completed_entry(tmp_path: Path) -> N
 def test_failed_run_logs_how_far_it_got_and_why(tmp_path: Path) -> None:
     """A run that fails on its second request logs one replay collected, the error and no file."""
     run_log = tmp_path / "run_log.jsonl"
-    calls = []
-
-    def ask_then_fail(body: dict, endpoint: str) -> tuple[dict, float]:
-        """Answer the first request from the recording, then fail as an unreachable server would."""
-        calls.append(body)
-        if len(calls) > 1:
-            raise ConnectionError("server unreachable")
-        return recorded_ask(body, endpoint)
-
+    ask, _requests = ask_failing_after(1)
     with pytest.raises(ConnectionError):
-        run_replays(SMOKE_EDGE, 3, tmp_path / "records", run_log, ask=ask_then_fail)
+        run_replays(SMOKE_EDGE, 3, tmp_path / "records", run_log, ask=ask)
     _started, finished = read_run_log(run_log)
     assert finished.status == RunStatus.FAILED
     assert finished.replays_collected == 1
@@ -133,6 +118,30 @@ def test_code_version_ignores_changes_under_data(tmp_path: Path) -> None:
 
     (tmp_path / "code.py").write_text("x = 2\n")
     assert code_version(tmp_path)[1] is True
+
+
+def test_code_version_outside_a_checkout_fails_clearly(tmp_path: Path) -> None:
+    """Outside a Git checkout the code version cannot be read, and the error says so."""
+    with pytest.raises(RuntimeError, match="run from a Git checkout"):
+        code_version(tmp_path)
+
+
+def test_run_that_cannot_read_its_code_version_sends_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """When git fails, the run stops before any request and writes no run log entry."""
+
+    def no_git() -> tuple[str, bool]:
+        """Fail as code_version does outside a checkout."""
+        raise RuntimeError("cannot read the code version with git")
+
+    monkeypatch.setattr("cgee.replay.code_version", no_git)
+    ask, requests = ask_failing_after(3)
+    run_log = tmp_path / "run_log.jsonl"
+    with pytest.raises(RuntimeError):
+        run_replays(SMOKE_EDGE, 3, tmp_path / "records", run_log, ask=ask)
+    assert requests == []
+    assert not run_log.exists()
 
 
 def test_committed_run_log_is_valid_and_matches_the_records_files() -> None:
