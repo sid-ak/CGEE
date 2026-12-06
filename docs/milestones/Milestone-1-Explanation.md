@@ -165,7 +165,7 @@ Some rules involve more than one field:
 The Pydantic models check these when a record is built, and a record that breaks any rule is refused with every broken rule listed.
 
 > Pydantic is a Python library that builds a class from type annotations and checks every value
-> against them when an object is created. Two of its features carry the schema design:
+> against them when an object is created. Three of its features carry the schema design:
 >
 > - A field typed `bool | None` accepts a boolean or nothing, and rejects anything else, so a
 >   decision cannot be stored as the string `"yes"`.

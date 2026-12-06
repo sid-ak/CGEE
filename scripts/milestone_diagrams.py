@@ -71,6 +71,9 @@ def render(source: str, number: str, name: str, areas: list[tuple[int, int, int,
 
 def main(arguments: list[str]) -> int:
     """Write every milestone diagram, or with `--check` report the ones that are out of date."""
+    if arguments[1:] not in ([], ["--check"]):
+        print("usage: scripts/milestone_diagrams.py [--check]", file=sys.stderr)
+        return 2
     check = arguments[1:] == ["--check"]
     source = SOURCE.read_text(encoding="utf-8")
     stale = []

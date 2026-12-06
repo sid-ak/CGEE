@@ -221,7 +221,7 @@ class BackgroundLoad:
 
 One class implements every load that has background traffic. There is one worker thread per entry of `idle_gaps`, a (shortest, longest) pause in seconds; a worker whose range is (0, 0) never pauses. Each background request is a filler prompt of about 100 to 2,500 tokens asking for 64 to 512 output tokens, streamed. Each prompt starts with a random request number, so no two share a beginning and the server cannot reuse one prompt's cached work for another.
 
-Every random draw comes from a generator seeded by the cell: a CRC-32 checksum of the edge and format, and the worker's number. Python's own string hash changes between runs, so it is not used. The sequence of pauses and lengths therefore repeats when a run is repeated. The batch composition at each step still depends on timing, which is the condition under test.
+Every random draw comes from a seeded generator, one per worker. Under the varied and high loads the seed is the cell's: a CRC-32 checksum of the edge and format, combined with the worker's number. Python's own string hash changes between runs, so it is not used. Under the mixed load, whose traffic starts afresh for each replay, the seed is the replay's index. The sequence of pauses and lengths therefore repeats when a run is repeated. The batch composition at each step still depends on timing, which is the condition under test.
 
 > A request's place in a batch cannot be read from outside the server. What the client can
 > observe is a streamed response: the server sends each piece of the answer as it is generated,
@@ -293,7 +293,7 @@ It describes exactly the records the results use, not every file the analysis re
 
 With 10 to 15 requests running, the reasoning answer flips 36 times in 200 within one load condition, well past 20 in 200, so the outcome is B within the cells as well as pooled. The flip no longer depends on pooling across loads. The one-word answer never flipped: its probability moved between 0.53 and 0.59 but never crossed 0.5.
 
-The timeline shows the minority answers leaving the majority's path at only five tokens: 8, 30, 49, 50 and 51. At each fork 10 to 15 background requests were producing output, the same range as for the majority answers at the same token, so the number of requests running does not predict a flip. A single unrecorded call on the quiet server, made afterwards, showed near ties at three of those tokens on the yes path: at token 8, "and" and "but" each had probability 0.294. The instability sits at nearly tied words in the middle of the reasoning, where the final verdict's 0.99 cannot see it.
+The timeline shows the minority answers leaving the majority's path at only five tokens: 8, 30, 49, 50 and 51. At each fork 10 to 15 background requests were producing output, the same range as for the majority answers at the same token, so the number of requests running does not predict a flip. The answers part in the middle of the reasoning, well before the verdict, whose probability of 0.99 on the first call gave no sign of it.
 
 ## Learnings
 
