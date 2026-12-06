@@ -747,25 +747,28 @@ def main() -> None:
 
     cells = read_cells(arguments.data_dir)
     classes = screening_classes(arguments.screening_dir)
+    # The records the results are computed from, which the environment section describes.
+    reported = cells
     if arguments.baseline_dir is None:
         text = report(summarize_cells(cells), classes)
-        used = [cells]
     else:
         baseline = read_cells(arguments.baseline_dir)
-        used = [baseline]
+        folders = [baseline]
         for pool_dir in arguments.pool_dir:
-            used.append(read_cells(pool_dir))
-        used.append(cells)
+            folders.append(read_cells(pool_dir))
+        folders.append(cells)
         summaries = summarize_cells(cells, baseline)
-        pooled = only_analysed_edges(pool_cells(used), cells)
-        pooled = summarize_cells(pooled, baseline)
+        # The pooled cells hold every record the results use: the analysed cells, and the other
+        # folders' cells of the same edges, the sequential ones among them giving first-call probabilities.
+        reported = only_analysed_edges(pool_cells(folders), cells)
+        pooled = summarize_cells(reported, baseline)
         text = follow_up_report(
             summaries, pooled, classes, arguments.data_dir, arguments.baseline_dir, arguments.pool_dir
         )
     extra = fork_section(cells)
     if extra:
         text += "\n" + "\n".join(extra) + "\n"
-    text += "\n" + "\n".join(environment_section(all_records(used), arguments.run_log)) + "\n"
+    text += "\n" + "\n".join(environment_section(all_records([reported]), arguments.run_log)) + "\n"
     arguments.results.parent.mkdir(parents=True, exist_ok=True)
     arguments.results.write_text(text, encoding="utf-8")
     print(text)

@@ -2,6 +2,7 @@
 
 import json
 import math
+import sys
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,7 @@ from stand_ins import reasoning_response
 
 from cgee.pilot import build_pilot_record, load_pilot_settings
 from cgee.pilot_analysis import (
+    all_records,
     clopper_pearson,
     decide,
     environment_section,
@@ -17,6 +19,7 @@ from cgee.pilot_analysis import (
     follow_up_report,
     fork_table,
     is_meaningful_flip,
+    main,
     minority_count,
     only_analysed_edges,
     pool_cells,
@@ -361,9 +364,7 @@ def test_environment_names_the_model_stack_and_each_runs_code(tmp_path: Path) ->
     run_log = tmp_path / "run_log.jsonl"
     write_run_log(run_log, "pilot-close-sequential", "a" * 40, False)
     write_run_log(run_log, "pilot-close-mixed", "b" * 40, True)
-    records = []
-    for cell_records in cells.values():
-        records.extend(cell_records)
+    records = all_records([cells])
     rows = {}
     for line in environment_section(records, run_log):
         if line.startswith("| ") and not line.startswith("| Item"):
@@ -386,8 +387,42 @@ def test_environment_reports_runs_missing_from_the_log(tmp_path: Path) -> None:
     cells = cells_for({"close": (0.55, 0)})
     run_log = tmp_path / "run_log.jsonl"
     write_run_log(run_log, "pilot-close-sequential", "a" * 40, False)
-    records = []
-    for cell_records in cells.values():
-        records.extend(cell_records)
+    records = all_records([cells])
     runs = environment_section(records, run_log)[-1]
     assert runs.endswith("Runs missing from the run log: 1. |")
+
+
+def test_environment_describes_only_the_records_the_results_use(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A follow-up of one edge counts that edge's runs, not every run in the folders it pools from."""
+    baseline_dir = tmp_path / "baseline"
+    for (edge_id, load, _answer_format), records in cells_for(
+        {"close": (0.55, 0), "other": (0.9, 0)}
+    ).items():
+        write_cell(baseline_dir, f"{edge_id}-{load.value}.jsonl", records)
+    data_dir = tmp_path / "varied"
+    write_cell(data_dir, "close-varied.jsonl", make_cell("close", Load.VARIED, split(4, 0.5)))
+    screening_dir = tmp_path / "screening"
+    write_cell(screening_dir, "close.jsonl", make_cell("close", Load.SEQUENTIAL, [("yes", 0.55)]))
+    run_log = tmp_path / "run_log.jsonl"
+    run_log.write_text("", encoding="utf-8")
+    results = tmp_path / "results.md"
+    arguments = [
+        "pilot_analysis",
+        "--data-dir",
+        str(data_dir),
+        "--baseline-dir",
+        str(baseline_dir),
+        "--screening-dir",
+        str(screening_dir),
+        "--run-log",
+        str(run_log),
+        "--results",
+        str(results),
+    ]
+    monkeypatch.setattr(sys, "argv", arguments)
+    main()
+    runs = results.read_text(encoding="utf-8").splitlines()[-1]
+    # close/sequential, close/mixed and close/varied; other's two cells are not in these results.
+    assert runs.startswith("| Runs | 3 runs,")
