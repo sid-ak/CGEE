@@ -24,3 +24,4 @@ These are different from the decision records in `schemas/`, which are the per-t
 | [0006](0006-reproduction-pilot.md) | Reproduction Pilot: Pre-Registered Plan and Decision Rules | Accepted |
 | [0007](0007-varied-load-follow-up-pilot.md) | Follow-Up Pilot: Varying Server Load | Accepted |
 | [0008](0008-high-load-pilot.md) | High-Load Pilot: One Edge at 10 to 15 Running Requests | Accepted |
+| [0009](0009-constant-load-pilot.md) | Constant-Load Pilot: One Edge at 15 Running Requests | Accepted |

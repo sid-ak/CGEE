@@ -361,7 +361,8 @@ def test_pilot_record_passes_the_exported_json_schema(pilot_record: dict) -> Non
         ({"background_requests": 4}, "sequential replay has no background requests"),
         ({"load": "mixed"}, "must have had background requests in flight"),
         ({"load": "high"}, "high-load replay has a background timeline"),
-        ({"background_timeline": []}, "only a high-load replay has a timeline"),
+        ({"load": "constant"}, "constant-load replay has a background timeline"),
+        ({"background_timeline": []}, "only a high-load or constant-load replay has a timeline"),
         (
             {"load": "high", "background_timeline": [], "token_times_ms": [1.0, 2.0]},
             "one time for each of the answer_tokens",
@@ -501,12 +502,13 @@ def test_rerunning_varied_cells_skips_completed_ones(tmp_path: Path, short_gaps:
 
 
 def test_each_load_gives_its_workers_their_pauses() -> None:
-    """Mixed workers never pause, varied ones all do, and under high load 10 never pause and 5 do."""
+    """Mixed and constant workers never pause, varied ones all do, and high has 10 steady and 5 pausing."""
     assert idle_gaps(Load.MIXED) == [(0.0, 0.0)] * BACKGROUND_REQUESTS
     assert idle_gaps(Load.VARIED) == [IDLE_GAP_S] * BACKGROUND_REQUESTS
     high = idle_gaps(Load.HIGH)
     assert high.count((0.0, 0.0)) == HIGH_STEADY_WORKERS == 10
     assert high.count(IDLE_GAP_S) == BACKGROUND_REQUESTS - HIGH_STEADY_WORKERS == 5
+    assert idle_gaps(Load.CONSTANT) == [(0.0, 0.0)] * BACKGROUND_REQUESTS
     with pytest.raises(ValueError, match="no background traffic"):
         idle_gaps(Load.SEQUENTIAL)
 
@@ -549,13 +551,18 @@ def test_unfinished_request_has_no_span() -> None:
         timing.span(10.0)
 
 
-def test_high_cell_waits_for_the_traffic_and_records_a_timeline(tmp_path: Path, short_gaps: None) -> None:
-    """High-load replays start once all 15 workers run, and each record has its tokens' times and overlaps."""
+@pytest.mark.parametrize(
+    "load, steady_workers", [(Load.HIGH, HIGH_STEADY_WORKERS), (Load.CONSTANT, BACKGROUND_REQUESTS)]
+)
+def test_timeline_cell_waits_for_the_traffic_and_records_a_timeline(
+    tmp_path: Path, short_gaps: None, load: Load, steady_workers: int
+) -> None:
+    """Replays start once all 15 workers run, and each record has its tokens' times and overlaps."""
     send_filler, events = streaming_fillers(run_seconds=0.03)
     ask_streamed, sent = timed_streamed_ask(answer_seconds=0.1)
     records_path = run_cell(
         SMOKE_EDGE,
-        Load.HIGH,
+        load,
         AnswerFormat.ONE_WORD,
         3,
         tmp_path,
@@ -572,10 +579,10 @@ def test_high_cell_waits_for_the_traffic_and_records_a_timeline(tmp_path: Path, 
     assert sent[0] >= first_outputs[BACKGROUND_REQUESTS - 1]
 
     for record in read_records(records_path):
-        assert record.load == Load.HIGH
+        assert record.load == load
         assert len(record.token_times_ms) == len(record.answer_tokens)
         # Each steady worker always has a request on the server, so each overlaps every answer.
-        assert len(record.background_timeline) >= HIGH_STEADY_WORKERS
+        assert len(record.background_timeline) >= steady_workers
         for span in record.background_timeline:
             assert span.sent_ms < record.latency_ms
             assert span.finished_ms > 0

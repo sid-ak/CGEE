@@ -39,7 +39,7 @@ import yaml
 
 from cgee.replay import ask_server, edge_prompt, load_edge, new_run_id, snapshot_hash, started_entry
 from cgee.run_log import RUN_LOG_PATH, record_run
-from cgee.schemas import AnswerFormat, BackgroundSpan, Load, PilotRecord, RunMetadata
+from cgee.schemas import TIMELINE_LOADS, AnswerFormat, BackgroundSpan, Load, PilotRecord, RunMetadata
 from cgee.serving import (
     MANIFEST_PATH,
     REPOSITORY_ROOT,
@@ -85,7 +85,8 @@ BACKGROUND_REQUESTS = 15
 # the previous answer.
 IDLE_GAP_S = (0.0, 3.0)
 REPLAY_GAP_S = (0.5, 3.0)
-# The high load: how many of the background workers send without pausing. The rest pause.
+# The high load: how many of the background workers send without pausing. The rest pause. Under
+# the constant load, all of them send without pausing.
 HIGH_STEADY_WORKERS = 10
 # How long to wait for every worker's first background request to start producing output.
 FILLER_START_TIMEOUT_S = 300
@@ -470,6 +471,8 @@ def idle_gaps(load: Load) -> list[tuple[float, float]]:
         return [IDLE_GAP_S] * BACKGROUND_REQUESTS
     if load == Load.HIGH:
         return [(0.0, 0.0)] * HIGH_STEADY_WORKERS + [IDLE_GAP_S] * (BACKGROUND_REQUESTS - HIGH_STEADY_WORKERS)
+    if load == Load.CONSTANT:
+        return [(0.0, 0.0)] * BACKGROUND_REQUESTS
     raise ValueError(f"the {load.value} load has no background traffic")
 
 
@@ -575,7 +578,7 @@ def run_cell(
 
     def collect(records: list) -> None:
         """Run every replay of the cell under its load, appending each record as it arrives."""
-        if load in (Load.VARIED, Load.HIGH):
+        if load == Load.VARIED or load in TIMELINE_LOADS:
             collect_under_running_load(records)
             return
         for replay_index in range(replays):
@@ -591,7 +594,7 @@ def run_cell(
     def collect_under_running_load(records: list) -> None:
         """Run the replays while one stream of background traffic runs for the whole cell.
 
-        Under the high load, the replays start only once every worker's first filler is running,
+        Under the high and constant loads, the replays start only once every worker's first filler is running,
         and each replay's answer is streamed and recorded with its timeline. Its record is built once
         the traffic has stopped: every background request has then finished, so the timeline holds
         each one's finish time and token counts, including those still running when the answer ended.
@@ -599,18 +602,18 @@ def run_cell(
         seed = cell_seed(edge["edge_id"], answer_format)
         replay_gaps = random.Random(seed)
         traffic = BackgroundLoad(settings, send_filler, seed, idle_gaps(load))
-        # High-load answers, each waiting for its timeline until the traffic stops.
+        # Streamed answers, each waiting for its timeline until the traffic stops.
         answered = []
         traffic.start()
         try:
-            if load == Load.HIGH:
+            if load in TIMELINE_LOADS:
                 traffic.wait_until_running()
             for replay_index in range(replays):
                 time.sleep(replay_gaps.uniform(REPLAY_GAP_S[0], REPLAY_GAP_S[1]))
                 traffic.raise_if_failed()
                 sent_at = time.monotonic()
                 background = traffic.in_flight_at(sent_at)
-                if load == Load.HIGH:
+                if load in TIMELINE_LOADS:
                     response, latency_ms, token_times_ms = ask_streamed(body, settings.endpoint)
                     answered.append(
                         {
@@ -795,7 +798,7 @@ def main() -> None:
     parser.add_argument(
         "--loads",
         default=",".join(load.value for load in DEFAULT_LOADS),
-        help="comma-separated loads for run (default sequential,mixed; the follow-ups use varied and high)",
+        help="comma-separated loads for run (default sequential,mixed; follow-ups: varied, high, constant)",
     )
     parser.add_argument(
         "--output-dir",
