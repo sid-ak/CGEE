@@ -290,3 +290,21 @@ Checks:
 - `uv run pytest`: 133 tests passed. Breaking the constant load's pauses, and leaving it out of the loads that run under background traffic, were each caught.
 - Regenerating the four results files changed nothing.
 - Both runs are logged with commit `63db68f` and no uncommitted changes. The VM was stopped before the pinned server was restored, so it must be restored and probed when the VM next starts.
+
+### T06.8 ([#96](https://github.com/sid-ak/CGEE/issues/96))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Showed the researcher that not every build-warnings flip came from the comma: the 87 no answers of the high and constant runs were locked in at six different one-word swaps. Their verdict probabilities were lower than the yes answers' but often as high, and the records kept no per-token alternatives to measure the swaps.
+- The researcher narrowed the study to reasoning answers under the high and constant loads, chose all 8 pilot edges at 200 replays, and then two stages with a 0 to 1 second gap to cut the run from about 4.5 to about 1.25 hours.
+- Created T06.8, wrote ADR 0010 and committed it with the code before any call. The runner gained answer-format selection, a replay gap, kept token alternatives and a top-up stage; the analysis gained merged stages, a report pooling a run's own loads, lock-in points with the margin there, and verdict probabilities by route.
+- Merged PR #95 into `dev` at the researcher's request, after checking the claim its review flagged.
+- Ran a 3-replay trial into a scratch folder, which confirmed that the first kept alternative is always the chosen token. Ran review-approve and build-warnings, then stopped the run at the researcher's request before the other 6 edges. The stopped cell is logged as failed with no records kept.
+- Found in the kept alternatives that every lock-in point is an exact tie or a one- or two-step gap of 0.125 in log-probability between two tokens, and reported the bfloat16 reading of it as unverified.
+- Restored the pinned server and added the run to the Milestone 1.5 explanation.
+
+Checks:
+
+- `uv run pytest`: 147 tests passed. Twelve deliberate breakages were each caught, among them a top-up that never or always runs, a stage numbered from 0 or seeded as the first stage, an ignored replay gap, stages merged without checking their indices, a lock-in found one token early, a rival gap with its sign flipped, and the first-call folder pooled in.
+- Regenerating the four earlier results files changed nothing.
+- Every completed run is logged with commit `1ab25b3` and no uncommitted changes. `uv run python -m cgee.probe 10` on the restored pinned server printed `distinct results across 10 runs: 1`, with the reference logprob.

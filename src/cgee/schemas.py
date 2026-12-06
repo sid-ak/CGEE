@@ -405,6 +405,13 @@ class BackgroundSpan(StrictModel):
     completion_tokens: int = Field(ge=0, description="Its generated tokens, as the server reported them.")
 
 
+class TokenAlternative(StrictModel):
+    """One of the most likely tokens at one position of an answer, as the server reported it."""
+
+    token: str = Field(description="The token's text.")
+    logprob: float = Field(le=0, description="Its log-probability at that position.")
+
+
 class PilotRecord(StrictModel):
     """One replay of the reproduction pilot: one line of a pilot records file."""
 
@@ -459,6 +466,11 @@ class PilotRecord(StrictModel):
         default=None,
         description="Every background request that was on the server at some point during the answer.",
     )
+    token_alternatives: list[list[TokenAlternative]] | None = Field(
+        default=None,
+        description="The most likely tokens at each answer token, most likely first. "
+        "Filled in when the run kept them.",
+    )
 
     run: RunMetadata
 
@@ -487,5 +499,7 @@ class PilotRecord(StrictModel):
             problems.append("only a high-load or constant-load replay has a timeline")
         if self.token_times_ms is not None and len(self.token_times_ms) != len(self.answer_tokens):
             problems.append("token_times_ms has one time for each of the answer_tokens")
+        if self.token_alternatives is not None and len(self.token_alternatives) != len(self.answer_tokens):
+            problems.append("token_alternatives has one list for each of the answer_tokens")
         raise_if_problems(problems)
         return self

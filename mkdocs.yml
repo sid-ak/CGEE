@@ -73,6 +73,7 @@ nav:
       - docs/decisions/0007-varied-load-follow-up-pilot.md
       - docs/decisions/0008-high-load-pilot.md
       - docs/decisions/0009-constant-load-pilot.md
+      - docs/decisions/0010-reasoning-under-load-pilot.md
       - Template: docs/decisions/template.md
   - Data and Code:
       - Schemas: schemas/README.md
