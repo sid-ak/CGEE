@@ -1,7 +1,7 @@
 # Experiment 1: Reproduction Pilot
 
 - Task: T06.1 (#84)
-- Plan: registered in commit `14635f0`, before any of its calls, and kept below as written
+- Plan: registered in commit `14635f0` and amended in `645ed11`, both before any of its calls, and kept below as amended
 - Results: [`analysis/pilot/results.md`](../../analysis/pilot/results.md), generated from `data/pilot/`
 - Former number: ADR 0006
 

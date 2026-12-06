@@ -128,7 +128,7 @@ Experiment 3 adds a fourth load, `high`, which holds 10 to 15 requests on the se
 
 Experiment 4 adds a fifth load, `constant`, which keeps all 15 background requests on the server throughout, and runs the same edge the same way. It asks whether the flips need the number of running requests to move.
 
-Experiment 5 narrows the study to the conditions the researcher considers realistic: reasoning answers under the high and constant loads. It keeps the 5 most likely tokens at every answer token, so the margin at the token where an answer flips can be read. Each cell runs 50 replays, and 150 more only when the first 50 hold a minority answer. The plan covered all 8 pilot edges; the researcher stopped the run after the first two, review-approve and build-warnings.
+Experiment 5 narrows the study to the conditions the researcher considers realistic: reasoning answers under the high and constant loads. It keeps the 5 most likely tokens at every answer token, so the margin at the token where an answer flips can be read. Each cell runs 50 replays, and 150 more only when the first 50 hold a minority answer.
 
 Experiment 6 asks build-warnings for its verdict first, then its reasoning, under the constant load, 50 times. It tests whether a verdict decided at the first token, as in a one-word answer, stays stable when a paragraph follows it.
 
@@ -299,7 +299,7 @@ Each experiment's page holds its results, above the plan it was judged by:
 - [Experiment 2: Varied Load](../experiments/02-varied-load.md): C within the varied cells, B with every load pooled.
 - [Experiment 3: High Load](../experiments/03-high-load.md): B. Build-warnings' reasoning answer flips within one load, and the answers part at a handful of tokens mid-reasoning.
 - [Experiment 4: Constant Load](../experiments/04-constant-load.md): B. Holding 15 requests on the server did not stop the flips.
-- [Experiment 5: Reasoning Under Load](../experiments/05-reasoning-under-load.md): B. Every flip is locked in where two tokens are tied or one step apart, and how those ties are broken.
+- [Experiment 5: Reasoning Under Load](../experiments/05-reasoning-under-load.md): B. Every flip is locked in where two tokens are tied or within two steps of 0.125, and how those ties are broken.
 - [Experiment 6: Verdict First](../experiments/06-verdict-first.md): C. Asked for its verdict first, build-warnings says no every time, and the three answer formats disagree.
 
 #### Two Kinds of Nondeterminism

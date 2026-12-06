@@ -41,8 +41,8 @@ Counted from the kept alternatives of the 400 build-warnings answers, outside th
 | Four steps or more | 83.4% (28,177) |
 
 - A tie is not broken at random. At each tied position the same token won every time: `" and"` over `" but"` at token 8 in 381 of 381 ties, and `" status"` over `" requirement"` at token 22 in 319 of 319. Which rule picks the winner is not verified.
-- What batching changes is which of three states the two tokens land in: the first one step ahead, the two tied, or the second one step ahead. A flip happens when the state reached leads to the other verdict. At token 51 the tie itself goes to `","`, which leads to no. At token 22 the tie goes to `" status"`, which leads to yes, and the flips come when `" requirement"` moves one step ahead.
-- Most near-ties are between words that lead to the same verdict, such as `" warning"` and `" notice"`. Only about six positions change the verdict.
+- What batching changes is the gap between the two tokens, by a step or two: the first ahead, the two tied, or the second ahead. A flip happens when the state reached leads to the other verdict. At token 51 the tie itself goes to `","`, which leads to no. At token 22 the tie goes to `" status"`, which leads to yes, and the flips come when `" requirement"` moves one step ahead.
+- Most near-ties are between words that lead to the same verdict, such as `" warning"` and `" notice"`. The lock-in tables in the results file list eight positions across both cells where a choice changed the verdict: tokens 8, 22, 30, 47, 49, 50, 51 and 63.
 
 ### Verdict Probability
 

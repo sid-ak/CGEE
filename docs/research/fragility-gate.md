@@ -20,7 +20,7 @@ A language model writes an answer one token at a time, and at temperature 0 it t
 - The two most likely tokens are often exactly tied or one step of 0.125 apart in log-probability, at about one token in ten.
 - Most such near-ties are between words that lead to the same verdict, such as " warning" and " notice".
 - A few lead to opposite verdicts. On build-warnings, " that" against "," after "future compatibility risks" decides whether the reasoning goes on to "should be addressed before shipping, but it is ready" or "meaning it is not ready to ship".
-- Batching noise moves such a pair between three states: one token ahead, the two tied, or the other ahead. Whichever state is reached picks the word, and the reasoning follows the word to its verdict.
+- Batching noise moves such a pair by a step or two: one token ahead, the two tied, or the other ahead. Whichever state is reached picks the word, and the reasoning follows the word to its verdict.
 
 A near-tie that leads to opposite verdicts is a consequential near-tie. A decision with one is fragile. A decision with none is robust to these one-word changes.
 
@@ -29,14 +29,14 @@ A near-tie that leads to opposite verdicts is a consequential near-tie. A decisi
 For each edge evaluation:
 
 1. Ask once, on a server that runs one request at a time, keeping the most likely tokens at every step of the answer. That server is deterministic, so every later step can be repeated exactly.
-2. Find the near-ties before the verdict: the positions where the two most likely tokens are within a set gap, such as one step of 0.125.
+2. Find the near-ties before the verdict: the positions where the two most likely tokens are within a set gap, such as two steps of 0.125, the widest gap at which a locked-in answer chose its token in Experiment 5.
 3. At each near-tie, take the other token, let the model finish the answer from there, and read its verdict. This is a branch.
 4. If every branch reaches the first answer's verdict, the decision is robust, and it is accepted.
 5. If any branch reaches the opposite verdict, the decision is fragile. It is escalated, and the record names the position and the two words it hinges on.
 
 A second, optional check asks the question in a short answer format, one word or verdict first, and treats a verdict that differs from the reasoning answer's as a further sign of fragility.
 
-The cost grows with the number of near-ties, not with a fixed resample count. On build-warnings an answer of about 80 tokens has about eight near-ties, so at most eight extra completions, each shorter than the first answer because it starts partway through.
+The cost grows with the number of near-ties, not with a fixed resample count. On build-warnings an answer has about 80 tokens before its verdict, with about eight near-ties within one step and about eleven within two, so at most eleven extra completions, each shorter than the first answer because it starts partway through.
 
 ## How It Fits CGEE
 
