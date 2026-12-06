@@ -28,6 +28,7 @@ from cgee.pilot import (
     FILLER_OUTPUT_TOKENS,
     HIGH_STEADY_WORKERS,
     IDLE_GAP_S,
+    ORIGINAL_FORMATS,
     VERDICT_MARKER,
     FillerTiming,
     build_pilot_record,
@@ -769,3 +770,32 @@ def test_streaming_check_reports_identical_and_different_answers() -> None:
     )
     changed = check_streaming([SMOKE_EDGE], send, send_changed)
     assert "DIFFERENT" in changed[1]
+
+
+def test_verdict_first_question_asks_for_the_verdict_before_the_reasoning() -> None:
+    """The verdict-first question shares the reasoning question's start and asks for yes or no first."""
+    edge = load_edge(SMOKE_EDGE)
+    verdict_first = pilot_prompt(edge, AnswerFormat.VERDICT_FIRST)
+    reasoning = pilot_prompt(edge, AnswerFormat.REASONING)
+    shared = reasoning.split("Explain your reasoning")[0]
+    assert verdict_first.startswith(shared)
+    assert "Start your reply with exactly one word, yes or no" in verdict_first
+    assert VERDICT_MARKER not in verdict_first
+
+
+@pytest.mark.parametrize(
+    "tokens, expected",
+    [
+        (["Yes", "\n", "The build", " passed."], (True, 0)),
+        (["No", "\n", "Warnings", " remain."], (False, 0)),
+        (["The", " build", " passed."], (None, None)),
+    ],
+)
+def test_verdict_first_reads_the_first_word(tokens: list[str], expected: tuple) -> None:
+    """A verdict-first answer's verdict is its first word, wherever yes or no appears later."""
+    assert find_verdict(tokens, AnswerFormat.VERDICT_FIRST) == expected
+
+
+def test_default_formats_are_the_first_pilots() -> None:
+    """Without --formats the runner keeps to one-word and reasoning answers."""
+    assert ORIGINAL_FORMATS == [AnswerFormat.ONE_WORD, AnswerFormat.REASONING]

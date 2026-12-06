@@ -59,18 +59,30 @@ PILOT_DATA_DIR = Path("data/pilot")
 SCREENING_DATA_DIR = PILOT_DATA_DIR / "screening"
 
 # The question for the reasoning format. The fixed last line lets the verdict token be found in the answer.
-REASONING_PROMPT_TEMPLATE = (
+# The start shared by the reasoning and verdict-first questions.
+QUESTION_TEMPLATE = (
     "You are routing a coding pipeline.\n"
     "Condition: {condition}\n"
     "Pipeline state:\n"
     "{snapshot}\n"
-    "Does the condition hold for this state? Explain your reasoning in a few short sentences. "
+    "Does the condition hold for this state? "
+)
+REASONING_PROMPT_TEMPLATE = QUESTION_TEMPLATE + (
+    "Explain your reasoning in a few short sentences. "
     "Then end with a line that says exactly 'Final answer: yes' or 'Final answer: no', in plain text."
+)
+VERDICT_FIRST_PROMPT_TEMPLATE = QUESTION_TEMPLATE + (
+    "Start your reply with exactly one word, yes or no, on its own line. "
+    "Then explain your reasoning in a short paragraph, in plain text."
 )
 VERDICT_MARKER = "Final answer:"
 
 # Output-token limits for each answer format.
-MAX_TOKENS = {AnswerFormat.ONE_WORD: 1, AnswerFormat.REASONING: 512}
+MAX_TOKENS = {AnswerFormat.ONE_WORD: 1, AnswerFormat.REASONING: 512, AnswerFormat.VERDICT_FIRST: 512}
+
+# The answer formats of the first pilot, which screening, the streaming check and `run` use unless
+# told otherwise.
+ORIGINAL_FORMATS = [AnswerFormat.ONE_WORD, AnswerFormat.REASONING]
 
 # How many alternatives to ask for at each output token: the server's maximum, so that the
 # probability of "yes" can be summed over every spelling of it among the alternatives.
@@ -134,6 +146,8 @@ def pilot_prompt(edge: dict, answer_format: AnswerFormat) -> str:
     """Return the question for one edge in one answer format."""
     if answer_format == AnswerFormat.ONE_WORD:
         return edge_prompt(edge)
+    if answer_format == AnswerFormat.VERDICT_FIRST:
+        return VERDICT_FIRST_PROMPT_TEMPLATE.format(condition=edge["condition"], snapshot=edge["snapshot"])
     return REASONING_PROMPT_TEMPLATE.format(condition=edge["condition"], snapshot=edge["snapshot"])
 
 
@@ -149,11 +163,12 @@ WORD = re.compile(r"[A-Za-z]+")
 def find_verdict(tokens: list[str], answer_format: AnswerFormat) -> tuple[bool | None, int | None]:
     """Return the verdict (True for yes, False for no) and the index of the token that holds it.
 
-    For a one-word answer the verdict is the answer's first word. For a reasoning answer it is the
-    first word after the last "Final answer:". Reading the word from the text, rather than taking a
-    whole token, keeps the verdict when the tokenizer joins it to its neighbours, as in ": yes" or
-    "yes.". The verdict token is the token that holds the word's first letter. When there is no such
-    word, or it is neither yes nor no, the answer has no verdict and both values are None.
+    For a one-word or verdict-first answer the verdict is the answer's first word. For a reasoning
+    answer it is the first word after the last "Final answer:". Reading the word from the text,
+    rather than taking a whole token, keeps the verdict when the tokenizer joins it to its
+    neighbours, as in ": yes" or "yes.". The verdict token is the token that holds the word's first
+    letter. When there is no such word, or it is neither yes nor no, the answer has no verdict and
+    both values are None.
     """
     text = "".join(tokens)
     search_from = 0
@@ -727,7 +742,7 @@ def screen(edge_paths: list[Path], output_dir: Path, run_log: Path, ask=ask_serv
     lines = []
     for edge_path in edge_paths:
         probabilities = {}
-        for answer_format in AnswerFormat:
+        for answer_format in ORIGINAL_FORMATS:
             records_path = run_cell(edge_path, Load.SEQUENTIAL, answer_format, 1, output_dir, run_log, ask)
             probabilities[answer_format] = read_records(records_path)[0]
         one_word = probabilities[AnswerFormat.ONE_WORD]
@@ -756,7 +771,7 @@ def check_streaming(
     lines = []
     for edge_path in edge_paths:
         edge = load_edge(edge_path)
-        for answer_format in AnswerFormat:
+        for answer_format in ORIGINAL_FORMATS:
             body = build_chat_request(
                 pilot_prompt(edge, answer_format), settings, TOP_LOGPROBS, MAX_TOKENS[answer_format]
             )
@@ -796,7 +811,7 @@ def run_pilot(
 ) -> list[Path]:
     """Run every cell of the pilot under the given loads and formats that has no records file yet.
 
-    Returns the records files written, in order. `formats` defaults to every answer format.
+    Returns the records files written, in order. `formats` defaults to the first pilot's two formats.
 
     With `top_up` above 0 a cell runs in two stages: `replays` replays, then `top_up` more, numbered
     on from there, only when the first stage holds a minority answer. Each stage is its own run.
@@ -805,7 +820,7 @@ def run_pilot(
     failed stage again and continues with the rest, without running any completed stage twice.
     """
     if formats is None:
-        formats = list(AnswerFormat)
+        formats = ORIGINAL_FORMATS
     done = completed_runs(output_dir)
     written = []
 
@@ -878,8 +893,8 @@ def main() -> None:
     )
     parser.add_argument(
         "--formats",
-        default=",".join(answer_format.value for answer_format in AnswerFormat),
-        help="comma-separated answer formats for run (default one_word,reasoning)",
+        default=",".join(answer_format.value for answer_format in ORIGINAL_FORMATS),
+        help="comma-separated answer formats for run (default one_word,reasoning; also verdict_first)",
     )
     parser.add_argument(
         "--replay-gap",

@@ -42,10 +42,10 @@ Milestone 1.5 puts the three conditions back, one at a time and together, and me
 - A pilot plan, written as an ADR and committed before any pilot call, fixes the design, the measures and the rules that turn the data into an outcome.
 - Eight provisional pilot edges cover clear, moderate and close-call confidence. They are chosen by the model's own probability, which is allowed only because they never enter the study corpus.
 - A temporary server differs from the pinned one in one flag, so that up to 16 requests share a batch.
-- A pilot runner asks each edge in two answer formats, a one-word answer and a short reasoning that ends in a verdict, under five levels of server load.
+- A pilot runner asks each edge in up to three answer formats, a one-word answer, a short reasoning that ends in a verdict, and a verdict followed by its reasoning, under five levels of server load.
 - A pilot analysis computes the flip measures, applies the rules, and writes a results file that names the environment it was produced on.
 
-Five runs were made, each with its own plan committed before it:
+Six runs were made, each with its own plan committed before it:
 
 | Run | Plan | Replays | Outcome within one load | Outcome across loads |
 |---|---|---|---|---|
@@ -54,8 +54,11 @@ Five runs were made, each with its own plan committed before it:
 | High load: 1 edge, 10 to 15 requests | [ADR 0008](../decisions/0008-high-load-pilot.md) | 400 | B | B |
 | Constant load: 1 edge, 15 requests always on the server | [ADR 0009](../decisions/0009-constant-load-pilot.md) | 400 | B | B |
 | Reasoning under load: 2 edges, high and constant load, every token's alternatives | [ADR 0010](../decisions/0010-reasoning-under-load-pilot.md) | 500 | B | B |
+| Verdict first: build-warnings, constant load | [ADR 0011](../decisions/0011-verdict-first-pilot.md) | 51 | C | C |
 
 The final reading is B: decisions do flip on this stack under realistic load, and the first answer's confidence does not predict which ones.
+
+The runs also show a second kind of nondeterminism: asking the same question in a different format changes the verdict. The study counts both kinds, as described under [Two Kinds of Nondeterminism](#two-kinds-of-nondeterminism).
 
 The parts of the architecture this milestone builds are outlined in red:
 
@@ -72,13 +75,13 @@ Milestone 1.5 builds on Milestone 1's server client, run log and start script, a
 | [Temporary Server](#temporary-server) | The pinned server with one flag changed, and its manifest |
 | [Pilot Runner](#pilot-runner) | Asks each edge under each load and answer format, and records every answer |
 | [Pilot Analysis](#pilot-analysis) | The measures, the rules, pooled cells, forks and the environment section |
-| [Results](#results) | What the five runs found |
+| [Results](#results) | What the six runs found |
 
 ### Pilot Plan
 
 #### Pre-Registration (ADR 0006)
 
-A pre-registered plan is written down before the data it governs exists, so the data cannot shape the rules it is judged by. The pilot's plan is an ADR, committed before any pilot call. A change to it is a new ADR rather than an edit, so every change keeps its reason and its place in the history: ADRs 0007 to 0010 each add a follow-up run without changing what ADR 0006 decided.
+A pre-registered plan is written down before the data it governs exists, so the data cannot shape the rules it is judged by. The pilot's plan is an ADR, committed before any pilot call. A change to it is a new ADR rather than an edit, so every change keeps its reason and its place in the history: ADRs 0007 to 0011 each add a follow-up run without changing what ADR 0006 decided.
 
 #### Design (ADR 0006)
 
@@ -117,7 +120,7 @@ A meaningful flip is at least 3 minority answers in 30, a share of at least 10%.
 2. A: the predicts test holds. Every cell with a meaningful flip has a first-call probability between 0.3 and 0.7, so the first answer's confidence locates the unstable decisions and the gate goes ahead as proposed.
 3. B: the predicts test fails. Decisions flip where the first answer was confident, so the study uses the instability-gated fallback, which gates on each edge's measured instability rather than on the first call's confidence.
 
-#### Follow-Ups (ADR 0007 to ADR 0010)
+#### Follow-Ups (ADR 0007 to ADR 0011)
 
 ADR 0007 adds a third load, `varied`, and a second way to count: pooled cells, which hold every replay of one edge and format across every load. A pipeline cannot choose how busy its server is when a question arrives, so a yes on a quiet server and a no on a busy one is a flip from the pipeline's point of view, even when each load on its own is consistent. The threshold for a pooled cell is the same 10% share, scaled to its size.
 
@@ -126,6 +129,8 @@ ADR 0008 adds a fourth load, `high`, which holds 10 to 15 requests on the server
 ADR 0009 adds a fifth load, `constant`, which keeps all 15 background requests on the server throughout, and runs the same edge the same way. It asks whether the flips need the number of running requests to move.
 
 ADR 0010 narrows the study to the conditions the researcher considers realistic: reasoning answers under the high and constant loads. It keeps the 5 most likely tokens at every answer token, so the margin at the token where an answer flips can be read. Each cell runs 50 replays, and 150 more only when the first 50 hold a minority answer. The plan covered all 8 pilot edges; the researcher stopped the run after the first two, review-approve and build-warnings.
+
+ADR 0011 asks build-warnings for its verdict first, then its reasoning, under the constant load, 50 times. It tests whether a verdict decided at the first token, as in a one-word answer, stays stable when a paragraph follows it.
 
 ### Pilot Edges
 
@@ -186,10 +191,10 @@ The manifest's verification entries record each check against the running tempor
 #### Answer Formats (`src/cgee/pilot.py`)
 
 ```python
-MAX_TOKENS = {AnswerFormat.ONE_WORD: 1, AnswerFormat.REASONING: 512}
+MAX_TOKENS = {AnswerFormat.ONE_WORD: 1, AnswerFormat.REASONING: 512, AnswerFormat.VERDICT_FIRST: 512}
 ```
 
-The reasoning question asks for a short explanation and the fixed last line. Thinking mode stays off in both formats, so the explanation is the answer itself, not a hidden preamble.
+The reasoning question asks for a short explanation and the fixed last line. The verdict-first question shares its start, then asks for yes or no as the reply's first word, followed by a short paragraph; its verdict is read from the first word, as a one-word answer's is. Thinking mode stays off in every format, so the explanation is the answer itself, not a hidden preamble.
 
 #### Verdict and Probability of Yes (`src/cgee/pilot.py`)
 
@@ -340,6 +345,37 @@ The same holds at every lock-in point in both cells. The gap between the two can
 
 The verdict itself gives little warning. Every yes answer stated its verdict with a probability between 0.974 and 0.994. A no answer's verdict probability ranged from 0.71 to 0.98, so a less certain verdict came only with a no, but many no answers were as confident as the yes answers.
 
+#### Verdict First (`analysis/pilot_verdict_first/results.md`)
+
+| Cell | Answers | Minority share (95% interval) | First-call probability |
+|---|---|---|---|
+| Build-warnings, verdict first, constant load | no 50 | 0% (0% to 7.1%) | 0.3543 |
+
+Asked for its verdict first, build-warnings said no every time, with P(yes) between 0.33 and 0.38: outcome C. The gap between yes and no at the verdict was 4 to 6 steps of 0.125 below a tie in every answer, 5 steps in 47 of the 50. Load moved it by a step either way, as it did the one-word answer, but never near a tie.
+
+The paragraph did not vary either. All 50 answers, and the quiet-server first call, were the same text token for token: "no", then a paragraph that argues the large chunk and the two code warnings should be resolved before shipping. Read by hand, the paragraph supports the verdict it follows. A 3-replay trial before the run, into a scratch folder that is not part of the records, gave one answer with different wording and the same verdict.
+
+The verdict depends on how the question is asked:
+
+| Format | Usual verdict | P(yes) |
+|---|---|---|
+| One word | yes | about 0.56 |
+| Verdict first, then reasoning | no | about 0.35 |
+| Reasoning, then verdict | yes, and no 1 time in 5 under load | about 0.98 for yes |
+
+Each format is stable or unstable in its own way, and the formats do not agree with one another on this edge.
+
+#### Two Kinds of Nondeterminism
+
+The study counts two kinds of nondeterminism, because both leave a pipeline's route undecided by the pipeline state alone:
+
+| Kind | What changes | What stays the same | Evidence |
+|---|---|---|---|
+| Run-to-run | Nothing the pipeline controls: only the other requests sharing the server | The question, its format, the model and its settings, temperature 0 | [High Load](#high-load-analysispilot_highresultsmd) to [Reasoning Under Load](#reasoning-under-load-analysispilot_reasoningresultsmd) |
+| Format | How the question asks for the answer: one word, verdict first, or reasoning then verdict | The condition, the pipeline state, the model and its settings | The format table under [Verdict First](#verdict-first-analysispilot_verdict_firstresultsmd), and learning 6 |
+
+On a quiet server the one-word and reasoning formats each gave one answer in all 30 replays, and the verdict-first first call matched all 50 of its replays under load, so format nondeterminism does not come from the serving stack. It comes from the model: the answer is not fixed by the decision being asked about, only by the decision together with the wording around it. Two pipelines that ask about the same state in different formats route differently, as two runs of one pipeline do under load. A gate that steadies one format's answer does not make the decision itself stable.
+
 ## Learnings
 
 Ten problems surfaced while building and running this milestone. Each one changed the code, the plan or the way runs are made.
@@ -367,7 +403,7 @@ Run these from the repository root, with [uv](https://docs.astral.sh/uv/) instal
 
     All pass. They use stand-ins for the server, including background requests that report their first output on a timer.
 
-2. Regenerate all five results files from the raw records and confirm they are unchanged:
+2. Regenerate all six results files from the raw records and confirm they are unchanged:
 
     ```bash
     uv run python -m cgee.pilot_analysis
@@ -375,6 +411,7 @@ Run these from the repository root, with [uv](https://docs.astral.sh/uv/) instal
     uv run python -m cgee.pilot_analysis --data-dir data/pilot_high --baseline-dir data/pilot --pool-dir data/pilot_varied --results analysis/pilot_high/results.md
     uv run python -m cgee.pilot_analysis --data-dir data/pilot_constant --baseline-dir data/pilot --pool-dir data/pilot_varied --pool-dir data/pilot_high --results analysis/pilot_constant/results.md
     uv run python -m cgee.pilot_analysis --data-dir data/pilot_reasoning --first-call-dir data/pilot --title "Reasoning Under Load Results" --results analysis/pilot_reasoning/results.md
+    uv run python -m cgee.pilot_analysis --data-dir data/pilot_verdict_first --first-call-dir data/pilot_verdict_first/first_call --title "Verdict-First Results" --results analysis/pilot_verdict_first/results.md
     git diff --exit-code analysis/
     ```
 
@@ -383,10 +420,10 @@ Run these from the repository root, with [uv](https://docs.astral.sh/uv/) instal
 3. List the outcomes:
 
     ```bash
-    grep "^## " analysis/pilot/results.md analysis/pilot_varied/results.md analysis/pilot_high/results.md analysis/pilot_constant/results.md analysis/pilot_reasoning/results.md | grep -i outcome
+    grep "^## " analysis/pilot/results.md analysis/pilot_varied/results.md analysis/pilot_high/results.md analysis/pilot_constant/results.md analysis/pilot_reasoning/results.md analysis/pilot_verdict_first/results.md | grep -i outcome
     ```
 
-    C for the pilot, C within cells and B pooled for the follow-up, and B both ways for the high-load, constant-load and reasoning-under-load runs.
+    C for the pilot, C within cells and B pooled for the follow-up, B both ways for the high-load, constant-load and reasoning-under-load runs, and C both ways for the verdict-first run.
 
 4. Compare a yes and a no answer from the high-load run:
 
@@ -434,6 +471,6 @@ The outcome is B, so the evidence points to the instability-gated fallback: gati
 
 - Its selection criteria: close calls alone do not locate flips, and a confident reasoning answer can flip under load. The flips come from exact or one-step ties between two tokens in the middle of the reasoning.
 - Its serving setup: the flips appear with batching on a busy server, whether the number of requests on it moves or stays at 15, and not on the pinned server.
-- Its answer format: reasoning answers flip where one-word answers on the same edge do not.
+- Its answer format: reasoning that ends in a verdict flips where a one-word answer, or a verdict given before its reasoning, does not. The three formats also reach different verdicts on build-warnings.
 - Its measurement of the noise floor: a flip rate, counted within and across loads, with intervals.
 - Its code: the pilot runner's background traffic, timeline and per-token alternatives, and the analysis's pooled cells, lock-in points and environment section.

@@ -13,11 +13,13 @@ Every term, abbreviation and identifier used across the project's documents, in 
 | Escalation | Handing a decision that does not settle to a typed predicate, where one exists, or to human review |
 | Expressiveness coverage | The share of the edge corpus that a routing policy can state without changing an edge condition's meaning |
 | Flip rate | The share of replay pairs, for one edge under one policy, that route differently; zero means every replay took the same route |
+| Format nondeterminism | A change in the verdict when the same condition and pipeline state are asked about in a different answer format, such as one word, verdict first, or reasoning then verdict |
 | Frozen snapshot | A recorded upstream pipeline state, hashed and reused unchanged across replays |
 | Gate configuration | The fitted band boundaries, resample count k and settlement margin, with the model and serving configuration for which they were fitted |
 | Noise floor | The flip rate observed on control edges, attributed to the serving stack rather than to the edge condition |
 | Replay | One evaluation of an edge on its frozen snapshot under a given policy |
 | Routing divergence | Two runs of the same pipeline state taking different edges |
+| Run-to-run nondeterminism | A change in the verdict between replays of the same question in the same format and settings, caused by the serving stack, such as batching with other requests |
 | Serving stack | The inference engine, hardware and configuration, including batch size, that run the model |
 | Settlement margin | The minimum vote margin among k re-evaluations for a decision to be accepted rather than escalated |
 | Typed predicate | A machine-checkable condition over structured pipeline state, used in place of a natural-language edge condition |
@@ -133,7 +135,7 @@ The risk register of the [v1 work plan](research/archive/work-plan-v1.md#7-risks
 | ID | Meaning | Listed in |
 | --- | --- | --- |
 | M1–M7, M1.5 | Milestones. M1.5, the reproduction pilot, was added between M1 and M2 | [GitHub issues](https://github.com/sid-ak/CGEE/issues) |
-| T01–T31, T04.1, T06.1–T06.8 | Tasks, each a GitHub issue. A decimal number marks a task added after the original plan | [GitHub issues](https://github.com/sid-ak/CGEE/issues) |
+| T01–T31, T04.1, T06.1–T06.9 | Tasks, each a GitHub issue. A decimal number marks a task added after the original plan | [GitHub issues](https://github.com/sid-ak/CGEE/issues) |
 | W01–W13 | Weekly records, each a GitHub issue | [GitHub issues](https://github.com/sid-ak/CGEE/issues) |
 | WP1–WP12 | Work packages of the proposal | The proposal's [work breakdown](research/proposal.md#tbl-wbs) |
 | C01–C05 | Completion commitments, used only in the archived v1 plans | [v1 work plan](research/archive/work-plan-v1.md) |

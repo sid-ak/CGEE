@@ -390,6 +390,9 @@ class AnswerFormat(str, Enum):
     REASONING = "reasoning"
     """A short explanation, then a fixed final line giving the verdict."""
 
+    VERDICT_FIRST = "verdict_first"
+    """The verdict, yes or no, as the first word, then a short explanation."""
+
 
 class BackgroundSpan(StrictModel):
     """One background request that was on the server during a replay's answer.

@@ -308,3 +308,19 @@ Checks:
 - `uv run pytest`: 147 tests passed. Twelve deliberate breakages were each caught, among them a top-up that never or always runs, a stage numbered from 0 or seeded as the first stage, an ignored replay gap, stages merged without checking their indices, a lock-in found one token early, a rival gap with its sign flipped, and the first-call folder pooled in.
 - Regenerating the four earlier results files changed nothing.
 - Every completed run is logged with commit `1ab25b3` and no uncommitted changes. `uv run python -m cgee.probe 10` on the restored pinned server printed `distinct results across 10 runs: 1`, with the reference logprob.
+
+### T06.9 ([#98](https://github.com/sid-ak/CGEE/issues/98))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Explained the reasoning-under-load results in plain terms, showed that no pilot probability is exactly 0 or 1 and that ADR 0006 set the 0.3 to 0.7 test alongside the proposal's 0.1 to 0.9 band rather than narrowing it, and that build-warnings' one-word answers never flipped.
+- At the researcher's request, designed a verdict-first run: build-warnings, constant load, the verdict as the reply's first word and the reasoning after it, 50 replays at the researcher's choice.
+- Fixed the three notes of PR #97's review on its branch, each with a test that fails without the fix, then merged PR #97 into `dev` under the researcher's standing permission.
+- Created T06.9, wrote ADR 0011 and committed it with the code before any call. Added the verdict-first format, kept the runner's default formats to one-word and reasoning, and added the gap between yes and no at the verdict token to the analysis.
+- Ran a 3-replay trial into a scratch folder, the quiet-server first call and the 50 constant-load replays, ran the analysis, read the answer by hand, restored the pinned server, and added the run to the Milestone 1.5 explanation.
+
+Checks:
+
+- `uv run pytest`: 157 tests passed. Eight deliberate breakages were each caught: the three review fixes undone, the verdict-first question or verdict read as the reasoning format's, the default formats widened, a weaker spelling overwriting the best one, and the wrong step size.
+- Regenerating the five earlier results files changed only the reasoning-under-load results, which gained the verdict-gap section.
+- Both runs are logged with commit `f63937e` and no uncommitted changes. `uv run python -m cgee.probe 10` on the restored pinned server printed `distinct results across 10 runs: 1`, with the reference logprob.

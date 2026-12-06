@@ -26,6 +26,12 @@ takes first-call probabilities from the first pilot without pooling them in:
     uv run python -m cgee.pilot_analysis --data-dir data/pilot_reasoning --first-call-dir data/pilot \
         --title "Reasoning Under Load Results" --results analysis/pilot_reasoning/results.md
 
+For the verdict-first run, whose first call is in its own folder:
+
+    uv run python -m cgee.pilot_analysis --data-dir data/pilot_verdict_first \
+        --first-call-dir data/pilot_verdict_first/first_call --title "Verdict-First Results" \
+        --results analysis/pilot_verdict_first/results.md
+
 It reads every records file in the data folder, and the screening records for each edge's closeness
 class. It writes one table row per cell, and the outcome of the decision rules, to the results file,
 and prints the same text. Records with a timeline add a table of the server's state where each
@@ -44,7 +50,14 @@ from pathlib import Path
 
 import yaml
 
-from cgee.pilot import PILOT_DATA_DIR, SCREENING_DATA_DIR, cell_key, closeness_class, read_records
+from cgee.pilot import (
+    PILOT_DATA_DIR,
+    SCREENING_DATA_DIR,
+    cell_key,
+    closeness_class,
+    letters_only,
+    read_records,
+)
 from cgee.run_log import RUN_LOG_PATH
 from cgee.schemas import AnswerFormat, Load, PilotRecord, RunLogEntry
 from cgee.serving import REPOSITORY_ROOT
@@ -63,6 +76,10 @@ PREDICTED_RANGE = (0.3, 0.7)
 
 # Confidence level of the interval on the minority share.
 CONFIDENCE = 0.95
+
+# The spacing observed between the server's log-probabilities near a tie: gaps between the two most
+# likely tokens came in whole multiples of this step.
+LOGPROB_STEP = 0.125
 
 
 def outcome(record: PilotRecord) -> str:
@@ -803,6 +820,50 @@ def verdict_probability_table(cells: dict) -> list[str]:
     return lines
 
 
+def verdict_gap_steps(record: PilotRecord) -> float | None:
+    """Return the log-probability of yes minus that of no at the verdict token, in steps of LOGPROB_STEP.
+
+    Each side takes its most likely spelling among the kept alternatives. None when the record has no
+    verdict, or did not keep both a yes and a no among them.
+    """
+    if record.verdict_position is None:
+        return None
+    best = {}
+    for alternative in record.token_alternatives[record.verdict_position]:
+        word = letters_only(alternative.token).lower()
+        if word in ("yes", "no") and word not in best:
+            # The alternatives are most likely first, so the first spelling of each word is its best.
+            best[word] = alternative.logprob
+    if "yes" not in best or "no" not in best:
+        return None
+    return round((best["yes"] - best["no"]) / LOGPROB_STEP, 3)
+
+
+def verdict_gap_table(cells: dict) -> list[str]:
+    """Return, for each cell and route, how many answers had each gap between yes and no at the verdict."""
+    lines = [
+        "| Cell | Route | Yes − no, in steps of 0.125 | Answers |",
+        "| --- | --- | --- | --- |",
+    ]
+    for key in sorted(cells, key=format_key):
+        counts = Counter()
+        not_kept = Counter()
+        for record in cells[key]:
+            steps = verdict_gap_steps(record)
+            if steps is None:
+                not_kept[outcome(record)] += 1
+            else:
+                counts[(outcome(record), steps)] += 1
+        # Each route's gaps from smallest to largest, then its answers that kept no gap.
+        for route in sorted(set(outcome(record) for record in cells[key])):
+            for (counted_route, steps), count in sorted(counts.items()):
+                if counted_route == route:
+                    lines.append(f"| {format_key(key)} | {route} | {steps:g} | {count} |")
+            if not_kept[route]:
+                lines.append(f"| {format_key(key)} | {route} | not kept | {not_kept[route]} |")
+    return lines
+
+
 def alternatives_sections(cells: dict) -> list[str]:
     """Return the lock-in and verdict-probability sections for cells whose records keep token alternatives."""
     kept_keys = []
@@ -835,6 +896,16 @@ def alternatives_sections(cells: dict) -> list[str]:
         "",
     ]
     lines += verdict_probability_table(kept)
+    lines += [
+        "",
+        "## Yes against no at the verdict token",
+        "",
+        "The log-probability of yes minus that of no at the verdict token, each at its most likely "
+        "spelling among the kept alternatives, in steps of 0.125. 0 is an exact tie. An answer that "
+        "did not keep both words among its alternatives is counted as not kept.",
+        "",
+    ]
+    lines += verdict_gap_table(kept)
     return lines
 
 

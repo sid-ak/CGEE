@@ -30,9 +30,11 @@ from cgee.pilot_analysis import (
     screening_classes,
     server_state_at,
     summarize_cells,
+    verdict_gap_steps,
+    verdict_gap_table,
     verdict_probability_table,
 )
-from cgee.schemas import AnswerFormat, BackgroundSpan, Load, PilotRecord
+from cgee.schemas import AnswerFormat, BackgroundSpan, Load, PilotRecord, TokenAlternative
 
 
 def make_cell(edge_id: str, load: Load, answers: list[tuple[str, float]]) -> list[PilotRecord]:
@@ -581,3 +583,37 @@ def test_extra_sections_are_separated_by_a_blank_line() -> None:
     heading = lines.index("## Server state at each fork")
     assert lines[heading - 1] == ""
     assert lines[heading - 2].startswith("| close/reasoning/sequential |")
+
+
+def with_verdict_alternatives(record: PilotRecord, alternatives: list[tuple[str, float]]) -> PilotRecord:
+    """Return a copy of the record whose verdict token kept the given (token, logprob) alternatives."""
+    kept = list(record.token_alternatives)
+    verdict_alternatives = []
+    for token, logprob in alternatives:
+        verdict_alternatives.append(TokenAlternative(token=token, logprob=logprob))
+    kept[record.verdict_position] = verdict_alternatives
+    return record.model_copy(update={"token_alternatives": kept})
+
+
+def test_verdict_gap_is_counted_in_steps_from_each_words_best_spelling() -> None:
+    """Yes at -0.5 against no at -0.75 is 2 steps; a second, weaker spelling of yes is ignored."""
+    record = with_verdict_alternatives(swap_cell()[0], [(" yes", -0.5), (" no", -0.75), ("yes", -3.0)])
+    assert verdict_gap_steps(record) == 2
+    tied = with_verdict_alternatives(swap_cell()[0], [(" no", -0.7), (" Yes", -0.7)])
+    assert verdict_gap_steps(tied) == 0
+    missing = with_verdict_alternatives(swap_cell()[0], [(" yes", -0.1), (" maybe", -3.0)])
+    assert verdict_gap_steps(missing) is None
+
+
+def test_verdict_gap_table_counts_answers_per_route_and_gap() -> None:
+    """Two yes answers 2 steps apart and one without no kept give two rows for the yes route."""
+    records = [
+        with_verdict_alternatives(swap_cell()[0], [(" yes", -0.5), (" no", -0.75)]),
+        with_verdict_alternatives(swap_cell()[1], [(" yes", -0.5), (" no", -0.75)]),
+        with_verdict_alternatives(swap_cell()[2], [(" yes", -0.1)]),
+    ]
+    lines = verdict_gap_table({("close", Load.SEQUENTIAL, AnswerFormat.REASONING): records})
+    assert lines[2:] == [
+        "| close/reasoning/sequential | yes | 2 | 2 |",
+        "| close/reasoning/sequential | yes | not kept | 1 |",
+    ]

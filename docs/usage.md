@@ -120,6 +120,17 @@ This run asks all 8 pilot edges for reasoning answers under the high and constan
 4. Restore the pinned server, as in step 6 of the reproduction pilot section.
 5. Commit `data/pilot_reasoning/`, `data/run_log.jsonl` and `analysis/pilot_reasoning/results.md`.
 
+## Verdict-first pilot
+
+This run asks build-warnings to answer yes or no first and then explain, 50 times under the constant load, as [ADR 0011](decisions/0011-verdict-first-pilot.md) describes. It uses the same temporary server as the pilot, and takes about 5 minutes.
+
+1. Start the temporary server and open the tunnel, as in steps 1 and 2 of the reproduction pilot section.
+2. `uv run python -m cgee.pilot run corpus/pilot/moderate-build-warnings.json --loads sequential --formats verdict_first --replays 1 --alternatives 5 --output-dir data/pilot_verdict_first/first_call`: asks the question once with no other request running, for the first-call probability.
+3. `uv run python -m cgee.pilot run corpus/pilot/moderate-build-warnings.json --loads constant --formats verdict_first --replays 50 --replay-gap 0,1 --alternatives 5 --output-dir data/pilot_verdict_first`: runs the constant-load cell into `data/pilot_verdict_first/`.
+4. `uv run python -m cgee.pilot_analysis --data-dir data/pilot_verdict_first --first-call-dir data/pilot_verdict_first/first_call --title "Verdict-First Results" --results analysis/pilot_verdict_first/results.md`: computes the cell, its outcome, the lock-in points, the verdict probability and the gap between yes and no at the verdict.
+5. Restore the pinned server, as in step 6 of the reproduction pilot section.
+6. Commit `data/pilot_verdict_first/`, `data/run_log.jsonl` and `analysis/pilot_verdict_first/results.md`.
+
 ## Basic checks
 
 Run on the VM after `ssh cgee-serve`.

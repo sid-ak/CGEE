@@ -4,7 +4,8 @@
       "description": "How a pilot replay asked the model to answer.",
       "enum": [
         "one_word",
-        "reasoning"
+        "reasoning",
+        "verdict_first"
       ],
       "title": "AnswerFormat",
       "type": "string"
