@@ -19,6 +19,7 @@ from cgee.pilot_analysis import (
     follow_up_report,
     fork_table,
     is_meaningful_flip,
+    lock_in_table,
     main,
     minority_count,
     only_analysed_edges,
@@ -28,6 +29,7 @@ from cgee.pilot_analysis import (
     screening_classes,
     server_state_at,
     summarize_cells,
+    verdict_probability_table,
 )
 from cgee.schemas import AnswerFormat, BackgroundSpan, Load, PilotRecord
 
@@ -171,6 +173,31 @@ def test_a_cell_run_twice_is_refused(tmp_path: Path) -> None:
     write_cell(tmp_path, "second.jsonl", cell)
     with pytest.raises(ValueError, match="more than one records file"):
         read_cells(tmp_path)
+
+
+def test_stages_of_a_cell_are_merged_in_replay_order(tmp_path: Path) -> None:
+    """A cell run as replays 0 to 1, then 2 to 4, is read as one cell of 5 replays."""
+    cell = make_cell("close", Load.SEQUENTIAL, steady("yes", 0.5)[:5])
+    # The later stage's file sorts first, so the merge cannot rely on file order.
+    write_cell(tmp_path, "a-later.jsonl", cell[2:])
+    write_cell(tmp_path, "b-first.jsonl", cell[:2])
+    merged = read_cells(tmp_path)[("close", Load.SEQUENTIAL, AnswerFormat.ONE_WORD)]
+    indices = []
+    for record in merged:
+        indices.append(record.replay_index)
+    assert indices == [0, 1, 2, 3, 4]
+
+
+def test_stages_that_skip_or_repeat_replays_are_refused(tmp_path: Path) -> None:
+    """Replays 0 to 1 with 3 to 4 leave a gap, and 0 to 1 with 1 to 4 repeat one: both are refused."""
+    cell = make_cell("close", Load.SEQUENTIAL, steady("yes", 0.5)[:5])
+    write_cell(tmp_path / "gap", "first.jsonl", cell[:2])
+    write_cell(tmp_path / "gap", "second.jsonl", cell[3:])
+    write_cell(tmp_path / "overlap", "first.jsonl", cell[:2])
+    write_cell(tmp_path / "overlap", "second.jsonl", cell[1:])
+    for folder in ("gap", "overlap"):
+        with pytest.raises(ValueError, match="more than one records file"):
+            read_cells(tmp_path / folder)
 
 
 def test_no_records_is_refused(tmp_path: Path) -> None:
@@ -426,3 +453,98 @@ def test_environment_describes_only_the_records_the_results_use(
     runs = results.read_text(encoding="utf-8").splitlines()[-1]
     # close/sequential, close/mixed and close/varied; other's two cells are not in these results.
     assert runs.startswith("| Runs | 3 runs,")
+
+
+def reasoning_record(
+    replay_index: int, tokens: list[str], yes_probability: float, alternatives_at_1: list[tuple[str, float]]
+) -> PilotRecord:
+    """Return a sequential reasoning record that keeps its alternatives, with given ones at token 1."""
+    edge = {"edge_id": "close", "condition": "The tests passed.", "snapshot": "1 passed"}
+    response = reasoning_response(tokens, math.log(yes_probability), math.log(1 - yes_probability))
+    entry = response["choices"][0]["logprobs"]["content"][1]
+    entry["top_logprobs"] = []
+    for token, probability in alternatives_at_1:
+        entry["top_logprobs"].append({"token": token, "logprob": math.log(probability)})
+    return build_pilot_record(
+        edge,
+        response,
+        replay_index,
+        "pilot-close-reasoning",
+        load_pilot_settings(),
+        10.0,
+        Load.SEQUENTIAL,
+        AnswerFormat.REASONING,
+        0,
+        alternatives=5,
+    )
+
+
+YES_ANSWER = ["Fine", " that", " is ok.", " Final answer:", " yes"]
+NO_ANSWER = ["Fine", ",", " not ok.", " Final answer:", " no"]
+
+
+def swap_cell() -> list[PilotRecord]:
+    """Return a cell of 3 yes answers and 2 no answers that part at token 1, " that" against ","."""
+    return [
+        reasoning_record(0, YES_ANSWER, 0.8, [(" that", 0.7), (",", 0.2)]),
+        reasoning_record(1, YES_ANSWER, 0.8, [(" that", 0.7), (",", 0.2)]),
+        # This one did not keep "," among its alternatives.
+        reasoning_record(2, YES_ANSWER, 0.8, [(" that", 0.9)]),
+        reasoning_record(3, NO_ANSWER, 0.3, [(",", 0.5), (" that", 0.4)]),
+        reasoning_record(4, NO_ANSWER, 0.1, [(",", 0.6), (" that", 0.3)]),
+    ]
+
+
+def test_lock_in_row_gives_the_swap_and_both_sides_margins() -> None:
+    """The no answers lock in at token 1 by gaps 0.1 and 0.3; two yes answers chose " that" by 0.5."""
+    lines = lock_in_table(swap_cell())
+    assert lines[2] == (
+        '| 1 | `"Fine"` | `" that"` → `","` | 2 | 0.100 / 0.200 / 0.300 | 3 | 0.500 / 0.500 / 0.500 | 1 |'
+    )
+    assert len(lines) == 3
+
+
+def test_verdict_probability_is_that_of_the_verdict_given() -> None:
+    """A yes answer reports P(yes); a no answer reports 1 - P(yes)."""
+    cells = {("close", Load.SEQUENTIAL, AnswerFormat.REASONING): swap_cell()}
+    lines = verdict_probability_table(cells)
+    assert lines[2] == "| close/reasoning/sequential | no | 2 | 0.7000 / 0.8000 / 0.9000 |"
+    assert lines[3] == "| close/reasoning/sequential | yes | 3 | 0.8000 / 0.8000 / 0.8000 |"
+
+
+def run_loads_together(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, title: list[str]) -> Path:
+    """Analyse mixed and varied cells, taking first-call probabilities from another folder."""
+    first_call_dir = tmp_path / "first-call"
+    write_cell(
+        first_call_dir, "close-sequential.jsonl", make_cell("close", Load.SEQUENTIAL, steady("yes", 0.55))
+    )
+    data_dir = tmp_path / "data"
+    write_cell(data_dir, "close-mixed.jsonl", make_cell("close", Load.MIXED, split(2, 0.5)))
+    write_cell(data_dir, "close-varied.jsonl", make_cell("close", Load.VARIED, split(4, 0.5)))
+    run_log = tmp_path / "run_log.jsonl"
+    run_log.write_text("", encoding="utf-8")
+    results = tmp_path / "results.md"
+    arguments = ["pilot_analysis", "--data-dir", str(data_dir), "--first-call-dir", str(first_call_dir)]
+    arguments += title + ["--run-log", str(run_log), "--results", str(results)]
+    monkeypatch.setattr(sys, "argv", arguments)
+    main()
+    return results
+
+
+def test_loads_together_pools_only_the_runs_own_cells(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Both loads pool into 60 replays with 6 minority answers; the first-call folder is not pooled in."""
+    results = run_loads_together(tmp_path, monkeypatch, ["--title", "Loads Together"])
+    text = results.read_text(encoding="utf-8")
+    assert text.startswith("# Loads Together\n")
+    assert "| close/one_word/mixed | " in text
+    assert "| close/one_word/varied | " in text
+    assert "| close/one_word/pooled | unclassified | no 6, yes 54 |" in text
+    assert "first-call probabilities from the sequential cells in" in text
+
+
+def test_loads_together_needs_a_title(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without --title the command stops with a usage error."""
+    with pytest.raises(SystemExit):
+        run_loads_together(tmp_path, monkeypatch, [])

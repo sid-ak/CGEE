@@ -8,3 +8,4 @@ Version-controlled scripts that compute every reported metric from the raw recor
 - `pilot_varied/results.md`: its varied-load follow-up, with every load pooled.
 - `pilot_high/results.md`: the high-load run of one edge, with every load pooled and the server's state at each fork.
 - `pilot_constant/results.md`: the constant-load run of the same edge, laid out as the high-load results.
+- `pilot_reasoning/results.md`: reasoning answers of every pilot edge under the high and constant loads, with where each minority answer was locked in and the margin there.

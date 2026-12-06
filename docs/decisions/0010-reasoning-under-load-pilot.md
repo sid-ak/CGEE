@@ -1,0 +1,97 @@
+# 0010. Reasoning Under Load: Every Pilot Edge, With the Margin at Each Swap
+
+- Status: Accepted
+- Date: 2026-12-06
+- Task: T06.8 (#96)
+
+## Context
+
+Under the high load (ADR 0008) and the constant load (ADR 0009), build-warnings with reasoning answers gave no 36 and 51 times in 200. Each of those no answers was locked in by a one-word swap: after one token, every answer that started the same way ended no. For example, after "future compatibility risks", `" that"` led on to a yes and `","` to a no. Six different swaps did this, at tokens 8 to 59.
+
+Two things are not known:
+
+- Whether other edges flip under these loads. The other 7 pilot edges were asked in reasoning format only under the sequential, mixed and varied loads.
+- How close each swap was. The runner asks the server for the 20 most likely tokens at every answer token, but the record kept them only at the verdict.
+
+The researcher narrowed the study to the conditions they consider realistic: reasoning answers on a busy shared server, meaning the high and constant loads. One-word answers and a quiet server are out of this run.
+
+ADRs 0006 to 0009 and their outcomes stand as recorded. This run is a separate decision with its own rules, fixed before any of its calls.
+
+## Options considered
+
+How many replays per cell:
+
+- 200 per cell for all 16 cells: about 4.5 hours, most of it on edges that have never flipped.
+- Two stages: 50 replays per cell, then 150 more only for a cell whose first 50 hold any minority answer. With 0 minority answers in 50, the 95% interval's upper end is 7.1%, below the 10% threshold, so a cell that stops at 50 cannot hold a meaningful flip at that confidence. A cell that flips 10% of the time shows a minority answer in its first 50 with probability 99.5%.
+
+The gap between replays:
+
+- 0.5 to 3 seconds, as before.
+- 0 to 1 second. Under the high and constant loads, the background traffic changes continuously, so a short random gap still sends each replay at a random point in it. The long gap was needed under the varied load, where the server could go quiet.
+
+How many alternatives to keep at each token:
+
+- All 20: about 200 MB of records in git.
+- The 5 most likely: a swap between two near-tied tokens involves the two most likely, so 5 covers it with room to spare, at about a quarter of the size.
+
+## Decision
+
+Run all 8 pilot edges, reasoning answers only, under the high and constant loads, in two stages, with the top 5 alternatives kept at every answer token. Everything not stated here is as in ADR 0009.
+
+### Cells
+
+- Edges: the 8 pilot edges of ADR 0006, with the closeness classes from its screening.
+- Format: `reasoning` only.
+- Loads: `high` (ADR 0008) and `constant` (ADR 0009), unchanged.
+- 8 edges × 2 loads: 16 cells, on the temporary pilot server (`configs/pilot_server.yaml`).
+
+### Two stages
+
+- Stage 1: 50 replays in every cell, replay indices 0 to 49.
+- Stage 2: when a cell's stage 1 holds at least one minority answer, 150 more replays, indices 50 to 199, run straight after it. Otherwise the cell stops at 50.
+- Each stage is its own logged run, with its own records file. Stage 2 starts fresh background traffic, seeded by the edge, the format and its first replay index, so it does not repeat stage 1's background requests. Stage 1 keeps the seeds of ADRs 0007 to 0009.
+- The analysis merges a cell's stages into one cell of 50 or 200 replays. Two records files of one cell are accepted only when their replay indices continue one another without overlap. Two runs of the same replays are still refused.
+
+### Replay gap
+
+Each replay is sent after a random gap of 0 to 1 second from the previous replay's answer, drawn from the cell's seeded generator.
+
+### Token alternatives
+
+- Every record keeps the 5 most likely tokens at each answer token, with their log-probabilities, in the order the server gave them.
+- At temperature 0 the chosen token is the most likely one, so the chosen token and its nearest rival are the first two alternatives.
+- The new field is optional. Every existing pilot record stays valid, so the format stays at version 1.
+
+### First-call probability
+
+As in ADR 0007: replay 0 of ADR 0006's sequential reasoning cell for the same edge.
+
+### Decision rules
+
+ADR 0006's rules, with a meaningful flip at a minority share of at least 10%: 5 in 50, or 20 in 200.
+
+- Applied to the 16 cells. This is the primary result.
+- Applied to pooled cells holding both loads' replays of one edge, since a pipeline on a busy server meets either. Only this run's cells are pooled. The earlier runs' cells are not.
+
+Every cell's minority share is reported with its 95% Clopper-Pearson interval.
+
+### Descriptive analysis
+
+No rule depends on these sections.
+
+- Lock-in points. For each minority answer, the first token after which every answer in its cell that starts the same way gives the same verdict. The rows group the minority answers by that token. The other token is the one most often taken there by answers with the same start.
+- Margin at each lock-in point. In each answer locked in there, the probability of the token it chose and of the other token, and the gap between them. The same is reported for the answers with the same start that took the other token. When the other token is not among an answer's 5 alternatives, that answer is counted as such rather than given a gap.
+- Verdict probability by route: for each cell, the probability of the verdict given, smallest, median and largest, for yes answers and for no answers.
+- The server state at each fork, as in ADR 0008.
+
+### Records
+
+- Records go to `data/pilot_reasoning/`, in the pilot record format.
+- Results go to `analysis/pilot_reasoning/results.md`, written by `cgee.pilot_analysis`, with the environment section of ADR 0008.
+- Every run is logged in `data/run_log.jsonl` (ADR 0005).
+
+## Consequences
+
+- The runner gains options for the answer formats, the replay gap, the number of alternatives kept and the stage-2 size. Without them it behaves as before, so every earlier run can still be reproduced.
+- The run takes about 1.25 hours if only build-warnings is topped up, and about 10 minutes more for each other cell that is.
+- These cells differ from ADR 0008 and 0009's build-warnings cells in the replay gap as well as in the kept alternatives, so they are reported separately rather than pooled with them.

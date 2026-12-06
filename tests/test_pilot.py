@@ -3,6 +3,7 @@
 import json
 import math
 import random
+import time
 from pathlib import Path
 
 import jsonschema
@@ -36,6 +37,7 @@ from cgee.pilot import (
     count_in_flight,
     filler_request,
     find_verdict,
+    has_minority_answer,
     idle_gaps,
     load_pilot_settings,
     pilot_prompt,
@@ -362,6 +364,7 @@ def test_pilot_record_passes_the_exported_json_schema(pilot_record: dict) -> Non
         ({"load": "mixed"}, "must have had background requests in flight"),
         ({"load": "high"}, "high-load replay has a background timeline"),
         ({"load": "constant"}, "constant-load replay has a background timeline"),
+        ({"token_alternatives": []}, "one list for each of the answer_tokens"),
         ({"background_timeline": []}, "only a high-load or constant-load replay has a timeline"),
         (
             {"load": "high", "background_timeline": [], "token_times_ms": [1.0, 2.0]},
@@ -484,6 +487,123 @@ def test_cell_seed_is_fixed_and_differs_between_cells() -> None:
     assert cell_seed("pilot-close-review-approve", AnswerFormat.REASONING) != cell_seed(
         "pilot-close-review-approve", AnswerFormat.ONE_WORD
     )
+
+
+def test_a_later_stage_has_its_own_seed() -> None:
+    """The first stage keeps the earlier runs' seed, and a stage from replay 50 gets another."""
+    first = cell_seed("pilot-close-review-approve", AnswerFormat.ONE_WORD, 0)
+    assert first == 3456552531
+    assert cell_seed("pilot-close-review-approve", AnswerFormat.ONE_WORD, 50) != first
+
+
+def test_records_keep_the_requested_number_of_alternatives(pilot_record: dict) -> None:
+    """With 2 alternatives each token keeps the server's 2 most likely; with none the field is empty."""
+    response = load_recorded_response()
+    settings = load_pilot_settings()
+    edge = load_edge(SMOKE_EDGE)
+    kept = build_pilot_record(
+        edge, response, 0, "test", settings, 1.0, Load.SEQUENTIAL, AnswerFormat.ONE_WORD, 0, alternatives=2
+    )
+    entries = response["choices"][0]["logprobs"]["content"]
+    assert len(kept.token_alternatives) == len(entries)
+    for entry, alternatives in zip(entries, kept.token_alternatives):
+        expected = []
+        for alternative in entry["top_logprobs"][:2]:
+            expected.append((alternative["token"], alternative["logprob"]))
+        found = []
+        for alternative in alternatives:
+            found.append((alternative.token, alternative.logprob))
+        assert found == expected
+        assert len(found) == 2
+    assert pilot_record["token_alternatives"] is None
+
+
+def reasoning_ask(verdicts: list[str]) -> tuple:
+    """Return a stand-in that answers reasoning questions with the given verdicts in turn, and its calls."""
+    calls = []
+
+    def ask(body: dict, endpoint: str) -> tuple[dict, float]:
+        """Answer with the next verdict."""
+        verdict = verdicts[len(calls) % len(verdicts)]
+        calls.append(time.monotonic())
+        tokens = ["Fine.", f" {VERDICT_MARKER}", f" {verdict}"]
+        return reasoning_response(tokens, math.log(0.6), math.log(0.4)), 5.0
+
+    return ask, calls
+
+
+def run_staged(records_dir: Path, run_log: Path, ask) -> list[Path]:
+    """Run the smoke edge's sequential reasoning cell in two stages: 2 replays, then 3 more."""
+    return run_pilot(
+        [SMOKE_EDGE],
+        2,
+        records_dir,
+        run_log,
+        ask=ask,
+        loads=[Load.SEQUENTIAL],
+        formats=[AnswerFormat.REASONING],
+        top_up=3,
+    )
+
+
+def test_a_cell_with_a_minority_answer_is_topped_up(tmp_path: Path) -> None:
+    """Yes then no in the first 2 replays: 3 more follow as their own run, numbered 2 to 4."""
+    ask, _calls = reasoning_ask(["yes", "no"])
+    records_dir = tmp_path / "records"
+    written = run_staged(records_dir, tmp_path / "log" / "run_log.jsonl", ask)
+    assert len(written) == 2
+    indices = []
+    for record in read_records(written[1]):
+        indices.append(record.replay_index)
+    assert indices == [2, 3, 4]
+    assert has_minority_answer(read_records(written[0]))
+
+
+def test_a_cell_with_one_verdict_stops_after_its_first_stage(tmp_path: Path) -> None:
+    """Yes in both first replays: no second stage."""
+    ask, calls = reasoning_ask(["yes"])
+    written = run_staged(tmp_path / "records", tmp_path / "log" / "run_log.jsonl", ask)
+    assert len(written) == 1
+    assert len(calls) == 2
+
+
+def test_rerunning_a_staged_cell_runs_neither_stage_again(tmp_path: Path) -> None:
+    """The same staged command, run twice, writes both stages once."""
+    ask, calls = reasoning_ask(["yes", "no"])
+    records_dir = tmp_path / "records"
+    run_log = tmp_path / "log" / "run_log.jsonl"
+    run_staged(records_dir, run_log, ask)
+    second = run_staged(records_dir, run_log, ask)
+    assert second == []
+    assert len(calls) == 5
+
+
+def test_only_the_requested_formats_run(tmp_path: Path) -> None:
+    """With the reasoning format alone, no one-word cell is written."""
+    ask, _calls = reasoning_ask(["yes"])
+    written = run_staged(tmp_path / "records", tmp_path / "log" / "run_log.jsonl", ask)
+    for path in written:
+        for record in read_records(path):
+            assert record.answer_format == AnswerFormat.REASONING
+
+
+def test_the_replay_gap_can_be_set_per_run(tmp_path: Path) -> None:
+    """A gap of 0.2 seconds under the varied load puts that long between replays, not the default 0.5 to 3."""
+    send_filler, _events = streaming_fillers(run_seconds=0.02)
+    ask, calls = reasoning_ask(["yes"])
+    run_cell(
+        SMOKE_EDGE,
+        Load.VARIED,
+        AnswerFormat.REASONING,
+        3,
+        tmp_path,
+        tmp_path / "run_log.jsonl",
+        ask=ask,
+        send_filler=send_filler,
+        replay_gap=(0.2, 0.2),
+    )
+    for earlier, later in zip(calls, calls[1:]):
+        assert 0.2 <= later - earlier < 0.45
 
 
 def test_rerunning_varied_cells_skips_completed_ones(tmp_path: Path, short_gaps: None) -> None:

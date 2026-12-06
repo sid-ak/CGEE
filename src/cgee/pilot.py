@@ -217,11 +217,13 @@ def build_pilot_record(
     token_times_ms: list[float] | None = None,
     background_timeline: list[BackgroundSpan] | None = None,
     recorded_at: datetime | None = None,
+    alternatives: int = 0,
 ) -> PilotRecord:
     """Turn one server response into a validated pilot record, with its timeline when there is one.
 
     `recorded_at` is when the replay finished. It defaults to now, for a record built as soon as its
-    answer arrives.
+    answer arrives. `alternatives` is how many of the most likely tokens to keep at each answer
+    token; 0 keeps none.
     """
     if recorded_at is None:
         recorded_at = datetime.now(timezone.utc)
@@ -234,6 +236,16 @@ def build_pilot_record(
     probability = None
     if verdict_position is not None:
         probability = yes_probability(entries[verdict_position])
+
+    token_alternatives = None
+    if alternatives > 0:
+        token_alternatives = []
+        for entry in entries:
+            kept = []
+            # The server lists the alternatives most likely first.
+            for alternative in entry["top_logprobs"][:alternatives]:
+                kept.append({"token": alternative["token"], "logprob": alternative["logprob"]})
+            token_alternatives.append(kept)
 
     choice = response["choices"][0]
     usage = response["usage"]
@@ -259,6 +271,7 @@ def build_pilot_record(
         "latency_ms": latency_ms,
         "token_times_ms": token_times_ms,
         "background_timeline": background_timeline,
+        "token_alternatives": token_alternatives,
         "run": RunMetadata(
             model=settings.model_repository,
             model_revision=settings.model_revision,
@@ -491,12 +504,17 @@ def ask_server_streamed(body: dict, endpoint: str) -> tuple[dict, float, list[fl
     return response, latency_ms, token_times_ms
 
 
-def cell_seed(edge_id: str, answer_format: AnswerFormat) -> int:
+def cell_seed(edge_id: str, answer_format: AnswerFormat, first_replay: int = 0) -> int:
     """Return a seed for one cell's random draws that is the same on every run and every machine.
 
     Python's own hash of a string changes between runs, so the seed is a CRC-32 checksum instead.
+    A later stage of a cell, whose first replay is not 0, gets a seed of its own, so that it does not
+    repeat the first stage's background requests. The first stage keeps the seed earlier runs used.
     """
-    return zlib.crc32(f"{edge_id}/{answer_format.value}".encode("utf-8"))
+    text = f"{edge_id}/{answer_format.value}"
+    if first_replay > 0:
+        text += f"/{first_replay}"
+    return zlib.crc32(text.encode("utf-8"))
 
 
 def count_in_flight(timings: list[FillerTiming], moment: float) -> int:
@@ -514,12 +532,22 @@ def cell_key(records: list[PilotRecord]) -> tuple[str, Load, AnswerFormat]:
     return first.edge_id, first.load, first.answer_format
 
 
-def completed_cells(output_dir: Path) -> set[tuple[str, Load, AnswerFormat]]:
-    """Return the cells that already have a records file in the folder."""
-    cells = set()
+def completed_runs(output_dir: Path) -> dict[tuple[str, Load, AnswerFormat, int], Path]:
+    """Return the records file of every run already in the folder, by its cell and its first replay."""
+    runs = {}
     for records_path in sorted(output_dir.glob("*.jsonl")):
-        cells.add(cell_key(read_records(records_path)))
-    return cells
+        records = read_records(records_path)
+        edge_id, load, answer_format = cell_key(records)
+        runs[(edge_id, load, answer_format, records[0].replay_index)] = records_path
+    return runs
+
+
+def has_minority_answer(records: list[PilotRecord]) -> bool:
+    """Return True when the replays did not all give the same verdict, counting no verdict as one."""
+    verdicts = set()
+    for record in records:
+        verdicts.add(record.verdict)
+    return len(verdicts) > 1
 
 
 def run_cell(
@@ -532,6 +560,9 @@ def run_cell(
     ask=ask_server,
     send_filler=send_streaming_request,
     ask_streamed=ask_server_streamed,
+    first_replay: int = 0,
+    replay_gap: tuple[float, float] | None = None,
+    alternatives: int = 0,
 ) -> Path:
     """Replay one edge under one load and one answer format, and return the records file's path.
 
@@ -539,13 +570,24 @@ def run_cell(
     cgee.run_log describes. `ask` sends one request and returns the response and its latency,
     `ask_streamed` does the same with streaming and also returns each token's arrival time, and
     `send_filler` sends one background request, so tests can pass stand-ins instead of a server.
+
+    `first_replay` numbers the replays from that index, for a later stage of a cell. `replay_gap`
+    is the (shortest, longest) gap in seconds before each replay under a load that runs for the
+    whole cell, REPLAY_GAP_S when not given. `alternatives` is how many of the most likely tokens
+    each record keeps at every answer token.
     """
+    if replay_gap is None:
+        replay_gap = REPLAY_GAP_S
     settings = load_pilot_settings()
     edge = load_edge(edge_path)
     body = build_chat_request(
         pilot_prompt(edge, answer_format), settings, TOP_LOGPROBS, MAX_TOKENS[answer_format]
     )
-    run_id = new_run_id(f"pilot-{edge['edge_id']}-{answer_format.value}-{load.value}")
+    run_name = f"pilot-{edge['edge_id']}-{answer_format.value}-{load.value}"
+    if first_replay > 0:
+        # A later stage of the cell is named by its first replay, so its run differs from the first stage's.
+        run_name += f"-from-{first_replay}"
+    run_id = new_run_id(run_name)
     output_path = output_dir / f"{run_id}.jsonl"
     started = started_entry(run_id, "cgee.pilot", edge, edge_path, replays, output_path, PILOT_MANIFEST_PATH)
 
@@ -573,6 +615,7 @@ def run_cell(
             token_times_ms,
             background_timeline,
             recorded_at,
+            alternatives,
         )
         records.append(record)
 
@@ -581,7 +624,7 @@ def run_cell(
         if load == Load.VARIED or load in TIMELINE_LOADS:
             collect_under_running_load(records)
             return
-        for replay_index in range(replays):
+        for replay_index in range(first_replay, first_replay + replays):
             if load == Load.SEQUENTIAL:
                 response, latency_ms = ask(body, settings.endpoint)
                 background = 0
@@ -599,7 +642,7 @@ def run_cell(
         the traffic has stopped: every background request has then finished, so the timeline holds
         each one's finish time and token counts, including those still running when the answer ended.
         """
-        seed = cell_seed(edge["edge_id"], answer_format)
+        seed = cell_seed(edge["edge_id"], answer_format, first_replay)
         replay_gaps = random.Random(seed)
         traffic = BackgroundLoad(settings, send_filler, seed, idle_gaps(load))
         # Streamed answers, each waiting for its timeline until the traffic stops.
@@ -608,8 +651,8 @@ def run_cell(
         try:
             if load in TIMELINE_LOADS:
                 traffic.wait_until_running()
-            for replay_index in range(replays):
-                time.sleep(replay_gaps.uniform(REPLAY_GAP_S[0], REPLAY_GAP_S[1]))
+            for replay_index in range(first_replay, first_replay + replays):
+                time.sleep(replay_gaps.uniform(replay_gap[0], replay_gap[1]))
                 traffic.raise_if_failed()
                 sent_at = time.monotonic()
                 background = traffic.in_flight_at(sent_at)
@@ -746,40 +789,73 @@ def run_pilot(
     send_filler=send_streaming_request,
     loads: list[Load] = DEFAULT_LOADS,
     ask_streamed=ask_server_streamed,
+    formats: list[AnswerFormat] | None = None,
+    replay_gap: tuple[float, float] | None = None,
+    alternatives: int = 0,
+    top_up: int = 0,
 ) -> list[Path]:
-    """Run every cell of the pilot under the given loads that has no records file yet.
+    """Run every cell of the pilot under the given loads and formats that has no records file yet.
 
-    Returns the records files written, in order.
+    Returns the records files written, in order. `formats` defaults to every answer format.
 
-    A cell that already has a records file is skipped, so after a failure the same command runs the
-    failed cell again and continues with the rest, without running any completed cell twice.
+    With `top_up` above 0 a cell runs in two stages: `replays` replays, then `top_up` more, numbered
+    on from there, only when the first stage holds a minority answer. Each stage is its own run.
+
+    A stage that already has a records file is skipped, so after a failure the same command runs the
+    failed stage again and continues with the rest, without running any completed stage twice.
     """
-    done = completed_cells(output_dir)
+    if formats is None:
+        formats = list(AnswerFormat)
+    done = completed_runs(output_dir)
     written = []
+
+    def run_stage(edge_path: Path, load: Load, answer_format: AnswerFormat, count: int, first: int) -> Path:
+        """Run one stage of one cell, report how long it took, and return its records file."""
+        started = time.perf_counter()
+        records_path = run_cell(
+            edge_path,
+            load,
+            answer_format,
+            count,
+            output_dir,
+            run_log,
+            ask,
+            send_filler,
+            ask_streamed,
+            first,
+            replay_gap,
+            alternatives,
+        )
+        minutes = (time.perf_counter() - started) / 60
+        print(f"wrote {records_path} ({minutes:.1f} min)")
+        written.append(records_path)
+        return records_path
+
     for edge_path in edge_paths:
         edge_id = load_edge(edge_path)["edge_id"]
-        for answer_format in AnswerFormat:
+        for answer_format in formats:
             for load in loads:
                 cell = f"{edge_id}/{answer_format.value}/{load.value}"
-                if (edge_id, load, answer_format) in done:
+                first_stage = done.get((edge_id, load, answer_format, 0))
+                if first_stage is None:
+                    first_stage = run_stage(edge_path, load, answer_format, replays, 0)
+                else:
                     print(f"skipping {cell}: it already has a records file")
+                if top_up == 0:
                     continue
-                started = time.perf_counter()
-                records_path = run_cell(
-                    edge_path,
-                    load,
-                    answer_format,
-                    replays,
-                    output_dir,
-                    run_log,
-                    ask,
-                    send_filler,
-                    ask_streamed,
-                )
-                minutes = (time.perf_counter() - started) / 60
-                print(f"wrote {records_path} ({minutes:.1f} min)")
-                written.append(records_path)
+                if (edge_id, load, answer_format, replays) in done:
+                    print(f"skipping {cell} from replay {replays}: it already has a records file")
+                elif has_minority_answer(read_records(first_stage)):
+                    run_stage(edge_path, load, answer_format, top_up, replays)
+                else:
+                    print(f"{cell} gave one verdict in all {replays} replays, so it stops there")
     return written
+
+
+def pair_of_numbers(text: str) -> tuple[float, float]:
+    """Read two comma-separated numbers, such as "0,1", as a (shortest, longest) range."""
+    shortest, longest = text.split(",")
+    return float(shortest), float(longest)
 
 
 def main() -> None:
@@ -801,6 +877,29 @@ def main() -> None:
         help="comma-separated loads for run (default sequential,mixed; follow-ups: varied, high, constant)",
     )
     parser.add_argument(
+        "--formats",
+        default=",".join(answer_format.value for answer_format in AnswerFormat),
+        help="comma-separated answer formats for run (default one_word,reasoning)",
+    )
+    parser.add_argument(
+        "--replay-gap",
+        type=pair_of_numbers,
+        default=REPLAY_GAP_S,
+        help="shortest,longest gap in seconds before each replay under a whole-cell load (default 0.5,3)",
+    )
+    parser.add_argument(
+        "--alternatives",
+        type=int,
+        default=0,
+        help="most likely tokens to keep at each answer token (default 0, none)",
+    )
+    parser.add_argument(
+        "--top-up",
+        type=int,
+        default=0,
+        help="replays to add to a cell whose first --replays hold a minority answer (default 0, none)",
+    )
+    parser.add_argument(
         "--output-dir",
         type=Path,
         default=PILOT_DATA_DIR,
@@ -810,6 +909,9 @@ def main() -> None:
     loads = []
     for name in arguments.loads.split(","):
         loads.append(Load(name.strip()))
+    formats = []
+    for name in arguments.formats.split(","):
+        formats.append(AnswerFormat(name.strip()))
 
     if arguments.command == "check-streaming":
         for line in check_streaming(arguments.edges):
@@ -819,7 +921,17 @@ def main() -> None:
         for line in screen(arguments.edges, SCREENING_DATA_DIR, arguments.run_log):
             print(line)
     else:
-        run_pilot(arguments.edges, arguments.replays, arguments.output_dir, arguments.run_log, loads=loads)
+        run_pilot(
+            arguments.edges,
+            arguments.replays,
+            arguments.output_dir,
+            arguments.run_log,
+            loads=loads,
+            formats=formats,
+            replay_gap=arguments.replay_gap,
+            alternatives=arguments.alternatives,
+            top_up=arguments.top_up,
+        )
     print(f"logged every run in {arguments.run_log}")
 
 

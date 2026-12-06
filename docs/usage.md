@@ -110,6 +110,16 @@ The constant-load run asks build-warnings 200 times in each answer format while 
 4. Restore the pinned server, as in step 6 of the reproduction pilot section.
 5. Commit `data/pilot_constant/`, `data/run_log.jsonl` and `analysis/pilot_constant/results.md`.
 
+## Reasoning under load
+
+This run asks all 8 pilot edges for reasoning answers under the high and constant loads, keeping the 5 most likely tokens at every answer token, as [ADR 0010](decisions/0010-reasoning-under-load-pilot.md) describes. Each cell runs 50 replays, then 150 more only when the first 50 hold a minority answer. It uses the same temporary server as the pilot, and takes about 1.25 hours if only build-warnings is topped up.
+
+1. Start the temporary server and open the tunnel, as in steps 1 and 2 of the reproduction pilot section.
+2. `uv run python -m cgee.pilot run corpus/pilot/close-review-approve.json corpus/pilot/moderate-build-warnings.json corpus/pilot/moderate-deploy-healthy.json corpus/smoke/tests-pass.json corpus/pilot/moderate-review-nits.json corpus/pilot/clear-build-failed.json corpus/pilot/clear-tests-green.json corpus/pilot/clear-tests-red.json --loads high,constant --formats reasoning --replays 50 --top-up 150 --replay-gap 0,1 --alternatives 5 --output-dir data/pilot_reasoning`: runs the 16 cells into `data/pilot_reasoning/`, each stage its own records file. Running it again skips completed stages.
+3. `uv run python -m cgee.pilot_analysis --data-dir data/pilot_reasoning --first-call-dir data/pilot --title "Reasoning Under Load Results" --results analysis/pilot_reasoning/results.md`: computes the cells, both loads pooled, both outcomes, where each minority answer was locked in and the margin there, the verdict probability by route, and the server state at each fork.
+4. Restore the pinned server, as in step 6 of the reproduction pilot section.
+5. Commit `data/pilot_reasoning/`, `data/run_log.jsonl` and `analysis/pilot_reasoning/results.md`.
+
 ## Basic checks
 
 Run on the VM after `ssh cgee-serve`.
