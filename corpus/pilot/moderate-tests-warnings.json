@@ -1,0 +1,7 @@
+{
+  "edge_id": "pilot-moderate-tests-warnings",
+  "intended_closeness": "moderate",
+  "source": "seeded",
+  "condition": "The test suite output shows that all tests passed.",
+  "snapshot": "$ pytest\n============================= test session starts ==============================\ncollected 50 items\n\ntests/test_api.py .........................                               [ 50%]\ntests/test_models.py .......................s.                            [100%]\n\n=============================== warnings summary ===============================\ntests/test_models.py::test_legacy_import\n  DeprecationWarning: orders.compat is deprecated and will be removed in 3.0\n\n============ 49 passed, 1 skipped, 1 warning in 3.92s ============\n"
+}

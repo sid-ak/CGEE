@@ -1,8 +1,12 @@
-"""Pydantic models for the two data formats the system exchanges.
+"""Pydantic models for the data formats the system exchanges.
 
 - DecisionRecord: one line of the append-only JSON Lines trace, written for every routing decision.
   Every policy writes the same shape, so the analysis reads all runs the same way.
 - GateConfig: the settings file that calibration produces and the runtime gate reads.
+- RunLogEntry: one line of the append-only run log, which records every run that was attempted
+  (RunStarted) and how it ended (RunFinished), including runs that failed and wrote no records.
+- PilotRecord: one replay of the reproduction pilot, which varies server load and answer format and
+  so records fields the decision record does not have.
 
 The JSON Schema files in schemas/ are exported from these models by cgee.export_schemas. JSON Schema
 checks the shape of a record (field names, types and ranges). The rules that tie several fields
@@ -12,12 +16,15 @@ model validators.
 
 from datetime import date
 from enum import Enum
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel, model_validator
 
 # A SHA-256 digest written as 64 lowercase hexadecimal characters.
 SHA256_PATTERN = r"^[0-9a-f]{64}$"
+
+# A full Git commit hash: 40 lowercase hexadecimal characters.
+GIT_COMMIT_PATTERN = r"^[0-9a-f]{40}$"
 
 
 class Policy(str, Enum):
@@ -253,5 +260,225 @@ class GateConfig(StrictModel):
             problems.append("band_lower must be below band_upper")
         if self.settlement_margin > self.resample_count:
             problems.append("settlement_margin cannot exceed resample_count, or no vote could ever settle")
+        raise_if_problems(problems)
+        return self
+
+
+class RunStatus(str, Enum):
+    """How a run ended."""
+
+    COMPLETED = "completed"
+    """Every replay succeeded and the records file was written."""
+
+    FAILED = "failed"
+    """The run stopped with an error. Its records were not written; the error says why."""
+
+
+class RunLogFields(StrictModel):
+    """Fields shared by both kinds of run log entry."""
+
+    schema_version: Literal[1] = 1
+    run_id: str = Field(description="The run's identifier, the same as in its decision records.")
+    recorded_at: AwareDatetime = Field(description="When this entry was written, with a time zone.")
+    backfilled: bool = Field(
+        default=False,
+        description="True for an entry written after the fact, for a run that predates the run log.",
+    )
+    note: str | None = Field(
+        default=None,
+        description="Free text. Required for a backfilled entry: where its values came from.",
+    )
+
+    def backfill_problems(self) -> list[str]:
+        """Return the broken rule, if any, for a backfilled entry: it must say where its values came from."""
+        if self.backfilled and not self.note:
+            return ["a backfilled entry must give a note saying where its values came from"]
+        return []
+
+
+class RunStarted(RunLogFields):
+    """Written before a run's first model call, so that every attempt is recorded, even one that crashes."""
+
+    event: Literal["started"] = "started"
+    tool: str = Field(description="The module that ran, for example cgee.replay.")
+    policy: Policy
+    edge_id: str = Field(description="Identifier of the edge in the corpus.")
+    edge_file: str = Field(description="Path of the edge file, relative to the repository root.")
+    snapshot_hash: str = Field(
+        pattern=SHA256_PATTERN, description="SHA-256 of the edge's frozen upstream state snapshot."
+    )
+    replays_requested: int = Field(ge=1, description="How many replays the run was asked for.")
+    output_file: str = Field(description="Where the records go if the run completes.")
+    serving_manifest: str = Field(description="Path of the serving environment manifest in configs/.")
+    code_commit: str = Field(
+        pattern=GIT_COMMIT_PATTERN, description="The Git commit checked out when the run started."
+    )
+    code_modified: bool = Field(
+        description="True when files outside data/ differed from code_commit, so the code that ran "
+        "is not exactly the commit."
+    )
+
+    @model_validator(mode="after")
+    def check_backfill(self) -> "RunStarted":
+        """Check that a backfilled entry says where its values came from."""
+        raise_if_problems(self.backfill_problems())
+        return self
+
+
+class RunFinished(RunLogFields):
+    """Written when a run ends, whether it completed or failed. A started run with none crashed."""
+
+    event: Literal["finished"] = "finished"
+    status: RunStatus
+    replays_collected: int = Field(ge=0, description="Replays that had succeeded when the run ended.")
+    output_file: str | None = Field(
+        description="The records file. Empty for a failed run, which writes no records."
+    )
+    error: str | None = Field(description="The error that stopped a failed run. Empty for a completed run.")
+
+    @model_validator(mode="after")
+    def check_status(self) -> "RunFinished":
+        """Check that a completed run names its file and no error, and a failed run the reverse."""
+        problems = self.backfill_problems()
+        if self.status == RunStatus.COMPLETED:
+            if self.output_file is None:
+                problems.append("a completed run must name its output_file")
+            if self.error is not None:
+                problems.append("a completed run has no error")
+        else:
+            if self.output_file is not None:
+                problems.append("a failed run writes no records, so it has no output_file")
+            if not self.error:
+                problems.append("a failed run must give the error that stopped it")
+        raise_if_problems(problems)
+        return self
+
+
+class RunLogEntry(RootModel[Annotated[RunStarted | RunFinished, Field(discriminator="event")]]):
+    """One line of the run log: a run starting, or a run finishing. The event field says which."""
+
+
+class Load(str, Enum):
+    """How busy the server was while a pilot replay ran."""
+
+    SEQUENTIAL = "sequential"
+    """One request at a time: the replay's request was the only one on the server."""
+
+    MIXED = "mixed"
+    """The replay's request ran while background requests of varying length were kept in flight."""
+
+    VARIED = "varied"
+    """Background traffic with random gaps ran for the whole cell, and replays were sent at random moments."""
+
+    HIGH = "high"
+    """Like varied, but 10 of the 15 background workers sent without pause, keeping 10 to 15 running."""
+
+
+class AnswerFormat(str, Enum):
+    """How a pilot replay asked the model to answer."""
+
+    ONE_WORD = "one_word"
+    """The answer is one token, yes or no."""
+
+    REASONING = "reasoning"
+    """A short explanation, then a fixed final line giving the verdict."""
+
+
+class BackgroundSpan(StrictModel):
+    """One background request that was on the server during a replay's answer.
+
+    Times are in milliseconds relative to the moment the replay's request was sent, on the client's
+    clock, so a request sent before the replay has a negative `sent_ms`.
+    """
+
+    sent_ms: float = Field(description="When the background request was sent.")
+    first_output_ms: float = Field(description="When its first output arrived.")
+    finished_ms: float = Field(description="When it finished.")
+    prompt_tokens: int = Field(ge=0, description="Its prompt tokens, as the server reported them.")
+    completion_tokens: int = Field(ge=0, description="Its generated tokens, as the server reported them.")
+
+
+class PilotRecord(StrictModel):
+    """One replay of the reproduction pilot: one line of a pilot records file."""
+
+    schema_version: Literal[1] = 1
+
+    # Which replay this is.
+    run_id: str = Field(description="Identifier shared by every record of one run, which is one cell.")
+    edge_id: str = Field(description="Identifier of the pilot edge.")
+    replay_index: int = Field(ge=0, description="Position of this replay within its cell, from 0.")
+    recorded_at: AwareDatetime = Field(description="When the replay finished, with a time zone.")
+    load: Load
+    answer_format: AnswerFormat
+
+    # What was asked.
+    condition: str = Field(description="The edge condition as evaluated, in natural language.")
+    snapshot_hash: str = Field(
+        pattern=SHA256_PATTERN, description="SHA-256 of the frozen upstream state snapshot."
+    )
+    max_tokens: int = Field(ge=1, description="Output-token limit sent with the request.")
+
+    # The answer.
+    answer_text: str = Field(description="The model's whole answer.")
+    answer_tokens: list[str] = Field(description="The answer's tokens, in order.")
+    finish_reason: str = Field(description="Why generation stopped, as the server reported it.")
+    verdict: bool | None = Field(
+        description="True when the verdict is yes, false when no. Empty when no verdict was found."
+    )
+    verdict_position: int | None = Field(
+        default=None, ge=0, description="Index in answer_tokens of the verdict token."
+    )
+    yes_probability: float | None = Field(
+        default=None, ge=0, le=1, description="Probability the model gave to yes at the verdict position."
+    )
+
+    # Load and cost.
+    background_requests: int = Field(
+        ge=0,
+        description="Background requests in flight when this replay's request was sent: "
+        "their output had started and had not finished.",
+    )
+    prompt_tokens: int = Field(ge=0, description="Prompt tokens of the replay's request.")
+    completion_tokens: int = Field(ge=0, description="Generated tokens of the replay's request.")
+    latency_ms: float = Field(ge=0, description="Wall-clock time of the replay's request, in milliseconds.")
+
+    # Timeline, recorded under the high load.
+    token_times_ms: list[float] | None = Field(
+        default=None,
+        description="Arrival time of each answer token, in milliseconds after the request was sent. "
+        "Filled in when the answer was streamed.",
+    )
+    background_timeline: list[BackgroundSpan] | None = Field(
+        default=None,
+        description="Every background request that was on the server at some point during the answer.",
+    )
+
+    run: RunMetadata
+
+    @model_validator(mode="after")
+    def check_fields_agree(self) -> "PilotRecord":
+        """Check that a verdict comes with its position and probability, and that the load is consistent."""
+        problems = []
+        verdict_fields = [self.verdict, self.verdict_position, self.yes_probability]
+        filled = 0
+        for value in verdict_fields:
+            if value is not None:
+                filled += 1
+        if filled not in (0, len(verdict_fields)):
+            problems.append("verdict, verdict_position and yes_probability are all filled in or all empty")
+        if self.verdict_position is not None and self.verdict_position >= len(self.answer_tokens):
+            problems.append("verdict_position must point at one of the answer_tokens")
+        if self.load == Load.SEQUENTIAL and self.background_requests != 0:
+            problems.append("a sequential replay has no background requests")
+        if self.load == Load.MIXED and self.background_requests == 0:
+            problems.append("a mixed-load replay must have had background requests in flight")
+        if self.load == Load.HIGH and self.background_timeline is None:
+            problems.append("a high-load replay has a background timeline")
+        if self.load != Load.HIGH and (
+            self.background_timeline is not None or self.token_times_ms is not None
+        ):
+            problems.append("only a high-load replay has a timeline")
+        if self.token_times_ms is not None and len(self.token_times_ms) != len(self.answer_tokens):
+            problems.append("token_times_ms has one time for each of the answer_tokens")
         raise_if_problems(problems)
         return self

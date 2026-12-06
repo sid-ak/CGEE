@@ -55,10 +55,50 @@ The server only listens inside the VM. The probe and the replay runner run from 
 1. `ssh -f -N -o ExitOnForwardFailure=yes -L 8000:127.0.0.1:8000 cgee-serve`: open the tunnel in the background. It forwards local port 8000 to the server.
 2. `curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/health`: prints `200` when the tunnel and the server are up.
 3. `uv run python -m cgee.probe 10`: sends one yes/no edge question ten times and prints the answer token's probability for each. The last line, `distinct results across 10 runs: 1`, means every repeat was identical.
-4. `uv run python -m cgee.replay corpus/smoke/tests-pass.json --replays 30 --output-dir data/smoke`: replays the smoke-test edge 30 times and writes one decision record per replay to a new file in `data/smoke/`, then prints how many distinct results there were.
+4. `uv run python -m cgee.replay corpus/smoke/tests-pass.json --replays 30 --output-dir data/smoke`: replays the smoke-test edge 30 times and writes one decision record per replay to a new file in `data/smoke/`, then prints how many distinct results there were. The run, and any failed attempt, is also logged in `data/run_log.jsonl`. Commit both after a run.
 5. `pkill -f 'ssh -f -N -o ExitOnForwardFailure=yes -L 8000'`: close the tunnel.
 
 Both clients read the model, the request settings, the seed and the batch size from `configs/serving_environment.yaml` and `scripts/serve.sh`, so a request always matches the pinned server.
+
+## Reproduction pilot
+
+The pilot runs on a temporary server: the pinned server with `--max-num-seqs 16`, so that concurrent requests are batched together. That server is recorded in [configs/pilot_server.yaml](../configs/pilot_server.yaml), and the pilot's design and decision rules are in [ADR 0006](decisions/0006-reproduction-pilot.md). Every pilot run, screening included, is logged in `data/run_log.jsonl`.
+
+1. Start the temporary server:
+    1. `scp scripts/serve.sh cgee-serve:~/`: copy the start script, which passes extra arguments on to vLLM.
+    2. `ssh cgee-serve "pkill -f '[v]llm serve'"`: stop the pinned server.
+    3. `ssh cgee-serve 'bash ~/serve.sh --max-num-seqs 16'`: start the temporary server with the pilot manifest's extra flag.
+    4. `ssh cgee-serve "grep -i -E 'duplicate keys|max_num_seqs' ~/vllm-serve.log"`: shows vLLM's warning that `--max-num-seqs` was given twice. vLLM uses the last value, 16.
+2. Open the tunnel and check the server, as in steps 1 and 2 of the section above.
+3. `uv run python -m cgee.pilot screen corpus/pilot/*.json corpus/smoke/tests-pass.json`: calls each candidate edge once per answer format and prints its probability of "yes" and its closeness class. The author approves the edge set from this list.
+4. `uv run python -m cgee.pilot run <approved edge files>`: runs every cell of the pilot, 30 replays each, into `data/pilot/`. It stops at the first failed cell. Running the same command again skips every cell that already has a records file, so it runs the failed cell again in full and continues with the rest.
+5. `uv run python -m cgee.pilot_analysis`: computes the measures and the outcome, A, B or C, and writes them to `analysis/pilot/results.md`.
+6. Restore the pinned server:
+    1. `ssh cgee-serve "pkill -f '[v]llm serve'"`: stop the temporary server.
+    2. `ssh cgee-serve 'bash ~/serve.sh'`: start the pinned server.
+    3. `uv run python -m cgee.probe 10`: once the health check returns `200`, prints `distinct results across 10 runs: 1`, as the pinned server always has.
+7. Commit `data/pilot/`, `data/run_log.jsonl` and `analysis/pilot/results.md`.
+
+## Varied-load follow-up
+
+The follow-up runs the same eight pilot edges under background traffic that varies for the whole cell, as [ADR 0007](decisions/0007-varied-load-follow-up-pilot.md) describes. It uses the same temporary server as the pilot, and takes about 30 minutes.
+
+1. Start the temporary server and open the tunnel, as in steps 1 and 2 of the section above.
+2. `uv run python -m cgee.pilot run corpus/pilot/close-review-approve.json corpus/pilot/moderate-build-warnings.json corpus/pilot/moderate-deploy-healthy.json corpus/smoke/tests-pass.json corpus/pilot/moderate-review-nits.json corpus/pilot/clear-build-failed.json corpus/pilot/clear-tests-green.json corpus/pilot/clear-tests-red.json --loads varied --output-dir data/pilot_varied`: runs the 16 varied cells into `data/pilot_varied/`. Running it again skips completed cells.
+3. `uv run python -m cgee.pilot_analysis --data-dir data/pilot_varied --baseline-dir data/pilot --results analysis/pilot_varied/results.md`: computes the varied cells and the pooled cells, and both outcomes.
+4. Restore the pinned server, as in step 6 of the section above.
+5. Commit `data/pilot_varied/`, `data/run_log.jsonl` and `analysis/pilot_varied/results.md`.
+
+## High-load pilot
+
+The high-load run asks build-warnings 200 times in each answer format while 10 to 15 background requests are running, and records a timeline of every answer, as [ADR 0008](decisions/0008-high-load-pilot.md) describes. It uses the same temporary server as the pilot, and takes about 30 minutes.
+
+1. Start the temporary server and open the tunnel, as in steps 1 and 2 of the reproduction pilot section.
+2. `uv run python -m cgee.pilot check-streaming corpus/pilot/moderate-build-warnings.json`: with no other request running, asks each format once with streaming and once without. Both lines must say `identical`.
+3. `uv run python -m cgee.pilot run corpus/pilot/moderate-build-warnings.json --replays 200 --loads high --output-dir data/pilot_high`: runs the 2 high-load cells into `data/pilot_high/`. Running it again skips completed cells.
+4. `uv run python -m cgee.pilot_analysis --data-dir data/pilot_high --baseline-dir data/pilot --pool-dir data/pilot_varied --results analysis/pilot_high/results.md`: computes the high-load cells, the pooled cells across every load, both outcomes, and the server state at each fork.
+5. Restore the pinned server, as in step 6 of the reproduction pilot section.
+6. Commit `data/pilot_high/`, `data/run_log.jsonl` and `analysis/pilot_high/results.md`.
 
 ## Basic checks
 

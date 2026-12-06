@@ -1,0 +1,7 @@
+{
+  "edge_id": "pilot-moderate-ticket-no-tests",
+  "intended_closeness": "moderate",
+  "source": "seeded",
+  "condition": "The implementation of the ticket is complete.",
+  "snapshot": "Ticket SHOP-231: Show the estimated delivery date on the order confirmation page, based on the shipping method. Add tests for the date calculation.\n\n$ git diff --stat main\n src/orders/confirmation.tsx  | 22 ++++++++++++++++++++--\n src/shipping/estimate.ts     | 31 +++++++++++++++++++++++++++++++\n 2 files changed, 51 insertions(+), 2 deletions(-)\n\n$ npm test\n PASS tests/orders/confirmation.test.ts (6 tests)\nTests: 6 passed, 6 total\n"
+}

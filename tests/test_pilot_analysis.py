@@ -1,0 +1,428 @@
+"""Tests for the pilot analysis: the measures, the interval, and the decision rules on constructed cells."""
+
+import json
+import math
+import sys
+from pathlib import Path
+
+import pytest
+from stand_ins import reasoning_response
+
+from cgee.pilot import build_pilot_record, load_pilot_settings
+from cgee.pilot_analysis import (
+    all_records,
+    clopper_pearson,
+    decide,
+    environment_section,
+    first_divergence,
+    flip_rate,
+    follow_up_report,
+    fork_table,
+    is_meaningful_flip,
+    main,
+    minority_count,
+    only_analysed_edges,
+    pool_cells,
+    read_cells,
+    report,
+    screening_classes,
+    server_state_at,
+    summarize_cells,
+)
+from cgee.schemas import AnswerFormat, BackgroundSpan, Load, PilotRecord
+
+
+def make_cell(edge_id: str, load: Load, answers: list[tuple[str, float]]) -> list[PilotRecord]:
+    """Return one-word pilot records for one cell, one per (answer word, probability of yes) pair."""
+    edge = {"edge_id": edge_id, "condition": "The tests passed.", "snapshot": "1 passed"}
+    background = 0
+    if load == Load.MIXED:
+        background = 15
+    records = []
+    for replay_index, (word, probability) in enumerate(answers):
+        response = reasoning_response([word], math.log(probability), math.log(1 - probability))
+        records.append(
+            build_pilot_record(
+                edge,
+                response,
+                replay_index,
+                f"pilot-{edge_id}-{load.value}",
+                load_pilot_settings(),
+                10.0,
+                load,
+                AnswerFormat.ONE_WORD,
+                background,
+            )
+        )
+    return records
+
+
+def steady(word: str, probability: float) -> list[tuple[str, float]]:
+    """Return 30 identical answers."""
+    return [(word, probability)] * 30
+
+
+def split(minority: int, probability: float) -> list[tuple[str, float]]:
+    """Return 30 answers near a coin toss: `minority` of them no, the rest yes."""
+    return [("no", probability - 0.02)] * minority + [("yes", probability)] * (30 - minority)
+
+
+def cells_for(edges: dict[str, tuple[float, int]]) -> dict:
+    """Return both one-word cells of each edge: steady when sequential, `minority` no answers under load."""
+    cells = {}
+    for edge_id, (probability, minority) in edges.items():
+        word = "yes" if probability >= 0.5 else "no"
+        cells[(edge_id, Load.SEQUENTIAL, AnswerFormat.ONE_WORD)] = make_cell(
+            edge_id, Load.SEQUENTIAL, steady(word, probability)
+        )
+        cells[(edge_id, Load.MIXED, AnswerFormat.ONE_WORD)] = make_cell(
+            edge_id, Load.MIXED, split(minority, probability)
+        )
+    return cells
+
+
+def write_cell(folder: Path, name: str, records: list[PilotRecord]) -> None:
+    """Write one cell's records to a JSON Lines file in the folder."""
+    folder.mkdir(parents=True, exist_ok=True)
+    lines = []
+    for record in records:
+        lines.append(record.model_dump_json() + "\n")
+    (folder / name).write_text("".join(lines), encoding="utf-8")
+
+
+def test_flip_rate_follows_the_proposals_formula() -> None:
+    """Identical routes give 0; two yes and one no give 1 - 2/6; an even split of 30 gives 1 - 420/870."""
+    assert flip_rate(["yes"] * 30) == 0
+    assert flip_rate(["yes", "yes", "no"]) == pytest.approx(2 / 3)
+    assert flip_rate(["yes"] * 15 + ["no"] * 15) == pytest.approx(1 - 420 / 870)
+
+
+def test_no_verdict_counts_as_its_own_route() -> None:
+    """A replay with no verdict differs from both yes and no."""
+    assert minority_count(["yes", "yes", "none"]) == 1
+    assert flip_rate(["yes", "no", "none"]) == 1
+
+
+def test_clopper_pearson_matches_known_intervals() -> None:
+    """0 of 30 gives (0, 1 - 0.025^(1/30)); 3 of 30 gives about (0.0211, 0.2653)."""
+    low, high = clopper_pearson(0, 30)
+    assert low == 0
+    assert high == pytest.approx(1 - 0.025 ** (1 / 30), abs=1e-6)
+    low, high = clopper_pearson(3, 30)
+    assert low == pytest.approx(0.0211, abs=1e-4)
+    assert high == pytest.approx(0.2653, abs=1e-4)
+
+
+def test_first_divergence_finds_the_first_differing_token() -> None:
+    """Identical answers have no divergence; otherwise it is the first index where any answer differs."""
+    assert first_divergence([["a", "b"], ["a", "b"]]) is None
+    assert first_divergence([["a", "b", "c"], ["a", "b", "d"], ["a", "b", "c"]]) == 2
+    assert first_divergence([["a", "b"], ["a", "b", "c"]]) == 2
+
+
+def test_no_close_call_flips_is_outcome_c() -> None:
+    """When only a moderate edge flips, the outcome is C: close calls are what the rule asks about."""
+    summaries = summarize_cells(cells_for({"close": (0.5, 0), "moderate": (0.75, 4)}))
+    letter, _reasons = decide(summaries, {"close": "close", "moderate": "moderate"})
+    assert letter == "C"
+
+
+def test_close_call_flips_two_below_the_threshold_is_outcome_c() -> None:
+    """Two minority answers out of 30 is below the threshold of three, so it is not a meaningful flip."""
+    summaries = summarize_cells(cells_for({"close": (0.5, 2), "clear": (0.99, 0)}))
+    letter, _reasons = decide(summaries, {"close": "close", "clear": "clear"})
+    assert letter == "C"
+
+
+def test_flips_only_where_the_first_call_was_uncertain_is_outcome_a() -> None:
+    """A close call flips under load and the confident edges do not: the first call predicts the flips."""
+    summaries = summarize_cells(cells_for({"close": (0.5, 3), "clear": (0.99, 0), "moderate": (0.8, 0)}))
+    letter, _reasons = decide(summaries, {"close": "close", "clear": "clear", "moderate": "moderate"})
+    assert letter == "A"
+
+
+def test_a_flip_outside_the_predicted_range_is_outcome_b() -> None:
+    """A close call flips, but so does an edge whose first call gave 0.8: the first call does not predict."""
+    summaries = summarize_cells(cells_for({"close": (0.5, 5), "moderate": (0.8, 3)}))
+    letter, reasons = decide(summaries, {"close": "close", "moderate": "moderate"})
+    assert letter == "B"
+    assert "moderate/one_word/mixed flips with a first-call probability of 0.8000" in reasons
+
+
+def test_report_lists_every_cell_and_the_outcome() -> None:
+    """The report has one row per cell, ending with the fewest requests in flight, then the outcome."""
+    summaries = summarize_cells(cells_for({"close": (0.5, 3)}))
+    text = report(summaries, {"close": "close"})
+    rows = {}
+    for line in text.splitlines():
+        if line.startswith("| close/"):
+            rows[line.split(" | ")[0]] = line
+    assert rows["| close/one_word/mixed"].startswith("| close/one_word/mixed | close | no 3, yes 27 |")
+    assert rows["| close/one_word/mixed"].endswith("| 15 |")
+    assert rows["| close/one_word/sequential"].startswith("| close/one_word/sequential | close | yes 30 |")
+    assert rows["| close/one_word/sequential"].endswith("| 0 |")
+    assert "## Outcome: A" in text
+
+
+def test_a_cell_run_twice_is_refused(tmp_path: Path) -> None:
+    """Two records files for one cell stop the analysis rather than letting one be chosen."""
+    cell = make_cell("close", Load.SEQUENTIAL, steady("yes", 0.5))
+    write_cell(tmp_path, "first.jsonl", cell)
+    write_cell(tmp_path, "second.jsonl", cell)
+    with pytest.raises(ValueError, match="more than one records file"):
+        read_cells(tmp_path)
+
+
+def test_no_records_is_refused(tmp_path: Path) -> None:
+    """An empty pilot folder is an error, not outcome C."""
+    with pytest.raises(ValueError, match="no pilot records"):
+        read_cells(tmp_path)
+
+
+def test_screening_sets_each_edges_class(tmp_path: Path) -> None:
+    """The one-word screening probability of each edge decides its class."""
+    write_cell(tmp_path, "close.jsonl", make_cell("close", Load.SEQUENTIAL, [("yes", 0.55)]))
+    write_cell(tmp_path, "clear.jsonl", make_cell("clear", Load.SEQUENTIAL, [("no", 0.02)]))
+    assert screening_classes(tmp_path) == {"close": "close", "clear": "clear"}
+
+
+def test_varied_cells_take_their_first_call_from_the_baseline() -> None:
+    """A follow-up cell's first-call probability is replay 0 of the first pilot's sequential cell."""
+    baseline = cells_for({"close": (0.55, 0)})
+    varied = {("close", Load.VARIED, AnswerFormat.ONE_WORD): make_cell("close", Load.VARIED, split(4, 0.5))}
+    summaries = summarize_cells(varied, baseline)
+    assert summaries[("close", Load.VARIED, AnswerFormat.ONE_WORD)][
+        "first_call_probability"
+    ] == pytest.approx(0.55)
+
+
+def test_opposite_steady_cells_pool_into_a_meaningful_flip() -> None:
+    """All-yes sequential, all-no varied: neither cell flips, but the pooled cell does, 30 in 60."""
+    sequential = {
+        ("close", Load.SEQUENTIAL, AnswerFormat.ONE_WORD): make_cell(
+            "close", Load.SEQUENTIAL, steady("yes", 0.55)
+        )
+    }
+    varied = {
+        ("close", Load.VARIED, AnswerFormat.ONE_WORD): make_cell("close", Load.VARIED, steady("no", 0.45))
+    }
+    cell_summaries = summarize_cells(varied, sequential)
+    assert not is_meaningful_flip(cell_summaries[("close", Load.VARIED, AnswerFormat.ONE_WORD)])
+
+    pooled = summarize_cells(pool_cells([sequential, varied]), sequential)
+    pooled_summary = pooled[("close", None, AnswerFormat.ONE_WORD)]
+    assert pooled_summary["replays"] == 60
+    assert pooled_summary["minority"] == 30
+    letter, _reasons = decide(pooled, {"close": "close"})
+    assert letter == "A"
+
+
+def test_meaningful_share_scales_with_the_number_of_replays() -> None:
+    """3 in 30 and 9 in 90 are meaningful flips; 2 in 30 and 8 in 90 are not."""
+    assert is_meaningful_flip({"minority": 3, "replays": 30})
+    assert not is_meaningful_flip({"minority": 2, "replays": 30})
+    assert is_meaningful_flip({"minority": 9, "replays": 90})
+    assert not is_meaningful_flip({"minority": 8, "replays": 90})
+
+
+# A background request that produces output from 100 ms to 900 ms after the replay is sent, and one
+# that reads its 800-token prompt from 150 ms until its output starts at 400 ms.
+PRODUCING = BackgroundSpan(
+    sent_ms=-500, first_output_ms=100, finished_ms=900, prompt_tokens=300, completion_tokens=64
+)
+READING = BackgroundSpan(
+    sent_ms=150, first_output_ms=400, finished_ms=950, prompt_tokens=800, completion_tokens=64
+)
+
+
+def high_record(replay_index: int, tokens: list[str], timeline: list[BackgroundSpan]) -> PilotRecord:
+    """Return a high-load reasoning record whose tokens arrive 100 ms apart, with the given timeline."""
+    edge = {"edge_id": "close", "condition": "The tests passed.", "snapshot": "1 passed"}
+    token_times_ms = []
+    for index in range(len(tokens)):
+        token_times_ms.append(100.0 * (index + 1))
+    return build_pilot_record(
+        edge,
+        reasoning_response(tokens, math.log(0.9), math.log(0.1)),
+        replay_index,
+        "pilot-close-high",
+        load_pilot_settings(),
+        1000.0,
+        Load.HIGH,
+        AnswerFormat.REASONING,
+        12,
+        token_times_ms,
+        timeline,
+    )
+
+
+YES_TOKENS = ["Clean", " build", ".", " Final answer:", " yes"]
+NO_TOKENS = ["Clean", " build", " but", " warnings", ".", " Final answer:", " no"]
+
+
+def test_server_state_counts_producing_and_reading_requests() -> None:
+    """At 50 ms the first request still reads its prompt; at 200 ms it produces while the second reads."""
+    record = high_record(0, YES_TOKENS, [PRODUCING, READING])
+    assert server_state_at(record, 50) == {"producing": 0, "reading": 1, "prompt_tokens_read": 300}
+    assert server_state_at(record, 200) == {"producing": 1, "reading": 1, "prompt_tokens_read": 800}
+    assert server_state_at(record, 400) == {"producing": 2, "reading": 0, "prompt_tokens_read": 0}
+    assert server_state_at(record, 950) == {"producing": 0, "reading": 0, "prompt_tokens_read": 0}
+
+
+def test_fork_is_the_first_token_off_the_majoritys_path() -> None:
+    """A no answer forks where it leaves its nearest yes answer, token 2, not the first one, token 0."""
+    records = [
+        high_record(0, ["Tidy"] + YES_TOKENS[1:], [PRODUCING]),
+        high_record(1, YES_TOKENS, [PRODUCING]),
+        high_record(2, NO_TOKENS, [PRODUCING, READING]),
+    ]
+    lines = fork_table(records)
+    assert len(lines) == 3
+    assert lines[2].startswith(
+        '| 2 | no | 2 | `"."` → `" but"` | 12 | 1 | 1 | 800 | 1 / 1 / 1 | 0 / 0 / 0 | 0 / 0 / 0 |'
+    )
+
+
+def test_no_minority_means_no_forks() -> None:
+    """A cell where every replay agrees has nothing to fork from."""
+    records = [high_record(0, YES_TOKENS, [PRODUCING]), high_record(1, YES_TOKENS, [PRODUCING])]
+    assert fork_table(records) == ["Every replay took the majority route, so there are no forks."]
+
+
+def test_a_tie_has_no_majority() -> None:
+    """With as many yes as no answers there is no majority path, so no fork is reported."""
+    records = [high_record(0, YES_TOKENS, [PRODUCING]), high_record(1, NO_TOKENS, [PRODUCING])]
+    assert fork_table(records) == ["The two routes tie, so the cell has no majority to fork from."]
+
+
+def test_pooling_keeps_only_the_analysed_edges() -> None:
+    """Pooled cells of edges the run did not ask about are left out of its pooled outcome."""
+    baseline = cells_for({"close": (0.55, 0), "other": (0.9, 0)})
+    high = {("close", Load.HIGH, AnswerFormat.REASONING): [high_record(0, YES_TOKENS, [PRODUCING])]}
+    kept = only_analysed_edges(pool_cells([baseline, high]), high)
+    assert list(kept) == [("close", None, AnswerFormat.REASONING)]
+
+
+def test_follow_up_title_follows_the_load() -> None:
+    """A high-load run is titled as one, names its extra pooled folder, and counts every folder."""
+    baseline = cells_for({"close": (0.55, 0)})
+    varied = {("close", Load.VARIED, AnswerFormat.ONE_WORD): make_cell("close", Load.VARIED, split(4, 0.5))}
+    summaries = summarize_cells(varied, baseline)
+    pooled = summarize_cells(pool_cells([baseline, varied]), baseline)
+    text = follow_up_report(summaries, pooled, {"close": "close"}, Path("v"), Path("b"), [])
+    assert text.startswith("# Varied-Load Follow-Up Results")
+    assert "under every load in both folders." in text
+
+    high = {("close", Load.HIGH, AnswerFormat.ONE_WORD): make_cell("close", Load.VARIED, split(4, 0.5))}
+    high_summaries = summarize_cells(high, baseline)
+    text = follow_up_report(high_summaries, pooled, {"close": "close"}, Path("h"), Path("b"), [Path("v")])
+    assert text.startswith("# High-Load Pilot Results")
+    assert "Pooled cells also take the records in `v/`." in text
+    assert "under every load in all 3 folders." in text
+
+
+def write_run_log(run_log: Path, run_id: str, commit: str, modified: bool) -> None:
+    """Append a started and a completed entry for one run to a run log."""
+    started = {
+        "schema_version": 1,
+        "run_id": run_id,
+        "recorded_at": "2026-12-05T00:00:00Z",
+        "backfilled": False,
+        "note": None,
+        "event": "started",
+        "tool": "cgee.pilot",
+        "policy": "single_shot",
+        "edge_id": "close",
+        "edge_file": "corpus/pilot/close.json",
+        "snapshot_hash": "0" * 64,
+        "replays_requested": 30,
+        "output_file": "data/pilot/x.jsonl",
+        "serving_manifest": "configs/pilot_server.yaml",
+        "code_commit": commit,
+        "code_modified": modified,
+    }
+    finished = {
+        "schema_version": 1,
+        "run_id": run_id,
+        "recorded_at": "2026-12-05T00:01:00Z",
+        "backfilled": False,
+        "note": None,
+        "event": "finished",
+        "status": "completed",
+        "replays_collected": 30,
+        "output_file": "data/pilot/x.jsonl",
+        "error": None,
+    }
+    with run_log.open("a", encoding="utf-8") as log:
+        log.write(json.dumps(started) + "\n")
+        log.write(json.dumps(finished) + "\n")
+
+
+def test_environment_names_the_model_stack_and_each_runs_code(tmp_path: Path) -> None:
+    """The section reads the model from the records, the stack from the manifests, the code from the log."""
+    cells = cells_for({"close": (0.55, 0)})
+    run_log = tmp_path / "run_log.jsonl"
+    write_run_log(run_log, "pilot-close-sequential", "a" * 40, False)
+    write_run_log(run_log, "pilot-close-mixed", "b" * 40, True)
+    records = all_records([cells])
+    rows = {}
+    for line in environment_section(records, run_log):
+        if line.startswith("| ") and not line.startswith("| Item"):
+            item, value = line[2:-2].split(" | ", 1)
+            rows[item] = value
+    assert rows["Model"] == "Qwen/Qwen3.5-9B, revision `c202236235762e1c871ad0ccb60c8ee5ba337b9a`"
+    assert (
+        rows["Serving manifest"] == "`configs/pilot_server.yaml`, built on `configs/serving_environment.yaml`"
+    )
+    assert rows["Server flags changed"] == "`--max-num-seqs 16`"
+    assert rows["GPU"].startswith("NVIDIA A40")
+    assert rows["Runs"] == (
+        "2 runs, 2 logged as completed. Code commits: `aaaaaaa` (1), `bbbbbbb` (1). "
+        "Runs with uncommitted changes: 1."
+    )
+
+
+def test_environment_reports_runs_missing_from_the_log(tmp_path: Path) -> None:
+    """A run with records but no log entry is reported, not silently left out."""
+    cells = cells_for({"close": (0.55, 0)})
+    run_log = tmp_path / "run_log.jsonl"
+    write_run_log(run_log, "pilot-close-sequential", "a" * 40, False)
+    records = all_records([cells])
+    runs = environment_section(records, run_log)[-1]
+    assert runs.endswith("Runs missing from the run log: 1. |")
+
+
+def test_environment_describes_only_the_records_the_results_use(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A follow-up of one edge counts that edge's runs, not every run in the folders it pools from."""
+    baseline_dir = tmp_path / "baseline"
+    for (edge_id, load, _answer_format), records in cells_for(
+        {"close": (0.55, 0), "other": (0.9, 0)}
+    ).items():
+        write_cell(baseline_dir, f"{edge_id}-{load.value}.jsonl", records)
+    data_dir = tmp_path / "varied"
+    write_cell(data_dir, "close-varied.jsonl", make_cell("close", Load.VARIED, split(4, 0.5)))
+    screening_dir = tmp_path / "screening"
+    write_cell(screening_dir, "close.jsonl", make_cell("close", Load.SEQUENTIAL, [("yes", 0.55)]))
+    run_log = tmp_path / "run_log.jsonl"
+    run_log.write_text("", encoding="utf-8")
+    results = tmp_path / "results.md"
+    arguments = [
+        "pilot_analysis",
+        "--data-dir",
+        str(data_dir),
+        "--baseline-dir",
+        str(baseline_dir),
+        "--screening-dir",
+        str(screening_dir),
+        "--run-log",
+        str(run_log),
+        "--results",
+        str(results),
+    ]
+    monkeypatch.setattr(sys, "argv", arguments)
+    main()
+    runs = results.read_text(encoding="utf-8").splitlines()[-1]
+    # close/sequential, close/mixed and close/varied; other's two cells are not in these results.
+    assert runs.startswith("| Runs | 3 runs,")

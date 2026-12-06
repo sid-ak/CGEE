@@ -1,0 +1,33 @@
+# Temporary server manifest for the reproduction pilot.
+#
+# The pilot runs on the pinned serving environment with one server flag changed, so that concurrent
+# requests are batched together. Everything else (machine, GPU, software, model, request settings and
+# every other server flag) is the base manifest's. The server is started with scripts/serve.sh and the
+# extra flags below, and the pinned server is restored after the pilot.
+
+manifest_version: 1
+recorded: 2026-12-05
+base_manifest: configs/serving_environment.yaml
+
+# Passed to scripts/serve.sh as arguments, after the pinned flags.
+extra_server_flags:
+  --max-num-seqs: 16          # up to 16 requests per engine step, instead of 1
+
+# Checks of the running server, added when they are made.
+verification:
+  - date: 2026-12-05
+    check: grep -i -E 'duplicate keys|max_num_seqs' ~/vllm-serve.log, after bash ~/serve.sh --max-num-seqs 16
+    result: >-
+      vLLM logged "Found duplicate keys --max-num-seqs" and listed 'max_num_seqs': 16 among its
+      non-default arguments, so the last value given was used.
+  - date: 2026-12-05
+    check: one streamed background request through the SSH tunnel, timing its chunks
+    result: >-
+      The first chunk (the role) and the first content chunk arrived together, 0.67 s after the
+      request was sent, so the first chunk marks a request whose answer has started.
+  - date: 2026-12-06
+    check: uv run python -m cgee.pilot check-streaming corpus/pilot/moderate-build-warnings.json, with no other request running
+    result: >-
+      Both formats identical with and without streaming: the same tokens, logprobs and alternatives
+      at every token, the same text, finish reason and token counts (one_word 1 token, reasoning 84
+      tokens). Each reasoning token arrived in a chunk of its own.

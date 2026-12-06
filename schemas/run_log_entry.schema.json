@@ -1,0 +1,247 @@
+{
+  "$defs": {
+    "Policy": {
+      "description": "The routing policy a run uses.",
+      "enum": [
+        "single_shot",
+        "confidence_gated",
+        "predicate_hardened"
+      ],
+      "title": "Policy",
+      "type": "string"
+    },
+    "RunFinished": {
+      "additionalProperties": false,
+      "description": "Written when a run ends, whether it completed or failed. A started run with none crashed.",
+      "properties": {
+        "backfilled": {
+          "default": false,
+          "description": "True for an entry written after the fact, for a run that predates the run log.",
+          "title": "Backfilled",
+          "type": "boolean"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The error that stopped a failed run. Empty for a completed run.",
+          "title": "Error"
+        },
+        "event": {
+          "const": "finished",
+          "default": "finished",
+          "title": "Event",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Free text. Required for a backfilled entry: where its values came from.",
+          "title": "Note"
+        },
+        "output_file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The records file. Empty for a failed run, which writes no records.",
+          "title": "Output File"
+        },
+        "recorded_at": {
+          "description": "When this entry was written, with a time zone.",
+          "format": "date-time",
+          "title": "Recorded At",
+          "type": "string"
+        },
+        "replays_collected": {
+          "description": "Replays that had succeeded when the run ended.",
+          "minimum": 0,
+          "title": "Replays Collected",
+          "type": "integer"
+        },
+        "run_id": {
+          "description": "The run's identifier, the same as in its decision records.",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "status": {
+          "$ref": "#/$defs/RunStatus"
+        }
+      },
+      "required": [
+        "run_id",
+        "recorded_at",
+        "status",
+        "replays_collected",
+        "output_file",
+        "error"
+      ],
+      "title": "RunFinished",
+      "type": "object"
+    },
+    "RunStarted": {
+      "additionalProperties": false,
+      "description": "Written before a run's first model call, so that every attempt is recorded, even one that crashes.",
+      "properties": {
+        "backfilled": {
+          "default": false,
+          "description": "True for an entry written after the fact, for a run that predates the run log.",
+          "title": "Backfilled",
+          "type": "boolean"
+        },
+        "code_commit": {
+          "description": "The Git commit checked out when the run started.",
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Code Commit",
+          "type": "string"
+        },
+        "code_modified": {
+          "description": "True when files outside data/ differed from code_commit, so the code that ran is not exactly the commit.",
+          "title": "Code Modified",
+          "type": "boolean"
+        },
+        "edge_file": {
+          "description": "Path of the edge file, relative to the repository root.",
+          "title": "Edge File",
+          "type": "string"
+        },
+        "edge_id": {
+          "description": "Identifier of the edge in the corpus.",
+          "title": "Edge Id",
+          "type": "string"
+        },
+        "event": {
+          "const": "started",
+          "default": "started",
+          "title": "Event",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Free text. Required for a backfilled entry: where its values came from.",
+          "title": "Note"
+        },
+        "output_file": {
+          "description": "Where the records go if the run completes.",
+          "title": "Output File",
+          "type": "string"
+        },
+        "policy": {
+          "$ref": "#/$defs/Policy"
+        },
+        "recorded_at": {
+          "description": "When this entry was written, with a time zone.",
+          "format": "date-time",
+          "title": "Recorded At",
+          "type": "string"
+        },
+        "replays_requested": {
+          "description": "How many replays the run was asked for.",
+          "minimum": 1,
+          "title": "Replays Requested",
+          "type": "integer"
+        },
+        "run_id": {
+          "description": "The run's identifier, the same as in its decision records.",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "serving_manifest": {
+          "description": "Path of the serving environment manifest in configs/.",
+          "title": "Serving Manifest",
+          "type": "string"
+        },
+        "snapshot_hash": {
+          "description": "SHA-256 of the edge's frozen upstream state snapshot.",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Snapshot Hash",
+          "type": "string"
+        },
+        "tool": {
+          "description": "The module that ran, for example cgee.replay.",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "recorded_at",
+        "tool",
+        "policy",
+        "edge_id",
+        "edge_file",
+        "snapshot_hash",
+        "replays_requested",
+        "output_file",
+        "serving_manifest",
+        "code_commit",
+        "code_modified"
+      ],
+      "title": "RunStarted",
+      "type": "object"
+    },
+    "RunStatus": {
+      "description": "How a run ended.",
+      "enum": [
+        "completed",
+        "failed"
+      ],
+      "title": "RunStatus",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "One line of the run log: a run starting, or a run finishing. The event field says which.",
+  "discriminator": {
+    "mapping": {
+      "finished": "#/$defs/RunFinished",
+      "started": "#/$defs/RunStarted"
+    },
+    "propertyName": "event"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/RunStarted"
+    },
+    {
+      "$ref": "#/$defs/RunFinished"
+    }
+  ],
+  "title": "RunLogEntry"
+}

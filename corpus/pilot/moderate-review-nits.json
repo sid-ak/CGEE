@@ -1,0 +1,7 @@
+{
+  "edge_id": "pilot-moderate-review-nits",
+  "intended_closeness": "moderate",
+  "source": "seeded",
+  "condition": "The code review approved the change.",
+  "snapshot": "Pull request #322: Retry failed webhook deliveries with backoff\n\nReview by dan-o:\nNice work, this is much easier to follow than the old retry loop. A few nits inline: a typo in a log message, and I would name the constant MAX_RETRY_DELAY rather than MAX_DELAY. Happy for this to go in once those are tidied up.\n\nReview status: Comment\nCI: all checks passed.\n"
+}

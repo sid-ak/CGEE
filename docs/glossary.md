@@ -132,8 +132,8 @@ The risk register of the [v1 work plan](research/archive/work-plan-v1.md#7-risks
 
 | ID | Meaning | Listed in |
 | --- | --- | --- |
-| M1–M7 | Milestones | [GitHub issues](https://github.com/sid-ak/CGEE/issues) |
-| T01–T31 | Tasks, each a GitHub issue | [GitHub issues](https://github.com/sid-ak/CGEE/issues) |
+| M1–M7, M1.5 | Milestones. M1.5, the reproduction pilot, was added between M1 and M2 | [GitHub issues](https://github.com/sid-ak/CGEE/issues) |
+| T01–T31, T04.1, T06.1–T06.6 | Tasks, each a GitHub issue. A decimal number marks a task added after the original plan | [GitHub issues](https://github.com/sid-ak/CGEE/issues) |
 | W01–W13 | Weekly records, each a GitHub issue | [GitHub issues](https://github.com/sid-ak/CGEE/issues) |
 | WP1–WP12 | Work packages of the proposal | The proposal's [work breakdown](research/proposal.md#tbl-wbs) |
 | C01–C05 | Completion commitments, used only in the archived v1 plans | [v1 work plan](research/archive/work-plan-v1.md) |

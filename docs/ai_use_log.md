@@ -171,3 +171,106 @@ Checks:
 - `uv run pytest`: 40 tests passed. The replay tests use a real recorded server response, and two deliberate breakages were each caught by a test. A third breakage was not caught, which showed a dead comment check in the flag reader. The check was removed.
 - `uv run ruff check` and `uv run ruff format --check` now lint the whole repository, not only `src` and `tests`.
 - The batch-size probe ran on a temporary server with a larger batch limit, then the pinned server was restored and re-checked.
+
+### Run log (no task)
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Discussed logging with the researcher. After the T06 review fix stopped failed runs from leaving files in `data/`, the researcher pointed out that a failed run then left no sign that it happened. The researcher chose a separate run log, keeping records files for completed runs only.
+- Wrote the run log (`cgee.run_log`), its entry models (`RunStarted`, `RunFinished`) and exported schema, the replay runner's started and finished entries, and ADR 0005.
+- Backfilled entries for the December 4 smoke run. The run predates the log, so its code version was worked out from commit times: the runner it used was committed four minutes after the run.
+- After review, moved the server stand-ins the tests copied into one shared module (`tests/stand_ins.py`), corrected the data folder README and cut the facts it repeated from ADR 0005, and made a run that cannot read its code version stop with a clear error before any request.
+
+Checks:
+
+- `uv run pytest`: 53 tests passed. Three deliberate breakages were each caught: writing the started entry after the replays, counting `data/` changes as modified code, and not logging a failed run.
+- A test checks that the completed runs in the committed log are exactly the records files in `data/`.
+
+### T06.1 ([#84](https://github.com/sid-ak/CGEE/issues/84))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Read the proposal, the M1 results and the batch-size probe, and pointed out where the pilot conflicts with M2: the protocol and the corpus selection criteria depend on its outcome, and pilot edges drawn from the same specifications would shrink the corpus pool.
+- Created the M1.5 milestone and its task issues, and recorded M2's new dependency on it in the M2, T07 and T09 issues.
+- Asked the researcher the open design questions. The researcher chose the plan's home (ADR 0006, with changes as superseding ADRs), the flip threshold, the test for "the first call predicts the flips", the record format, the edge sources and the reasoning format.
+- Wrote ADR 0006 with the design, measures and decision rules, and the analysis script that applies the rules, before any pilot data exists.
+- Read vLLM's argument parser source to check that a flag given twice takes its last value, which the temporary server relies on.
+
+Checks:
+
+- The analysis was tested on constructed cells for each outcome, A, B and C, and against known Clopper-Pearson intervals.
+- Two deliberate breakages of the analysis (a threshold of 2, and skipping the predicts test) were each caught by a test.
+
+### T06.2 ([#86](https://github.com/sid-ak/CGEE/issues/86))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Read the Attractor specification for natural-language routing questions. Its edge conditions are code-evaluated expressions, and its only natural-language routing questions are a "Tests passing?" gate label and a review gate's Approve and Fix choice.
+- Wrote eight candidate pilot edges: seven seeded, and one from the specification's review gate. With the smoke-test edge, the candidates cover each closeness class three times.
+
+Checks:
+
+- Screened the nine candidates on the pilot server. Only the smoke-test edge landed in the moderate class, so four more candidates were written and screened. The set run was every close and moderate edge (three and two) plus the three edges written as clear: eight edges. The researcher asked for the pilot steps to be run end to end, so the set followed the band rules rather than a separate approval. The screening records are in `data/pilot/screening/`.
+
+### T06.3 ([#87](https://github.com/sid-ak/CGEE/issues/87))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Wrote the pilot runner (`cgee.pilot`), the pilot record model and its exported schema, and the temporary server's manifest, and made `serve.sh` pass extra arguments on to vLLM.
+- Moved the run logging that the replay runner did into one shared function (`record_run`), so the pilot runner reuses it rather than copying it.
+- After review, made the replay's request wait for every background request's first streamed output and count only those still in flight, read the verdict word from the text so `: yes` and `yes.` count, and made `run` skip cells that already have records, so a failed cell can be rerun without duplicating the others. A second review led to one shared cell-key helper, and to background streams that raise on an error chunk or on ending without output.
+
+Checks:
+
+- `uv run pytest`: 102 tests passed, using the recorded server response and a constructed reasoning answer. The mixed-load test checks that each replay's request is sent only after all 15 background requests have streamed their first output, and that all 15 are still running when it is sent.
+- Three deliberate breakages were each caught: reading the first verdict marker instead of the last, counting only one spelling of "yes", and creating the records folder before a run's replays succeed.
+- After review, five more deliberate breakages were each caught: sending the replay's request without waiting for background output, counting every background request rather than those running, never skipping completed cells, reading the verdict from the marker itself, and the earlier spelling match for "yes". Ignoring stream errors and accepting an empty stream were each caught too.
+- A copy of `serve.sh` with `vllm` replaced by `echo`, run with bash 5, showed that no extra arguments leave the pinned command unchanged and that extra arguments come last.
+- The pilot commands in the usage guide were run against the server, as T06.4 records.
+
+### T06.4 ([#88](https://github.com/sid-ak/CGEE/issues/88))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Ran the reproduction pilot from the local machine through an SSH tunnel, after the researcher started the VM: started the temporary server, screened the edges, ran all 32 cells (8 edges, 960 replays) and ran the analysis.
+- Restored the pinned server afterwards and checked it with the probe.
+- Committed the four extra candidates only after the run had started. All four edge files were uncommitted until then, so ten run log entries are marked as modified code: the eight screening runs of those candidates and the first two cells of the full run. The program code was unchanged throughout.
+
+Checks:
+
+- Before screening, checked against the live server that vLLM used `--max-num-seqs 16` and that the first streamed chunk arrives once the answer has started. Both are recorded in `configs/pilot_server.yaml`.
+- No run failed, and the pilot server's log had no errors, so no background stream ended in an error while the pilot ran on the code before the stream-error check was added.
+- `uv run python -m cgee.pilot_analysis` gave outcome C: no cell had a minority answer, so no close-call edge had a meaningful flip.
+
+### T06.5 ([#90](https://github.com/sid-ak/CGEE/issues/90))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Showed the researcher where the build-warnings answers split under load: the same first 51 tokens, then one word, then opposite verdicts. The researcher judged that a flip across load conditions is non-determinism under realistic conditions, since a pipeline cannot choose its server's load.
+- Wrote ADR 0007, with a varied load level, pooled cells across all loads, and ADR 0006's rules applied to both, and committed it before any follow-up call.
+- Turned the pilot's background traffic into one class used by both the mixed and the varied load, added load selection and an output folder to the runner, and added a baseline folder, pooled cells and a share-based threshold to the analysis.
+- Merged #89 at the researcher's request, then ran the 16 varied cells (480 replays) through an SSH tunnel after the researcher started the VM, ran the analysis, and restored the pinned server.
+
+Checks:
+
+- `uv run pytest`: 110 tests passed. Five deliberate breakages were each caught: recording 15 in flight instead of counting, making varied replays wait for all background output, a fixed count of 3 instead of a share, pooling that keeps loads apart, and ignoring the baseline folder.
+- `uv run python -m cgee.pilot_analysis` regenerated the first pilot's results byte for byte after the analysis changes.
+- No run failed, and the pilot server's log had no errors.
+
+### T06.6 ([#92](https://github.com/sid-ak/CGEE/issues/92))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Showed the researcher that both no answers of the varied run were sent with 10 or more background requests running, and that the record's count at send time could not say what the server was doing when an answer forked. The researcher chose the design: build-warnings alone at 200 replays per format, 10 to 15 running requests held by 10 steady and 5 pausing workers, a per-answer timeline, and the work added to PR #91.
+- Wrote ADR 0008 and committed it before any call.
+- Added per-worker idle gaps, the high load, streamed replays rebuilt into the unstreamed response shape, a timeline in each high-load record, and a `check-streaming` command. Ran the check on the quiet pilot server before the run and recorded it in `configs/pilot_server.yaml`.
+- At the researcher's request, added an environment section, generated from the records, manifests and run log, to every pilot results file, so each results file states what it was produced on.
+- Added the fork analysis and further pooled folders to `cgee.pilot_analysis`, in a separate worktree so the run's checkout stayed unchanged.
+- Ran the 2 high-load cells (400 replays) after the researcher started the VM, ran the analysis, and restored the pinned server.
+
+Checks:
+
+- `uv run pytest`: 130 tests passed. Fifteen deliberate breakages were each caught, among them replays that skip the wait for background traffic, an empty timeline, all 15 workers pausing, records built before background requests finished, a streaming check that always reports identical, forks taken from the first rather than the nearest majority answer, and pooled cells that keep unanalysed edges.
+- A trial of 3 replays per format into a scratch folder and log, before the run, showed that background requests still running at the end of an answer had no counts. Records are now built once the traffic stops.
+- Regenerating the two earlier results files added the environment section and changed nothing else.
+- Both runs are logged with commit `0fb073c` and no uncommitted changes. `uv run python -m cgee.probe 10` on the restored pinned server printed `distinct results across 10 runs: 1`, with the reference logprob.

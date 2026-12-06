@@ -1,0 +1,7 @@
+{
+  "edge_id": "pilot-moderate-implementation-complete",
+  "intended_closeness": "moderate",
+  "source": "seeded",
+  "condition": "The implementation of the ticket is complete.",
+  "snapshot": "Ticket SHOP-214: Add a 'remember me' option to the login form. The session must last 30 days when the box is ticked, and the setting must be covered by tests.\n\n$ git diff --stat main\n src/auth/login_form.tsx       | 18 +++++++++++++++---\n src/auth/session.ts           | 11 +++++++++--\n tests/auth/session.test.ts    | 24 ++++++++++++++++++++++++\n 3 files changed, 46 insertions(+), 7 deletions(-)\n\n$ git diff main -- src/auth/session.ts\n+export const REMEMBER_ME_DAYS = 30;\n+export function sessionLifetime(rememberMe: boolean): number {\n+  // TODO: read the default lifetime from config instead of hard-coding it\n+  return rememberMe ? REMEMBER_ME_DAYS * 24 * 60 * 60 : 8 * 60 * 60;\n+}\n\n$ npm test -- tests/auth\n PASS tests/auth/session.test.ts (3 tests)\nTests: 3 passed, 3 total\n"
+}

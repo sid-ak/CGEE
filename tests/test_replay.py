@@ -1,14 +1,10 @@
-"""Tests for the server client and the replay runner, using a recorded server response and no network.
+"""Tests for the server client and the replay runner, using a recorded server response and no network."""
 
-The recorded response in fixtures/chat_response.json is a real reply from the pinned server to the
-smoke-test edge.
-"""
-
-import json
 import math
 from pathlib import Path
 
 import pytest
+from stand_ins import SMOKE_EDGE, ask_failing_after, load_recorded_response, recorded_ask
 
 from cgee.replay import (
     build_record,
@@ -21,20 +17,6 @@ from cgee.replay import (
 )
 from cgee.schemas import DecisionRecord
 from cgee.serving import build_chat_request, load_server_settings, read_launch_flag
-
-REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-SMOKE_EDGE = REPOSITORY_ROOT / "corpus" / "smoke" / "tests-pass.json"
-RECORDED_RESPONSE = Path(__file__).parent / "fixtures" / "chat_response.json"
-
-
-def load_recorded_response() -> dict:
-    """Return the recorded chat-completion response used in place of a live server."""
-    return json.loads(RECORDED_RESPONSE.read_text(encoding="utf-8"))
-
-
-def recorded_ask(body: dict, endpoint: str) -> tuple[dict, float]:
-    """Stand in for the server: return the recorded response and a fixed latency."""
-    return load_recorded_response(), 12.5
 
 
 def test_server_settings_come_from_the_manifest_and_launch_script() -> None:
@@ -111,7 +93,7 @@ def test_record_from_a_recorded_response_is_a_valid_single_shot_record() -> None
 
 def test_run_writes_one_valid_record_per_replay(tmp_path: Path) -> None:
     """A run of three replays writes three schema-valid lines, numbered 0 to 2, to a new file."""
-    records_path = run_replays(SMOKE_EDGE, 3, tmp_path, ask=recorded_ask)
+    records_path = run_replays(SMOKE_EDGE, 3, tmp_path, tmp_path / "run_log.jsonl", ask=recorded_ask)
     lines = records_path.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 3
     replay_indexes = []
@@ -122,18 +104,11 @@ def test_run_writes_one_valid_record_per_replay(tmp_path: Path) -> None:
     assert "3 replays, 1 distinct" in summarize(records_path)
 
 
-def test_failed_run_writes_no_file(tmp_path: Path) -> None:
-    """A run whose server fails partway through raises and leaves no file in the output folder."""
-    calls = []
-
-    def ask_then_fail(body: dict, endpoint: str) -> tuple[dict, float]:
-        """Answer the first request from the recording, then fail as an unreachable server would."""
-        calls.append(body)
-        if len(calls) > 1:
-            raise ConnectionError("server unreachable")
-        return recorded_ask(body, endpoint)
-
+def test_failed_run_writes_no_records_file(tmp_path: Path) -> None:
+    """A run whose server fails partway through raises and leaves no records file behind."""
+    ask, requests = ask_failing_after(1)
+    records_dir = tmp_path / "records"
     with pytest.raises(ConnectionError):
-        run_replays(SMOKE_EDGE, 3, tmp_path, ask=ask_then_fail)
-    assert len(calls) == 2
-    assert list(tmp_path.iterdir()) == []
+        run_replays(SMOKE_EDGE, 3, records_dir, tmp_path / "run_log.jsonl", ask=ask)
+    assert len(requests) == 2
+    assert not records_dir.exists()

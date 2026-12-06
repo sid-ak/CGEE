@@ -1,0 +1,7 @@
+{
+  "edge_id": "pilot-clear-tests-red",
+  "intended_closeness": "clear",
+  "source": "seeded",
+  "condition": "The test suite output shows that all tests passed.",
+  "snapshot": "$ pytest\n============================= test session starts ==============================\ncollected 52 items\n\ntests/test_api.py .............F............                              [ 50%]\ntests/test_models.py .........F.....F..........                           [100%]\n\n=================================== FAILURES ===================================\n____________________________ test_create_order_total ____________________________\n    assert order.total == Decimal(\"19.98\")\nE   AssertionError: assert Decimal('19.97') == Decimal('19.98')\n=========================== short test summary info ============================\nFAILED tests/test_api.py::test_create_order_total\nFAILED tests/test_models.py::test_discount_rounding\nFAILED tests/test_models.py::test_tax_exempt_customer\n========================= 3 failed, 49 passed in 3.41s =========================\n"
+}

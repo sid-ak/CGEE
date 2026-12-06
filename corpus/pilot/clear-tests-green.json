@@ -1,0 +1,7 @@
+{
+  "edge_id": "pilot-clear-tests-green",
+  "intended_closeness": "clear",
+  "source": "seeded",
+  "condition": "The test suite output shows that all tests passed.",
+  "snapshot": "$ pytest\n============================= test session starts ==============================\ncollected 52 items\n\ntests/test_api.py ..........................                              [ 50%]\ntests/test_models.py ..........................                           [100%]\n\n============================== 52 passed in 3.07s ==============================\n"
+}
