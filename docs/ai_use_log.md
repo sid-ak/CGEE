@@ -274,3 +274,19 @@ Checks:
 - A trial of 3 replays per format into a scratch folder and log, before the run, showed that background requests still running at the end of an answer had no counts. Records are now built once the traffic stops.
 - Regenerating the two earlier results files added the environment section and changed nothing else.
 - Both runs are logged with commit `0fb073c` and no uncommitted changes. `uv run python -m cgee.probe 10` on the restored pinned server printed `distinct results across 10 runs: 1`, with the reference logprob.
+
+### T06.7 ([#94](https://github.com/sid-ak/CGEE/issues/94))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- At the researcher's request for one more run "at 15 requests always", created T06.7, wrote ADR 0009 and committed it with the code before any call. The design, build-warnings in both formats at 200 replays, followed ADR 0008 so that the two runs differ only in the load.
+- Added a constant load, in which all 15 background workers send without pause, with the high load's streaming and timeline. The loads that record a timeline are now one shared constant used by the runner and the record format.
+- Ran the 2 constant-load cells (400 replays) after the researcher started the VM, and ran the analysis.
+- The researcher had meant 15 requests producing output throughout, not 15 on the server. Checked against the one-word cell's timelines: all 15 were on the server at every send, and all 15 were producing at 71 of 200. Reported this, with a design that would hold 15 producing for a whole answer. The run finished before the researcher chose whether to stop it, and is kept as recorded under ADR 0009.
+- Added the constant-load run to the Milestone 1.5 explanation.
+
+Checks:
+
+- `uv run pytest`: 133 tests passed. Breaking the constant load's pauses, and leaving it out of the loads that run under background traffic, were each caught.
+- Regenerating the four results files changed nothing.
+- Both runs are logged with commit `63db68f` and no uncommitted changes. The VM was stopped before the pinned server was restored, so it must be restored and probed when the VM next starts.

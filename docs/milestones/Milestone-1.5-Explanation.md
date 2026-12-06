@@ -42,16 +42,17 @@ Milestone 1.5 puts the three conditions back, one at a time and together, and me
 - A pilot plan, written as an ADR and committed before any pilot call, fixes the design, the measures and the rules that turn the data into an outcome.
 - Eight provisional pilot edges cover clear, moderate and close-call confidence. They are chosen by the model's own probability, which is allowed only because they never enter the study corpus.
 - A temporary server differs from the pinned one in one flag, so that up to 16 requests share a batch.
-- A pilot runner asks each edge in two answer formats, a one-word answer and a short reasoning that ends in a verdict, under four levels of server load.
+- A pilot runner asks each edge in two answer formats, a one-word answer and a short reasoning that ends in a verdict, under five levels of server load.
 - A pilot analysis computes the flip measures, applies the rules, and writes a results file that names the environment it was produced on.
 
-Three runs were made, each with its own plan committed before it:
+Four runs were made, each with its own plan committed before it:
 
 | Run | Plan | Replays | Outcome within one load | Outcome across loads |
 |---|---|---|---|---|
 | Pilot: 8 edges, quiet and busy server | [ADR 0006](../decisions/0006-reproduction-pilot.md) | 960 | C | not in its plan |
 | Follow-up: 8 edges, load varying from 1 to 15 requests | [ADR 0007](../decisions/0007-varied-load-follow-up-pilot.md) | 480 | C | B |
 | High load: 1 edge, 10 to 15 requests | [ADR 0008](../decisions/0008-high-load-pilot.md) | 400 | B | B |
+| Constant load: 1 edge, 15 requests always on the server | [ADR 0009](../decisions/0009-constant-load-pilot.md) | 400 | B | B |
 
 The final reading is B: decisions do flip on this stack under realistic load, and the first answer's confidence does not predict which ones.
 
@@ -70,13 +71,13 @@ Milestone 1.5 builds on Milestone 1's server client, run log and start script, a
 | [Temporary Server](#temporary-server) | The pinned server with one flag changed, and its manifest |
 | [Pilot Runner](#pilot-runner) | Asks each edge under each load and answer format, and records every answer |
 | [Pilot Analysis](#pilot-analysis) | The measures, the rules, pooled cells, forks and the environment section |
-| [Results](#results) | What the three runs found |
+| [Results](#results) | What the four runs found |
 
 ### Pilot Plan
 
 #### Pre-Registration (ADR 0006)
 
-A pre-registered plan is written down before the data it governs exists, so the data cannot shape the rules it is judged by. The pilot's plan is an ADR, committed before any pilot call. A change to it is a new ADR rather than an edit, so every change keeps its reason and its place in the history: ADR 0007 and ADR 0008 each add a follow-up run without changing what ADR 0006 decided.
+A pre-registered plan is written down before the data it governs exists, so the data cannot shape the rules it is judged by. The pilot's plan is an ADR, committed before any pilot call. A change to it is a new ADR rather than an edit, so every change keeps its reason and its place in the history: ADRs 0007, 0008 and 0009 each add a follow-up run without changing what ADR 0006 decided.
 
 #### Design (ADR 0006)
 
@@ -115,11 +116,13 @@ A meaningful flip is at least 3 minority answers in 30, a share of at least 10%.
 2. A: the predicts test holds. Every cell with a meaningful flip has a first-call probability between 0.3 and 0.7, so the first answer's confidence locates the unstable decisions and the gate goes ahead as proposed.
 3. B: the predicts test fails. Decisions flip where the first answer was confident, so the study uses the instability-gated fallback, which gates on each edge's measured instability rather than on the first call's confidence.
 
-#### Follow-Ups (ADR 0007, ADR 0008)
+#### Follow-Ups (ADR 0007 to ADR 0009)
 
 ADR 0007 adds a third load, `varied`, and a second way to count: pooled cells, which hold every replay of one edge and format across every load. A pipeline cannot choose how busy its server is when a question arrives, so a yes on a quiet server and a no on a busy one is a flip from the pipeline's point of view, even when each load on its own is consistent. The threshold for a pooled cell is the same 10% share, scaled to its size.
 
 ADR 0008 adds a fourth load, `high`, which holds 10 to 15 requests on the server throughout, runs the one edge that flipped 200 times per format, and records a timeline of every answer.
+
+ADR 0009 adds a fifth load, `constant`, which keeps all 15 background requests on the server throughout, and runs the same edge the same way. It asks whether the flips need the number of running requests to move.
 
 ### Pilot Edges
 
@@ -205,6 +208,7 @@ The reasoning question asks for a short explanation and the fixed last line. Thi
 | `mixed` | 15, started afresh for each replay | Once every background request has started output, and the next replay waits until they all finish | Pilot |
 | `varied` | 15 workers for the whole cell, each pausing 0 to 3 seconds at random before each request | After a random gap of 0.5 to 3 seconds | Follow-up |
 | `high` | 15 workers for the whole cell: 10 never pause, 5 pause 0 to 3 seconds | After a random gap of 0.5 to 3 seconds, once every worker is running | High load |
+| `constant` | 15 workers for the whole cell, none pausing | As under `high` | Constant load |
 
 Each record states how many background requests were in flight when its request was sent: those whose first output had arrived and that had not finished.
 
@@ -233,7 +237,7 @@ Every random draw comes from a seeded generator, one per worker. Under the varie
 
 #### Timeline (`src/cgee/pilot.py`, `src/cgee/serving.py`)
 
-Under the high load, each replay's own answer is streamed too, and the record gains:
+Under the high and constant loads, each replay's own answer is streamed too, and the record gains:
 
 - `token_times_ms`: the arrival time of each answer token, in milliseconds after the request was sent.
 - `background_timeline`: every background request on the server at some point during the answer, with when it was sent, when its first output arrived, when it finished, and its prompt and output token counts.
@@ -246,7 +250,7 @@ The pilot record is its own format, alongside the decision record rather than a 
 
 - A verdict comes with its position and probability, or none of the three is set.
 - A sequential replay has no background requests, and a mixed-load replay has at least one.
-- Only a high-load replay has a timeline, and it has one arrival time per answer token.
+- Only a high-load or constant-load replay has a timeline, and it has one arrival time per answer token.
 
 Each cell is one run, logged through Milestone 1's `record_run`, and its records file is written only when all its replays succeed. `run` skips any cell that already has a records file, so after a failure the same command runs the failed cell again and continues, without running a completed cell twice.
 
@@ -295,9 +299,20 @@ With 10 to 15 requests running, the reasoning answer flips 36 times in 200 withi
 
 The timeline shows the minority answers leaving the majority's path at only five tokens: 8, 30, 49, 50 and 51. At each fork 10 to 15 background requests were producing output, the same range as for the majority answers at the same token, so the number of requests running does not predict a flip. The answers part in the middle of the reasoning, well before the verdict, whose probability of 0.99 on the first call gave no sign of it.
 
+#### Constant Load (`analysis/pilot_constant/results.md`)
+
+| Cell | Answers | Minority share (95% interval) | First-call probability |
+|---|---|---|---|
+| Build-warnings, reasoning | yes 149, no 51 | 25.5% (19.6% to 32.1%) | 0.9933 |
+| Build-warnings, one word | yes 200 | 0% (0% to 1.8%) | 0.5626 |
+
+With all 15 background requests on the server at every send, the reasoning answer flips 51 times in 200: outcome B within the cells and pooled. The interval overlaps the high load's 12.9% to 24.0%, so the run detects no difference between a moving and a fixed number of requests. Holding the number at 15 did not stop the flips.
+
+Fifteen on the server is not fifteen producing output. A request that replaces a finished one reads its prompt first, for a fraction of a second, before its output starts. At the send of the 200 one-word replays, all 15 were on the server every time, and all 15 were producing output 71 times. At the minority answers' forks, 12 to 15 background requests were producing output, and in 24 of the 51 all 15 were, with none reading a prompt. The majority answers at the same tokens met 11 to 15. The forks fall at seven tokens: 8, 30, 47, 49, 50, 51 and 59.
+
 ## Learnings
 
-Eight problems surfaced while building and running this milestone. Each one changed the code, the plan or the way runs are made.
+Nine problems surfaced while building and running this milestone. Each one changed the code, the plan or the way runs are made.
 
 1. Waiting for every background request to start was not proof that the replay arrived after them. The first mixed-load design released the replay once all workers had been started, which says nothing about whether their requests had reached the server. The replay now waits for each background request's first streamed output, and counts only the requests running at the moment it is sent.
 2. Rerunning after a failure would have run completed cells again. `run` now skips any cell with a records file, so the same command resumes where a run stopped.
@@ -307,6 +322,7 @@ Eight problems surfaced while building and running this milestone. Each one chan
 6. The answer format changed the verdict itself, not only its stability. The review-approve edge said yes at 0.59 in one word and no, at almost 0, after reasoning. Build-warnings said yes at 0.56 in one word and yes at 0.99 after reasoning, and only the reasoning answer flipped under load.
 7. A trial of the timeline showed that background requests still running when an answer ended had no finish time or token counts. Records under the high load are now built after the background traffic stops, when every request has reported its counts.
 8. The first environment section counted every run in every folder the analysis read: 50 runs, 2 with uncommitted changes, for a results file built from 8 runs, none of them modified. It now describes only the records the results use.
+9. The constant load was meant to hold 15 background requests running throughout an answer. As built, it holds 15 on the server, and the number producing output dips whenever a new request reads its prompt. Holding 15 producing for a whole answer needs background requests started together, with fixed output lengths, and replays sent only while none of them can finish.
 
 ## Try It Out
 
@@ -320,12 +336,13 @@ Run these from the repository root, with [uv](https://docs.astral.sh/uv/) instal
 
     All pass. They use stand-ins for the server, including background requests that report their first output on a timer.
 
-2. Regenerate all three results files from the raw records and confirm they are unchanged:
+2. Regenerate all four results files from the raw records and confirm they are unchanged:
 
     ```bash
     uv run python -m cgee.pilot_analysis
     uv run python -m cgee.pilot_analysis --data-dir data/pilot_varied --baseline-dir data/pilot --results analysis/pilot_varied/results.md
     uv run python -m cgee.pilot_analysis --data-dir data/pilot_high --baseline-dir data/pilot --pool-dir data/pilot_varied --results analysis/pilot_high/results.md
+    uv run python -m cgee.pilot_analysis --data-dir data/pilot_constant --baseline-dir data/pilot --pool-dir data/pilot_varied --pool-dir data/pilot_high --results analysis/pilot_constant/results.md
     git diff --exit-code analysis/
     ```
 
@@ -334,10 +351,10 @@ Run these from the repository root, with [uv](https://docs.astral.sh/uv/) instal
 3. List the outcomes:
 
     ```bash
-    grep "^## " analysis/pilot/results.md analysis/pilot_varied/results.md analysis/pilot_high/results.md | grep -i outcome
+    grep "^## " analysis/pilot/results.md analysis/pilot_varied/results.md analysis/pilot_high/results.md analysis/pilot_constant/results.md | grep -i outcome
     ```
 
-    C for the pilot, C within cells and B pooled for the follow-up, and B both ways for the high-load run.
+    C for the pilot, C within cells and B pooled for the follow-up, and B both ways for the high-load and constant-load runs.
 
 4. Compare a yes and a no answer from the high-load run:
 
@@ -366,7 +383,7 @@ Run these from the repository root, with [uv](https://docs.astral.sh/uv/) instal
 The outcome is B, so the evidence points to the instability-gated fallback: gating on each edge's measured instability rather than on the first answer's confidence. The researcher decides the direction before Milestone 2 starts. Milestone 2 builds the frozen edge corpus, and takes from this milestone:
 
 - Its selection criteria: close calls alone do not locate flips, and a confident reasoning answer can flip under load.
-- Its serving setup: the flips appear with batching under varying load, not on the pinned server.
+- Its serving setup: the flips appear with batching on a busy server, whether the number of requests on it moves or stays at 15, and not on the pinned server.
 - Its answer format: reasoning answers flip where one-word answers on the same edge do not.
 - Its measurement of the noise floor: a flip rate, counted within and across loads, with intervals.
 - Its code: the pilot runner's background traffic and timeline, and the analysis's pooled cells and environment section.
