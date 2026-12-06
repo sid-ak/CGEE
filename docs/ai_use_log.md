@@ -256,3 +256,21 @@ Checks:
 - `uv run pytest`: 110 tests passed. Five deliberate breakages were each caught: recording 15 in flight instead of counting, making varied replays wait for all background output, a fixed count of 3 instead of a share, pooling that keeps loads apart, and ignoring the baseline folder.
 - `uv run python -m cgee.pilot_analysis` regenerated the first pilot's results byte for byte after the analysis changes.
 - No run failed, and the pilot server's log had no errors.
+
+### T06.6 ([#92](https://github.com/sid-ak/CGEE/issues/92))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Showed the researcher that both no answers of the varied run were sent with 10 or more background requests running, and that the record's count at send time could not say what the server was doing when an answer forked. The researcher chose the design: build-warnings alone at 200 replays per format, 10 to 15 running requests held by 10 steady and 5 pausing workers, a per-answer timeline, and the work added to PR #91.
+- Wrote ADR 0008 and committed it before any call.
+- Added per-worker idle gaps, the high load, streamed replays rebuilt into the unstreamed response shape, a timeline in each high-load record, and a `check-streaming` command. Ran the check on the quiet pilot server before the run and recorded it in `configs/pilot_server.yaml`.
+- At the researcher's request, added an environment section, generated from the records, manifests and run log, to every pilot results file, so each results file states what it was produced on.
+- Added the fork analysis and further pooled folders to `cgee.pilot_analysis`, in a separate worktree so the run's checkout stayed unchanged.
+- Ran the 2 high-load cells (400 replays) after the researcher started the VM, ran the analysis, and restored the pinned server.
+
+Checks:
+
+- `uv run pytest`: 130 tests passed. Fifteen deliberate breakages were each caught, among them replays that skip the wait for background traffic, an empty timeline, all 15 workers pausing, records built before background requests finished, a streaming check that always reports identical, forks taken from the first rather than the nearest majority answer, and pooled cells that keep unanalysed edges.
+- A trial of 3 replays per format into a scratch folder and log, before the run, showed that background requests still running at the end of an answer had no counts. Records are now built once the traffic stops.
+- Regenerating the two earlier results files added the environment section and changed nothing else.
+- Both runs are logged with commit `0fb073c` and no uncommitted changes. `uv run python -m cgee.probe 10` on the restored pinned server printed `distinct results across 10 runs: 1`, with the reference logprob.
