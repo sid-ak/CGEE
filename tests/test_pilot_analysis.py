@@ -1,5 +1,6 @@
 """Tests for the pilot analysis: the measures, the interval, and the decision rules on constructed cells."""
 
+import json
 import math
 from pathlib import Path
 
@@ -10,17 +11,22 @@ from cgee.pilot import build_pilot_record, load_pilot_settings
 from cgee.pilot_analysis import (
     clopper_pearson,
     decide,
+    environment_section,
     first_divergence,
     flip_rate,
+    follow_up_report,
+    fork_table,
     is_meaningful_flip,
     minority_count,
+    only_analysed_edges,
     pool_cells,
     read_cells,
     report,
     screening_classes,
+    server_state_at,
     summarize_cells,
 )
-from cgee.schemas import AnswerFormat, Load, PilotRecord
+from cgee.schemas import AnswerFormat, BackgroundSpan, Load, PilotRecord
 
 
 def make_cell(edge_id: str, load: Load, answers: list[tuple[str, float]]) -> list[PilotRecord]:
@@ -214,3 +220,174 @@ def test_meaningful_share_scales_with_the_number_of_replays() -> None:
     assert not is_meaningful_flip({"minority": 2, "replays": 30})
     assert is_meaningful_flip({"minority": 9, "replays": 90})
     assert not is_meaningful_flip({"minority": 8, "replays": 90})
+
+
+# A background request that produces output from 100 ms to 900 ms after the replay is sent, and one
+# that reads its 800-token prompt from 150 ms until its output starts at 400 ms.
+PRODUCING = BackgroundSpan(
+    sent_ms=-500, first_output_ms=100, finished_ms=900, prompt_tokens=300, completion_tokens=64
+)
+READING = BackgroundSpan(
+    sent_ms=150, first_output_ms=400, finished_ms=950, prompt_tokens=800, completion_tokens=64
+)
+
+
+def high_record(replay_index: int, tokens: list[str], timeline: list[BackgroundSpan]) -> PilotRecord:
+    """Return a high-load reasoning record whose tokens arrive 100 ms apart, with the given timeline."""
+    edge = {"edge_id": "close", "condition": "The tests passed.", "snapshot": "1 passed"}
+    token_times_ms = []
+    for index in range(len(tokens)):
+        token_times_ms.append(100.0 * (index + 1))
+    return build_pilot_record(
+        edge,
+        reasoning_response(tokens, math.log(0.9), math.log(0.1)),
+        replay_index,
+        "pilot-close-high",
+        load_pilot_settings(),
+        1000.0,
+        Load.HIGH,
+        AnswerFormat.REASONING,
+        12,
+        token_times_ms,
+        timeline,
+    )
+
+
+YES_TOKENS = ["Clean", " build", ".", " Final answer:", " yes"]
+NO_TOKENS = ["Clean", " build", " but", " warnings", ".", " Final answer:", " no"]
+
+
+def test_server_state_counts_producing_and_reading_requests() -> None:
+    """At 50 ms the first request still reads its prompt; at 200 ms it produces while the second reads."""
+    record = high_record(0, YES_TOKENS, [PRODUCING, READING])
+    assert server_state_at(record, 50) == {"producing": 0, "reading": 1, "prompt_tokens_read": 300}
+    assert server_state_at(record, 200) == {"producing": 1, "reading": 1, "prompt_tokens_read": 800}
+    assert server_state_at(record, 400) == {"producing": 2, "reading": 0, "prompt_tokens_read": 0}
+    assert server_state_at(record, 950) == {"producing": 0, "reading": 0, "prompt_tokens_read": 0}
+
+
+def test_fork_is_the_first_token_off_the_majoritys_path() -> None:
+    """A no answer forks where it leaves its nearest yes answer, token 2, not the first one, token 0."""
+    records = [
+        high_record(0, ["Tidy"] + YES_TOKENS[1:], [PRODUCING]),
+        high_record(1, YES_TOKENS, [PRODUCING]),
+        high_record(2, NO_TOKENS, [PRODUCING, READING]),
+    ]
+    lines = fork_table(records)
+    assert len(lines) == 3
+    assert lines[2].startswith(
+        '| 2 | no | 2 | `"."` → `" but"` | 12 | 1 | 1 | 800 | 1 / 1 / 1 | 0 / 0 / 0 | 0 / 0 / 0 |'
+    )
+
+
+def test_no_minority_means_no_forks() -> None:
+    """A cell where every replay agrees has nothing to fork from."""
+    records = [high_record(0, YES_TOKENS, [PRODUCING]), high_record(1, YES_TOKENS, [PRODUCING])]
+    assert fork_table(records) == ["Every replay took the majority route, so there are no forks."]
+
+
+def test_a_tie_has_no_majority() -> None:
+    """With as many yes as no answers there is no majority path, so no fork is reported."""
+    records = [high_record(0, YES_TOKENS, [PRODUCING]), high_record(1, NO_TOKENS, [PRODUCING])]
+    assert fork_table(records) == ["The two routes tie, so the cell has no majority to fork from."]
+
+
+def test_pooling_keeps_only_the_analysed_edges() -> None:
+    """Pooled cells of edges the run did not ask about are left out of its pooled outcome."""
+    baseline = cells_for({"close": (0.55, 0), "other": (0.9, 0)})
+    high = {("close", Load.HIGH, AnswerFormat.REASONING): [high_record(0, YES_TOKENS, [PRODUCING])]}
+    kept = only_analysed_edges(pool_cells([baseline, high]), high)
+    assert list(kept) == [("close", None, AnswerFormat.REASONING)]
+
+
+def test_follow_up_title_follows_the_load() -> None:
+    """A high-load run is titled as one, names its extra pooled folder, and counts every folder."""
+    baseline = cells_for({"close": (0.55, 0)})
+    varied = {("close", Load.VARIED, AnswerFormat.ONE_WORD): make_cell("close", Load.VARIED, split(4, 0.5))}
+    summaries = summarize_cells(varied, baseline)
+    pooled = summarize_cells(pool_cells([baseline, varied]), baseline)
+    text = follow_up_report(summaries, pooled, {"close": "close"}, Path("v"), Path("b"), [])
+    assert text.startswith("# Varied-Load Follow-Up Results")
+    assert "under every load in both folders." in text
+
+    high = {("close", Load.HIGH, AnswerFormat.ONE_WORD): make_cell("close", Load.VARIED, split(4, 0.5))}
+    high_summaries = summarize_cells(high, baseline)
+    text = follow_up_report(high_summaries, pooled, {"close": "close"}, Path("h"), Path("b"), [Path("v")])
+    assert text.startswith("# High-Load Pilot Results")
+    assert "Pooled cells also take the records in `v/`." in text
+    assert "under every load in all 3 folders." in text
+
+
+def write_run_log(run_log: Path, run_id: str, commit: str, modified: bool) -> None:
+    """Append a started and a completed entry for one run to a run log."""
+    started = {
+        "schema_version": 1,
+        "run_id": run_id,
+        "recorded_at": "2026-12-05T00:00:00Z",
+        "backfilled": False,
+        "note": None,
+        "event": "started",
+        "tool": "cgee.pilot",
+        "policy": "single_shot",
+        "edge_id": "close",
+        "edge_file": "corpus/pilot/close.json",
+        "snapshot_hash": "0" * 64,
+        "replays_requested": 30,
+        "output_file": "data/pilot/x.jsonl",
+        "serving_manifest": "configs/pilot_server.yaml",
+        "code_commit": commit,
+        "code_modified": modified,
+    }
+    finished = {
+        "schema_version": 1,
+        "run_id": run_id,
+        "recorded_at": "2026-12-05T00:01:00Z",
+        "backfilled": False,
+        "note": None,
+        "event": "finished",
+        "status": "completed",
+        "replays_collected": 30,
+        "output_file": "data/pilot/x.jsonl",
+        "error": None,
+    }
+    with run_log.open("a", encoding="utf-8") as log:
+        log.write(json.dumps(started) + "\n")
+        log.write(json.dumps(finished) + "\n")
+
+
+def test_environment_names_the_model_stack_and_each_runs_code(tmp_path: Path) -> None:
+    """The section reads the model from the records, the stack from the manifests, the code from the log."""
+    cells = cells_for({"close": (0.55, 0)})
+    run_log = tmp_path / "run_log.jsonl"
+    write_run_log(run_log, "pilot-close-sequential", "a" * 40, False)
+    write_run_log(run_log, "pilot-close-mixed", "b" * 40, True)
+    records = []
+    for cell_records in cells.values():
+        records.extend(cell_records)
+    rows = {}
+    for line in environment_section(records, run_log):
+        if line.startswith("| ") and not line.startswith("| Item"):
+            item, value = line[2:-2].split(" | ", 1)
+            rows[item] = value
+    assert rows["Model"] == "Qwen/Qwen3.5-9B, revision `c202236235762e1c871ad0ccb60c8ee5ba337b9a`"
+    assert (
+        rows["Serving manifest"] == "`configs/pilot_server.yaml`, built on `configs/serving_environment.yaml`"
+    )
+    assert rows["Server flags changed"] == "`--max-num-seqs 16`"
+    assert rows["GPU"].startswith("NVIDIA A40")
+    assert rows["Runs"] == (
+        "2 runs, 2 logged as completed. Code commits: `aaaaaaa` (1), `bbbbbbb` (1). "
+        "Runs with uncommitted changes: 1."
+    )
+
+
+def test_environment_reports_runs_missing_from_the_log(tmp_path: Path) -> None:
+    """A run with records but no log entry is reported, not silently left out."""
+    cells = cells_for({"close": (0.55, 0)})
+    run_log = tmp_path / "run_log.jsonl"
+    write_run_log(run_log, "pilot-close-sequential", "a" * 40, False)
+    records = []
+    for cell_records in cells.values():
+        records.extend(cell_records)
+    runs = environment_section(records, run_log)[-1]
+    assert runs.endswith("Runs missing from the run log: 1. |")

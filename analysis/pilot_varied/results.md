@@ -54,3 +54,19 @@ Each row holds every replay of one edge and answer format, under every load in b
 
 - meaningful flips on close-call edges: pilot-moderate-build-warnings/reasoning/pooled
 - pilot-moderate-build-warnings/reasoning/pooled flips with a first-call probability of 0.9933
+
+## Environment
+
+Read from the records above, the manifests they name, and `data/run_log.jsonl`.
+
+| Item | Value |
+| --- | --- |
+| Model | Qwen/Qwen3.5-9B, revision `c202236235762e1c871ad0ccb60c8ee5ba337b9a` |
+| Serving manifest | `configs/pilot_server.yaml`, built on `configs/serving_environment.yaml` |
+| Server flags changed | `--max-num-seqs 16` |
+| Machine | cgee-serve: Ubuntu 24.04.5 LTS, kernel 6.8.0-151-generic, 8 vCPUs, 32 GB RAM |
+| GPU | NVIDIA A40, 46068 MiB, driver 620.70.06 |
+| Software | Python 3.12.3, vLLM 0.34.0, PyTorch 2.14.0+cu130, Transformers 5.22.2, Triton 3.8.0 |
+| Batch size | 16 |
+| Seed and temperature | seed 0, temperature 0.0 |
+| Runs | 48 runs, 48 logged as completed. Code commits: `4fc535a` (16), `5168164` (30), `af68d57` (2). Runs with uncommitted changes: 2. |
