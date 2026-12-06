@@ -15,6 +15,11 @@ For the high-load run, which also pools in the varied follow-up's cells:
     uv run python -m cgee.pilot_analysis --data-dir data/pilot_high --baseline-dir data/pilot \
         --pool-dir data/pilot_varied --results analysis/pilot_high/results.md
 
+For the constant-load run, which also pools in the varied and high-load runs' cells:
+
+    uv run python -m cgee.pilot_analysis --data-dir data/pilot_constant --baseline-dir data/pilot \
+        --pool-dir data/pilot_varied --pool-dir data/pilot_high --results analysis/pilot_constant/results.md
+
 It reads every records file in the data folder, and the screening records for each edge's closeness
 class. It writes one table row per cell, and the outcome of the decision rules, to the results file,
 and prints the same text. Records with a timeline add a table of the server's state where each
@@ -372,6 +377,7 @@ def report(summaries: dict, classes: dict[str, str | None]) -> str:
 FOLLOW_UP_TITLES = {
     Load.VARIED: "Varied-Load Follow-Up Results",
     Load.HIGH: "High-Load Pilot Results",
+    Load.CONSTANT: "Constant-Load Pilot Results",
 }
 
 

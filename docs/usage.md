@@ -100,6 +100,16 @@ The high-load run asks build-warnings 200 times in each answer format while 10 t
 5. Restore the pinned server, as in step 6 of the reproduction pilot section.
 6. Commit `data/pilot_high/`, `data/run_log.jsonl` and `analysis/pilot_high/results.md`.
 
+## Constant-load pilot
+
+The constant-load run asks build-warnings 200 times in each answer format while all 15 background requests stay in flight, each replaced as soon as it finishes, as [ADR 0009](decisions/0009-constant-load-pilot.md) describes. It records the same timeline as the high-load run, uses the same temporary server, and takes about 30 minutes.
+
+1. Start the temporary server and open the tunnel, as in steps 1 and 2 of the reproduction pilot section.
+2. `uv run python -m cgee.pilot run corpus/pilot/moderate-build-warnings.json --replays 200 --loads constant --output-dir data/pilot_constant`: runs the 2 constant-load cells into `data/pilot_constant/`. Running it again skips completed cells.
+3. `uv run python -m cgee.pilot_analysis --data-dir data/pilot_constant --baseline-dir data/pilot --pool-dir data/pilot_varied --pool-dir data/pilot_high --results analysis/pilot_constant/results.md`: computes the constant-load cells, the pooled cells across every load, both outcomes, and the server state at each fork.
+4. Restore the pinned server, as in step 6 of the reproduction pilot section.
+5. Commit `data/pilot_constant/`, `data/run_log.jsonl` and `analysis/pilot_constant/results.md`.
+
 ## Basic checks
 
 Run on the VM after `ssh cgee-serve`.

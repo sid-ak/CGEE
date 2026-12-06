@@ -57,7 +57,8 @@
         "sequential",
         "mixed",
         "varied",
-        "high"
+        "high",
+        "constant"
       ],
       "title": "Load",
       "type": "string"
