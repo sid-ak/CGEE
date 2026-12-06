@@ -48,9 +48,10 @@ The plan lives in this repository's [GitHub issues](https://github.com/sid-ak/CG
 | [`corpus/`](corpus/) | Frozen edge conditions, state snapshots, hashes, control edges and predicate rewrites |
 | [`data/`](data/) | Append-only raw records from calibration, pilot and final runs |
 | [`analysis/`](analysis/) | Scripts that compute every metric from the raw records, and their outputs |
-| [`scripts/`](scripts/) | Standalone operational scripts for the serving machine: starting the model server |
+| [`scripts/`](scripts/) | Standalone scripts: starting the model server on the serving machine, and generating the milestone diagrams |
 | [`docs/requirements.md`](docs/requirements.md) | Functional requirements FR1–FR9 |
 | [`docs/decisions/`](docs/decisions/) | Architecture decision records |
+| [`docs/milestones/`](docs/milestones/index.md) | One explanation per completed milestone: what it built, how each part works, and how to try it |
 | [`docs/weekly/`](docs/weekly/) | Weekly records W01–W13 |
 | [`docs/usage.md`](docs/usage.md) | How to reach the GPU machine and run the model server |
 | [`docs/ai_use_log.md`](docs/ai_use_log.md) | AI-assisted work, one entry per task |
