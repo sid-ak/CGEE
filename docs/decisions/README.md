@@ -26,3 +26,4 @@ These are different from the decision records in `schemas/`, which are the per-t
 | [0008](0008-high-load-pilot.md) | High-Load Pilot: One Edge at 10 to 15 Running Requests | Accepted |
 | [0009](0009-constant-load-pilot.md) | Constant-Load Pilot: One Edge at 15 Running Requests | Accepted |
 | [0010](0010-reasoning-under-load-pilot.md) | Reasoning Under Load: Every Pilot Edge, With the Margin at Each Swap | Accepted |
+| [0011](0011-verdict-first-pilot.md) | Verdict-First Pilot: Build-Warnings With the Verdict Before the Reasoning | Accepted |

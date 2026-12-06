@@ -78,6 +78,60 @@ The probability the model gave the verdict it stated: P(yes) for a yes answer, 1
 | pilot-moderate-build-warnings/reasoning/high | no | 32 | 0.7310 / 0.8079 / 0.9797 |
 | pilot-moderate-build-warnings/reasoning/high | yes | 168 | 0.9740 / 0.9820 / 0.9941 |
 
+## Yes against no at the verdict token
+
+The log-probability of yes minus that of no at the verdict token, each at its most likely spelling among the kept alternatives, in steps of 0.125. 0 is an exact tie. An answer that did not keep both words among its alternatives is counted as not kept.
+
+| Cell | Route | Yes − no, in steps of 0.125 | Answers |
+| --- | --- | --- | --- |
+| pilot-close-review-approve/reasoning/constant | no | -67 | 1 |
+| pilot-close-review-approve/reasoning/constant | no | -66 | 10 |
+| pilot-close-review-approve/reasoning/constant | no | -65 | 25 |
+| pilot-close-review-approve/reasoning/constant | no | -64 | 3 |
+| pilot-close-review-approve/reasoning/constant | no | -61 | 7 |
+| pilot-close-review-approve/reasoning/constant | no | -60 | 2 |
+| pilot-close-review-approve/reasoning/constant | no | -59 | 2 |
+| pilot-close-review-approve/reasoning/high | no | -66 | 15 |
+| pilot-close-review-approve/reasoning/high | no | -65 | 18 |
+| pilot-close-review-approve/reasoning/high | no | -64 | 2 |
+| pilot-close-review-approve/reasoning/high | no | -61 | 7 |
+| pilot-close-review-approve/reasoning/high | no | -60 | 7 |
+| pilot-close-review-approve/reasoning/high | no | -59 | 1 |
+| pilot-moderate-build-warnings/reasoning/constant | no | -31 | 5 |
+| pilot-moderate-build-warnings/reasoning/constant | no | -30 | 7 |
+| pilot-moderate-build-warnings/reasoning/constant | no | -21 | 2 |
+| pilot-moderate-build-warnings/reasoning/constant | no | -20 | 1 |
+| pilot-moderate-build-warnings/reasoning/constant | no | -16 | 1 |
+| pilot-moderate-build-warnings/reasoning/constant | no | -12 | 1 |
+| pilot-moderate-build-warnings/reasoning/constant | no | -11 | 4 |
+| pilot-moderate-build-warnings/reasoning/constant | no | -10 | 3 |
+| pilot-moderate-build-warnings/reasoning/constant | no | -9 | 2 |
+| pilot-moderate-build-warnings/reasoning/constant | no | -8 | 16 |
+| pilot-moderate-build-warnings/reasoning/constant | no | -7 | 1 |
+| pilot-moderate-build-warnings/reasoning/constant | yes | 29 | 3 |
+| pilot-moderate-build-warnings/reasoning/constant | yes | 30 | 6 |
+| pilot-moderate-build-warnings/reasoning/constant | yes | 31 | 7 |
+| pilot-moderate-build-warnings/reasoning/constant | yes | 32 | 63 |
+| pilot-moderate-build-warnings/reasoning/constant | yes | 33 | 52 |
+| pilot-moderate-build-warnings/reasoning/constant | yes | 34 | 1 |
+| pilot-moderate-build-warnings/reasoning/constant | yes | 39 | 10 |
+| pilot-moderate-build-warnings/reasoning/constant | yes | 40 | 15 |
+| pilot-moderate-build-warnings/reasoning/high | no | -31 | 3 |
+| pilot-moderate-build-warnings/reasoning/high | no | -30 | 10 |
+| pilot-moderate-build-warnings/reasoning/high | no | -23 | 1 |
+| pilot-moderate-build-warnings/reasoning/high | no | -12 | 2 |
+| pilot-moderate-build-warnings/reasoning/high | no | -11 | 7 |
+| pilot-moderate-build-warnings/reasoning/high | no | -8 | 9 |
+| pilot-moderate-build-warnings/reasoning/high | yes | 29 | 2 |
+| pilot-moderate-build-warnings/reasoning/high | yes | 30 | 10 |
+| pilot-moderate-build-warnings/reasoning/high | yes | 31 | 14 |
+| pilot-moderate-build-warnings/reasoning/high | yes | 32 | 74 |
+| pilot-moderate-build-warnings/reasoning/high | yes | 33 | 50 |
+| pilot-moderate-build-warnings/reasoning/high | yes | 34 | 1 |
+| pilot-moderate-build-warnings/reasoning/high | yes | 39 | 3 |
+| pilot-moderate-build-warnings/reasoning/high | yes | 40 | 11 |
+| pilot-moderate-build-warnings/reasoning/high | yes | 41 | 3 |
+
 ## Server state at each fork
 
 Descriptive only: no decision rule depends on this section. A minority answer's fork is the first token where it differs from the majority answer it shares the longest start with. At the arrival time of that token, background requests are counted as producing output (first output arrived, not finished) or reading their prompt (sent, no output yet). The majority columns count the same at the same token position in every majority answer. Every earlier step also shaped the answer, so this shows what was running where the paths parted, not that it caused the parting.
