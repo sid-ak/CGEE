@@ -526,15 +526,27 @@ def test_background_request_is_on_the_server_from_send_to_finish() -> None:
 
 
 def test_span_times_are_milliseconds_from_the_replays_send() -> None:
-    """A request sent before the replay has a negative send time; an unfinished one has no finish."""
+    """A request sent before the replay has a negative send time; its counts come with it."""
     timing = FillerTiming(None)
     timing.sent_at = 9.9
     timing.first_output_at = 10.25
+    timing.finished_at = 11.0
+    timing.prompt_tokens = 700
+    timing.completion_tokens = 64
     span = timing.span(10.0)
     assert span.sent_ms == pytest.approx(-100)
     assert span.first_output_ms == pytest.approx(250)
-    assert span.finished_ms is None
-    assert span.prompt_tokens is None
+    assert span.finished_ms == pytest.approx(1000)
+    assert span.prompt_tokens == 700
+
+
+def test_unfinished_request_has_no_span() -> None:
+    """A span needs the finish and counts, so one taken before the request finished is refused."""
+    timing = FillerTiming(None)
+    timing.sent_at = 9.9
+    timing.first_output_at = 10.25
+    with pytest.raises(ValidationError):
+        timing.span(10.0)
 
 
 def test_high_cell_waits_for_the_traffic_and_records_a_timeline(tmp_path: Path, short_gaps: None) -> None:
@@ -564,13 +576,10 @@ def test_high_cell_waits_for_the_traffic_and_records_a_timeline(tmp_path: Path, 
         assert len(record.token_times_ms) == len(record.answer_tokens)
         # Each steady worker always has a request on the server, so each overlaps every answer.
         assert len(record.background_timeline) >= HIGH_STEADY_WORKERS
-        finished_counts = set()
         for span in record.background_timeline:
-            assert span.sent_ms < record.latency_ms + 50
-            if span.finished_ms is not None:
-                assert span.finished_ms > 0
-                finished_counts.add(span.prompt_tokens)
-        assert finished_counts == {FILLER_PROMPT_TOKENS}
+            assert span.sent_ms < record.latency_ms
+            assert span.finished_ms > 0
+            assert span.prompt_tokens == FILLER_PROMPT_TOKENS
 
 
 def test_varied_cell_streams_nothing_and_has_no_timeline(tmp_path: Path, short_gaps: None) -> None:

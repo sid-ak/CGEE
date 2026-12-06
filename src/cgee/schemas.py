@@ -392,18 +392,10 @@ class BackgroundSpan(StrictModel):
     """
 
     sent_ms: float = Field(description="When the background request was sent.")
-    first_output_ms: float | None = Field(
-        description="When its first output arrived. Empty when none had arrived by the end of the answer."
-    )
-    finished_ms: float | None = Field(
-        description="When it finished. Empty when it was still running at the end of the answer."
-    )
-    prompt_tokens: int | None = Field(
-        ge=0, description="Its prompt tokens, as the server reported them. Empty when it had not finished."
-    )
-    completion_tokens: int | None = Field(
-        ge=0, description="Its generated tokens, as the server reported them. Empty when it had not finished."
-    )
+    first_output_ms: float = Field(description="When its first output arrived.")
+    finished_ms: float = Field(description="When it finished.")
+    prompt_tokens: int = Field(ge=0, description="Its prompt tokens, as the server reported them.")
+    completion_tokens: int = Field(ge=0, description="Its generated tokens, as the server reported them.")
 
 
 class PilotRecord(StrictModel):

@@ -157,13 +157,15 @@ def timed_streamed_ask(answer_seconds: float) -> tuple[Callable, list[float]]:
 
     def ask_streamed(body: dict, endpoint: str) -> tuple[dict, float, list[float]]:
         """Record when the request was sent, take the answer's time, then answer it."""
-        sent.append(time.monotonic())
+        started = time.monotonic()
+        sent.append(started)
         time.sleep(answer_seconds)
+        latency_ms = (time.monotonic() - started) * 1000
         response = load_recorded_response()
         token_count = len(response["choices"][0]["logprobs"]["content"])
         token_times_ms = []
         for index in range(token_count):
-            token_times_ms.append(answer_seconds * 1000 * (index + 1) / token_count)
-        return response, answer_seconds * 1000, token_times_ms
+            token_times_ms.append(latency_ms * (index + 1) / token_count)
+        return response, latency_ms, token_times_ms
 
     return ask_streamed, sent

@@ -215,8 +215,15 @@ def build_pilot_record(
     background_requests: int,
     token_times_ms: list[float] | None = None,
     background_timeline: list[BackgroundSpan] | None = None,
+    recorded_at: datetime | None = None,
 ) -> PilotRecord:
-    """Turn one server response into a validated pilot record, with its timeline when there is one."""
+    """Turn one server response into a validated pilot record, with its timeline when there is one.
+
+    `recorded_at` is when the replay finished. It defaults to now, for a record built as soon as its
+    answer arrives.
+    """
+    if recorded_at is None:
+        recorded_at = datetime.now(timezone.utc)
     entries = answer_tokens(response)
     tokens = []
     for entry in entries:
@@ -233,7 +240,7 @@ def build_pilot_record(
         "run_id": run_id,
         "edge_id": edge["edge_id"],
         "replay_index": replay_index,
-        "recorded_at": datetime.now(timezone.utc),
+        "recorded_at": recorded_at,
         "load": load,
         "answer_format": answer_format,
         "condition": edge["condition"],
@@ -408,14 +415,14 @@ class BackgroundLoad:
         """Return how many background requests were running at that moment."""
         return count_in_flight(self.timings, moment)
 
-    def timeline(self, start: float, end: float) -> list[BackgroundSpan]:
-        """Return every background request on the server between start and end, timed from start."""
-        spans = []
+    def overlapping(self, start: float, end: float) -> list[FillerTiming]:
+        """Return the timings of every background request on the server at some moment from start to end."""
+        found = []
         # A copy, because the workers keep appending while this runs.
         for timing in list(self.timings):
             if timing.on_server_between(start, end):
-                spans.append(timing.span(start))
-        return spans
+                found.append(timing)
+        return found
 
     def raise_if_failed(self) -> None:
         """Raise when any background request has failed, because the load was then not as intended."""
@@ -547,6 +554,7 @@ def run_cell(
         background: int,
         token_times_ms: list[float] | None = None,
         background_timeline: list[BackgroundSpan] | None = None,
+        recorded_at: datetime | None = None,
     ) -> None:
         """Turn one response into a pilot record and append it."""
         record = build_pilot_record(
@@ -561,6 +569,7 @@ def run_cell(
             background,
             token_times_ms,
             background_timeline,
+            recorded_at,
         )
         records.append(record)
 
@@ -583,11 +592,15 @@ def run_cell(
         """Run the replays while one stream of background traffic runs for the whole cell.
 
         Under the high load, the replays start only once every worker's first filler is running,
-        and each replay's answer is streamed and recorded with its timeline.
+        and each replay's answer is streamed and recorded with its timeline. Its record is built once
+        the traffic has stopped: every background request has then finished, so the timeline holds
+        each one's finish time and token counts, including those still running when the answer ended.
         """
         seed = cell_seed(edge["edge_id"], answer_format)
         replay_gaps = random.Random(seed)
         traffic = BackgroundLoad(settings, send_filler, seed, idle_gaps(load))
+        # High-load answers, each waiting for its timeline until the traffic stops.
+        answered = []
         traffic.start()
         try:
             if load == Load.HIGH:
@@ -599,9 +612,17 @@ def run_cell(
                 background = traffic.in_flight_at(sent_at)
                 if load == Load.HIGH:
                     response, latency_ms, token_times_ms = ask_streamed(body, settings.endpoint)
-                    timeline = traffic.timeline(sent_at, time.monotonic())
-                    add_record(
-                        records, replay_index, response, latency_ms, background, token_times_ms, timeline
+                    answered.append(
+                        {
+                            "replay_index": replay_index,
+                            "response": response,
+                            "latency_ms": latency_ms,
+                            "background": background,
+                            "token_times_ms": token_times_ms,
+                            "sent_at": sent_at,
+                            "overlapping": traffic.overlapping(sent_at, sent_at + latency_ms / 1000),
+                            "recorded_at": datetime.now(timezone.utc),
+                        }
                     )
                 else:
                     response, latency_ms = ask(body, settings.endpoint)
@@ -609,6 +630,21 @@ def run_cell(
         finally:
             traffic.stop()
         traffic.raise_if_failed()
+
+        for answer in answered:
+            timeline = []
+            for timing in answer["overlapping"]:
+                timeline.append(timing.span(answer["sent_at"]))
+            add_record(
+                records,
+                answer["replay_index"],
+                answer["response"],
+                answer["latency_ms"],
+                answer["background"],
+                answer["token_times_ms"],
+                timeline,
+                answer["recorded_at"],
+            )
 
     return record_run(run_log, started, output_path, collect)
 
