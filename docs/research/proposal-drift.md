@@ -19,7 +19,7 @@ Each difference is one of five kinds:
 | [Deciding token](#deciding-token) | The probability is read at the token that states the decision | In reasoning answers that token is already settled | Drift |
 | [Format nondeterminism](#format-nondeterminism) | Run-to-run variation from the serving stack | Also variation with the answer format | Addition |
 | [Resampling](#resampling-at-temperature-0) | k re-evaluations at temperature 0, resolved by majority | Votes differ only when the server adds noise | Gap |
-| [Gate mechanism](#gate-mechanism) | A confidence gate, with an instability-gated fallback | The instability-gated fallback, plus a fragility-gated policy ([ADR 0006](../decisions/0006-gate-mechanism.md)) | Addition |
+| [Gate mechanism](#gate-mechanism) | A confidence gate, with an instability-gated fallback | The instability-gated fallback, plus a fragility-gated policy ([ADR 0006](../decisions/0006-gate-mechanism.md)) | Within the plan for the fallback, Addition for the fragility gate |
 | [Edge corpus](#edge-corpus) | 8–12 real natural-language edge conditions | Real Attractor-style conditions are mostly if/else checks. Build-warnings stays outside the corpus | Open |
 | [Scale](#scale) | About 2,600 calls for the whole study | 2,817 recorded calls in Milestone 1.5 alone | Drift |
 
@@ -69,7 +69,7 @@ The experiments point to gating on whether a decision is fragile: whether a near
 
 The proposal harvests 8–12 real natural-language edge conditions from the Attractor specification and public Attractor-style specifications (FR6, T07), and assumes they are representative of practice. Experiment 1 keeps its pilot edges out of that corpus, because they were chosen by the model's own probability.
 
-The study's primary case is build-warnings, a seeded pilot edge. Whether it enters the corpus depends on the quality of the real edge conditions. Edge conditions in Attractor-style pipelines are mostly if/else checks on pipeline state, such as an outcome equal to success, rather than natural-language judgments. Such conditions leave little for a gate to catch, and they are already typed predicates in all but name, which also bears on the predicate-hardened policy (P3) and on expressiveness coverage. The question is settled when T07 harvests the real conditions.
+The study's primary case is build-warnings, a seeded pilot edge. Edge conditions in Attractor-style pipelines are mostly if/else checks on pipeline state, such as an outcome equal to success, rather than natural-language judgments. Such conditions leave little for a gate to catch, and they are already typed predicates in all but name, which also bears on the predicate-hardened policy (P3) and on expressiveness coverage. How many real judgment conditions exist is settled when T07 harvests them.
 
 Build-warnings stays outside the corpus, as Experiment 1 requires. It is the fragility gate's main development edge ([ADR 0006](../decisions/0006-gate-mechanism.md)) and the positive control of every evaluation run, reported separately from the corpus ([ADR 0007](../decisions/0007-evaluation-serving-condition.md)). If too few real judgment conditions are found, the corpus is topped up with seeded edges written and frozen before any model call on them.
 
