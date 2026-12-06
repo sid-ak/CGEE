@@ -58,7 +58,7 @@ Six runs were made, each with its own plan committed before it:
 
 The final reading is B: decisions do flip on this stack under realistic load, and the first answer's confidence does not predict which ones.
 
-The runs also show a second kind of nondeterminism. Asking the same question in a different format changes the verdict: build-warnings says yes in one word, no when the verdict comes first, and yes after reasoning. The study counts both kinds, as described under [Two Kinds of Nondeterminism](#two-kinds-of-nondeterminism).
+The runs also show a second kind of nondeterminism: asking the same question in a different format changes the verdict. The study counts both kinds, as described under [Two Kinds of Nondeterminism](#two-kinds-of-nondeterminism).
 
 The parts of the architecture this milestone builds are outlined in red:
 
@@ -371,8 +371,8 @@ The study counts two kinds of nondeterminism, because both leave a pipeline's ro
 
 | Kind | What changes | What stays the same | Evidence |
 |---|---|---|---|
-| Run-to-run | Nothing the pipeline controls: only the other requests sharing the server | The question, its format, the model and its settings, temperature 0 | Build-warnings, reasoning then verdict: no 32 to 51 times in 200 under load |
-| Format | How the question asks for the answer: one word, verdict first, or reasoning then verdict | The condition, the pipeline state, the model and its settings | Build-warnings: yes, no and yes in the three formats. Review-approve: yes at 0.59 in one word, no at almost 0 after reasoning |
+| Run-to-run | Nothing the pipeline controls: only the other requests sharing the server | The question, its format, the model and its settings, temperature 0 | [High Load](#high-load-analysispilot_highresultsmd) to [Reasoning Under Load](#reasoning-under-load-analysispilot_reasoningresultsmd) |
+| Format | How the question asks for the answer: one word, verdict first, or reasoning then verdict | The condition, the pipeline state, the model and its settings | The format table under [Verdict First](#verdict-first-analysispilot_verdict_firstresultsmd), and learning 6 |
 
 On a quiet server the one-word and reasoning formats each gave one answer in all 30 replays, and the verdict-first first call matched all 50 of its replays under load, so format nondeterminism does not come from the serving stack. It comes from the model: the answer is not fixed by the decision being asked about, only by the decision together with the wording around it. Two pipelines that ask about the same state in different formats route differently, as two runs of one pipeline do under load. A gate that steadies one format's answer does not make the decision itself stable.
 
