@@ -22,3 +22,5 @@ These are different from the decision records in `schemas/`, which are the per-t
 | [0004](0004-documentation-site.md) | Documentation Site: Zensical, Built from the Repository Root, on GitHub Pages | Accepted |
 | [0005](0005-run-log.md) | Run Log: Every Attempted Run, With Its Code Version | Accepted |
 | [0006](0006-reproduction-pilot.md) | Reproduction Pilot: Pre-Registered Plan and Decision Rules | Accepted |
+| [0007](0007-varied-load-follow-up-pilot.md) | Follow-Up Pilot: Varying Server Load | Accepted |
+| [0008](0008-high-load-pilot.md) | High-Load Pilot: One Edge at 10 to 15 Running Requests | Accepted |

@@ -66,6 +66,8 @@ nav:
       - docs/decisions/0004-documentation-site.md
       - docs/decisions/0005-run-log.md
       - docs/decisions/0006-reproduction-pilot.md
+      - docs/decisions/0007-varied-load-follow-up-pilot.md
+      - docs/decisions/0008-high-load-pilot.md
       - Template: docs/decisions/template.md
   - Data and Code:
       - Schemas: schemas/README.md

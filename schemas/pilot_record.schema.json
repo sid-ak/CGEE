@@ -9,11 +9,55 @@
       "title": "AnswerFormat",
       "type": "string"
     },
+    "BackgroundSpan": {
+      "additionalProperties": false,
+      "description": "One background request that was on the server during a replay's answer.\n\nTimes are in milliseconds relative to the moment the replay's request was sent, on the client's\nclock, so a request sent before the replay has a negative `sent_ms`.",
+      "properties": {
+        "completion_tokens": {
+          "description": "Its generated tokens, as the server reported them.",
+          "minimum": 0,
+          "title": "Completion Tokens",
+          "type": "integer"
+        },
+        "finished_ms": {
+          "description": "When it finished.",
+          "title": "Finished Ms",
+          "type": "number"
+        },
+        "first_output_ms": {
+          "description": "When its first output arrived.",
+          "title": "First Output Ms",
+          "type": "number"
+        },
+        "prompt_tokens": {
+          "description": "Its prompt tokens, as the server reported them.",
+          "minimum": 0,
+          "title": "Prompt Tokens",
+          "type": "integer"
+        },
+        "sent_ms": {
+          "description": "When the background request was sent.",
+          "title": "Sent Ms",
+          "type": "number"
+        }
+      },
+      "required": [
+        "sent_ms",
+        "first_output_ms",
+        "finished_ms",
+        "prompt_tokens",
+        "completion_tokens"
+      ],
+      "title": "BackgroundSpan",
+      "type": "object"
+    },
     "Load": {
       "description": "How busy the server was while a pilot replay ran.",
       "enum": [
         "sequential",
-        "mixed"
+        "mixed",
+        "varied",
+        "high"
       ],
       "title": "Load",
       "type": "string"
@@ -106,6 +150,22 @@
       "title": "Background Requests",
       "type": "integer"
     },
+    "background_timeline": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/BackgroundSpan"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Every background request that was on the server at some point during the answer.",
+      "title": "Background Timeline"
+    },
     "completion_tokens": {
       "description": "Generated tokens of the replay's request.",
       "minimum": 0,
@@ -179,6 +239,22 @@
       "pattern": "^[0-9a-f]{64}$",
       "title": "Snapshot Hash",
       "type": "string"
+    },
+    "token_times_ms": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Arrival time of each answer token, in milliseconds after the request was sent. Filled in when the answer was streamed.",
+      "title": "Token Times Ms"
     },
     "verdict": {
       "anyOf": [
