@@ -324,3 +324,17 @@ Checks:
 - `uv run pytest`: 157 tests passed. Eight deliberate breakages were each caught: the three review fixes undone, the verdict-first question or verdict read as the reasoning format's, the default formats widened, a weaker spelling overwriting the best one, and the wrong step size.
 - Regenerating the five earlier results files changed only the reasoning-under-load results, which gained the verdict-gap section.
 - Both runs are logged with commit `f63937e` and no uncommitted changes. `uv run python -m cgee.probe 10` on the restored pinned server printed `distinct results across 10 runs: 1`, with the reference logprob.
+
+### T06.10 ([#100](https://github.com/sid-ak/CGEE/issues/100))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Explained to the researcher how the experiments bear on CGEE: the verdict token's probability misses the flips, flips are locked in at tied or near-tied tokens mid-reasoning, ties are always broken the same way at a given position, and a deterministic server makes a fragile answer repeatable without making it well founded. Listed where the study had drifted from the proposal.
+- Fixed PR #99's review finding and merged it into `dev` at the researcher's request.
+- At the researcher's request, moved ADRs 0006 to 0011 to `docs/experiments/` as Experiments 1 to 6. Each keeps its plan as registered, with headings moved one level down, below a new results section and the commit that registered it. The decision records are again ADRs 0001 to 0005. The per-run results moved from the Milestone 1.5 explanation to the experiments, and every reference was repointed.
+- Wrote the Proposal Drift page and the Per-Edge Fragility Gate page, following the researcher's direction: the serving condition is recorded as pinned at first and evolved through the experiments, whether build-warnings enters the corpus depends on the quality of real edge conditions, which in Attractor-style pipelines are mostly if/else checks, and the gate is described in full on its own page only.
+
+Checks:
+
+- `uv run --group docs zensical build --strict`: builds. Every in-page link anchor was checked against the built site.
+- `git diff -M --stat` shows each experiment as a rename of its ADR, and each plan section's text unchanged apart from its heading level.

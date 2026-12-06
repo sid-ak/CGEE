@@ -8,6 +8,7 @@ They sit alongside the other documents rather than replacing any of them:
 
 - The [overview](../../README.md) describes the study, the three routing policies it compares and the repository layout. It is the one to read first.
 - [Decisions](../decisions/README.md) records single choices in isolation: what was picked, what was rejected, and why. Each is binding on the code.
+- [Experiments](../experiments/README.md) holds each measurement's plan, fixed before its calls, and its results.
 - The [GitHub issues](https://github.com/sid-ak/CGEE/issues) hold the plan: what each milestone and task is meant to deliver before it is built.
 - These pages say what each milestone actually delivered once it was, and narrate the reasoning across a whole milestone rather than one decision at a time.
 
