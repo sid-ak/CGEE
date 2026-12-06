@@ -406,7 +406,7 @@ Run these from the repository root, with [uv](https://docs.astral.sh/uv/) instal
 
 The outcome is B, so the evidence points to the instability-gated fallback: gating on each edge's measured instability rather than on the first answer's confidence. The researcher decides the direction before Milestone 2 starts. Milestone 2 builds the frozen edge corpus, and takes from this milestone:
 
-- Its selection criteria: close calls alone do not locate flips, and a confident reasoning answer can flip under load. The flips come from exact or one-step ties between two tokens in the middle of the reasoning.
+- Its selection criteria: close calls alone do not locate flips, and a confident reasoning answer can flip under load. The flips come from two tokens in the middle of the reasoning that are tied or within two steps of 0.125.
 - Its serving setup: the flips appear with batching on a busy server, whether the number of requests on it moves or stays at 15, and not on the pinned server.
 - Its answer format: reasoning that ends in a verdict flips where a one-word answer, or a verdict given before its reasoning, does not. The three formats also reach different verdicts on build-warnings.
 - Its measurement of the noise floor: a flip rate, counted within and across loads, with intervals.
