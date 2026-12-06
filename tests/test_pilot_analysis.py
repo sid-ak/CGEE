@@ -14,6 +14,7 @@ from cgee.pilot_analysis import (
     clopper_pearson,
     decide,
     environment_section,
+    extra_sections,
     first_divergence,
     flip_rate,
     follow_up_report,
@@ -198,6 +199,14 @@ def test_stages_that_skip_or_repeat_replays_are_refused(tmp_path: Path) -> None:
     for folder in ("gap", "overlap"):
         with pytest.raises(ValueError, match="more than one records file"):
             read_cells(tmp_path / folder)
+
+
+def test_a_cell_missing_its_first_stage_is_refused(tmp_path: Path) -> None:
+    """A cell whose only file starts at replay 2 is refused as missing its first stage."""
+    cell = make_cell("close", Load.SEQUENTIAL, steady("yes", 0.5)[:5])
+    write_cell(tmp_path, "later.jsonl", cell[2:])
+    with pytest.raises(ValueError, match="its first stage is missing"):
+        read_cells(tmp_path)
 
 
 def test_no_records_is_refused(tmp_path: Path) -> None:
@@ -548,3 +557,27 @@ def test_loads_together_needs_a_title(tmp_path: Path, monkeypatch: pytest.Monkey
     """Without --title the command stops with a usage error."""
     with pytest.raises(SystemExit):
         run_loads_together(tmp_path, monkeypatch, [])
+
+
+def test_stages_with_and_without_alternatives_are_refused(tmp_path: Path) -> None:
+    """A cell whose first stage kept token alternatives and whose second did not cannot be merged."""
+    with_alternatives = swap_cell()
+    without = []
+    for record in swap_cell():
+        without.append(record.model_copy(update={"token_alternatives": None}))
+    write_cell(tmp_path, "first.jsonl", with_alternatives[:2])
+    write_cell(tmp_path, "second.jsonl", without[2:])
+    with pytest.raises(ValueError, match="mixes records with and without token alternatives"):
+        read_cells(tmp_path)
+
+
+def test_extra_sections_are_separated_by_a_blank_line() -> None:
+    """The fork section's heading follows the verdict table after a blank line, so the table ends there."""
+    cells = {
+        ("close", Load.SEQUENTIAL, AnswerFormat.REASONING): swap_cell(),
+        ("close", Load.HIGH, AnswerFormat.REASONING): [high_record(0, YES_TOKENS, [PRODUCING])],
+    }
+    lines = extra_sections(cells)
+    heading = lines.index("## Server state at each fork")
+    assert lines[heading - 1] == ""
+    assert lines[heading - 2].startswith("| close/reasoning/sequential |")

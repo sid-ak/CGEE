@@ -77,6 +77,7 @@ The probability the model gave the verdict it stated: P(yes) for a yes answer, 1
 | pilot-moderate-build-warnings/reasoning/constant | yes | 157 | 0.9740 / 0.9820 / 0.9933 |
 | pilot-moderate-build-warnings/reasoning/high | no | 32 | 0.7310 / 0.8079 / 0.9797 |
 | pilot-moderate-build-warnings/reasoning/high | yes | 168 | 0.9740 / 0.9820 / 0.9941 |
+
 ## Server state at each fork
 
 Descriptive only: no decision rule depends on this section. A minority answer's fork is the first token where it differs from the majority answer it shares the longest start with. At the arrival time of that token, background requests are counted as producing output (first output arrived, not finished) or reading their prompt (sent, no output yet). The majority columns count the same at the same token position in every majority answer. Every earlier step also shaped the answer, so this shows what was running where the paths parted, not that it caused the parting.

@@ -182,11 +182,19 @@ def read_cells(data_dir: Path) -> dict[tuple[str, Load, AnswerFormat], list[Pilo
     for key, runs in stages.items():
         # The stages in the order of their first replay.
         runs.sort(key=first_replay_index)
+        first = first_replay_index(runs[0])
+        if first != 0:
+            raise ValueError(f"cell {key} starts at replay {first} in {data_dir}: its first stage is missing")
         merged = []
         for records in runs:
             if records[0].replay_index != len(merged):
                 raise ValueError(f"cell {key} has more than one records file in {data_dir}")
             merged.extend(records)
+        kept = set()
+        for record in merged:
+            kept.add(record.token_alternatives is not None)
+        if len(kept) > 1:
+            raise ValueError(f"cell {key} mixes records with and without token alternatives in {data_dir}")
         cells[key] = merged
     return cells
 
@@ -830,6 +838,22 @@ def alternatives_sections(cells: dict) -> list[str]:
     return lines
 
 
+def extra_sections(cells: dict) -> list[str]:
+    """Return the sections that depend on what the records hold, with a blank line between sections.
+
+    A Markdown table ends only at a blank line, so a heading straight after a table row would be
+    read as part of the table.
+    """
+    lines = []
+    for section in [alternatives_sections(cells), fork_section(cells)]:
+        if not section:
+            continue
+        if lines:
+            lines.append("")
+        lines += section
+    return lines
+
+
 def distinct_values(values: list) -> str:
     """Return the distinct values, in sorted order, joined by commas."""
     texts = set()
@@ -1036,7 +1060,7 @@ def main() -> None:
         text = follow_up_report(
             summaries, pooled, classes, arguments.data_dir, arguments.baseline_dir, arguments.pool_dir
         )
-    extra = alternatives_sections(cells) + fork_section(cells)
+    extra = extra_sections(cells)
     if extra:
         text += "\n" + "\n".join(extra) + "\n"
     text += "\n" + "\n".join(environment_section(all_records([reported]), arguments.run_log)) + "\n"
