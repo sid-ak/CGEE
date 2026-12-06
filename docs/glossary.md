@@ -87,13 +87,14 @@ R1–R5 form the runtime layer, and C1–C4 the offline calibration layer.
 
 ### Policies
 
-Defined in the proposal's [policies table](research/proposal.md#tbl-policies).
+Defined in the proposal's [policies table](research/proposal.md#tbl-policies). [ADR 0006](decisions/0006-gate-mechanism.md) keys P2 on measured instability and adds P4.
 
 | ID | Policy |
 | --- | --- |
 | P1 | Single-shot: one call per transition, accepted as returned. The baseline. |
-| P2 | Confidence-gated: the proposed mechanism. |
+| P2 | Gated on measured instability: the proposal's confidence gate, replaced by its instability-gated fallback after outcome B. |
 | P3 | Predicate-hardened: edge conditions rewritten as typed predicates. |
+| P4 | Fragility-gated: accepts a decision when no near-tie in its first answer leads to the opposite verdict. |
 
 ### Questions
 
