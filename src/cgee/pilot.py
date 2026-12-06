@@ -1,21 +1,28 @@
-"""Run the reproduction pilot: replay pilot edges under two server loads and two answer formats.
+"""Run the reproduction pilot: replay pilot edges under server loads and answer formats.
 
 Run from the repository root, with the temporary pilot server reachable at the manifest's endpoint
 (through an SSH tunnel, as docs/usage.md describes):
 
     uv run python -m cgee.pilot screen corpus/pilot/*.json corpus/smoke/tests-pass.json
     uv run python -m cgee.pilot run corpus/pilot/*.json corpus/smoke/tests-pass.json
+    uv run python -m cgee.pilot check-streaming corpus/pilot/moderate-build-warnings.json
 
 `screen` calls each edge once per answer format, one request at a time, and prints the probability
 of "yes" with the closeness class it puts the edge in. `run` replays each edge 30 times in every
 combination of load and answer format. Each combination for one edge is a cell, and each cell is one
 run: one records file of pilot records, and one started and one finished entry in the run log.
+`check-streaming` asks each edge once with streaming and once without, on a quiet server, and
+reports whether the two answers are identical.
 
-The two loads:
+The loads:
 
 - sequential: the replay's request is the only one on the server.
 - mixed: while the replay's request runs, background requests of random length are kept in flight,
   so the server batches the replay's request together with others.
+- varied: background traffic with random pauses runs for the whole cell, and replays are sent at
+  random moments, so the number of requests running rises and falls.
+- high: as varied, but 10 of the 15 background workers never pause, so 10 to 15 requests are
+  running. Each replay's answer is streamed, and its record holds a timeline of the answer.
 """
 
 import argparse
@@ -32,14 +39,17 @@ import yaml
 
 from cgee.replay import ask_server, edge_prompt, load_edge, new_run_id, snapshot_hash, started_entry
 from cgee.run_log import RUN_LOG_PATH, record_run
-from cgee.schemas import AnswerFormat, Load, PilotRecord, RunMetadata
+from cgee.schemas import AnswerFormat, BackgroundSpan, Load, PilotRecord, RunMetadata
 from cgee.serving import (
     MANIFEST_PATH,
     REPOSITORY_ROOT,
     ServerSettings,
+    assemble_stream,
     build_chat_request,
     load_server_settings,
+    send_chat_request,
     send_streaming_request,
+    stream_usage,
 )
 
 PILOT_MANIFEST_PATH = "configs/pilot_server.yaml"
@@ -70,10 +80,13 @@ TOP_LOGPROBS = 20
 # length (in words) and output length (in tokens) are drawn from. At least 64 output tokens keeps
 # each one running for a while after its first output, so it is still in flight when the replay is sent.
 BACKGROUND_REQUESTS = 15
-# The varied load: each background worker waits a random idle gap in this range (seconds) before each
-# request, and each replay is sent after a random gap in the second range from the previous answer.
-VARIED_IDLE_GAP_S = (0.0, 3.0)
-VARIED_REPLAY_GAP_S = (0.5, 3.0)
+# The varied and high loads: a background worker that pauses waits a random idle gap in this range
+# (seconds) before each request, and each replay is sent after a random gap in the second range from
+# the previous answer.
+IDLE_GAP_S = (0.0, 3.0)
+REPLAY_GAP_S = (0.5, 3.0)
+# The high load: how many of the background workers send without pausing. The rest pause.
+HIGH_STEADY_WORKERS = 10
 # How long to wait for every worker's first background request to start producing output.
 FILLER_START_TIMEOUT_S = 300
 FILLER_WORDS = (80, 2000)
@@ -200,8 +213,10 @@ def build_pilot_record(
     load: Load,
     answer_format: AnswerFormat,
     background_requests: int,
+    token_times_ms: list[float] | None = None,
+    background_timeline: list[BackgroundSpan] | None = None,
 ) -> PilotRecord:
-    """Turn one server response into a validated pilot record."""
+    """Turn one server response into a validated pilot record, with its timeline when there is one."""
     entries = answer_tokens(response)
     tokens = []
     for entry in entries:
@@ -234,6 +249,8 @@ def build_pilot_record(
         "prompt_tokens": usage["prompt_tokens"],
         "completion_tokens": usage["completion_tokens"],
         "latency_ms": latency_ms,
+        "token_times_ms": token_times_ms,
+        "background_timeline": background_timeline,
         "run": RunMetadata(
             model=settings.model_repository,
             model_revision=settings.model_revision,
@@ -259,12 +276,18 @@ def filler_request(generator: random.Random, settings: ServerSettings) -> dict:
 
 
 class FillerTiming:
-    """When one background request's first output arrived and when it finished, on the monotonic clock."""
+    """When one background request was sent, gave its first output and finished, on the monotonic clock.
+
+    Once it has finished, it also holds the request's token counts, when the server reported them.
+    """
 
     def __init__(self, ready: threading.Semaphore | None) -> None:
-        """Start with neither time known; `ready`, if given, is released when the first output arrives."""
+        """Start with no time known; `ready`, if given, is released when the first output arrives."""
+        self.sent_at = None
         self.first_output_at = None
         self.finished_at = None
+        self.prompt_tokens = None
+        self.completion_tokens = None
         self.ready = ready
 
     def note_first_output(self) -> None:
@@ -280,26 +303,50 @@ class FillerTiming:
             return False
         return self.finished_at is None or self.finished_at > moment
 
+    def on_server_between(self, start: float, end: float) -> bool:
+        """Return True when the request was on the server at some moment between start and end."""
+        if self.sent_at is None or self.sent_at >= end:
+            return False
+        return self.finished_at is None or self.finished_at > start
+
+    def span(self, origin: float) -> BackgroundSpan:
+        """Return the request's times in milliseconds after `origin`, with its token counts."""
+        return BackgroundSpan(
+            sent_ms=milliseconds_after(origin, self.sent_at),
+            first_output_ms=milliseconds_after(origin, self.first_output_at),
+            finished_ms=milliseconds_after(origin, self.finished_at),
+            prompt_tokens=self.prompt_tokens,
+            completion_tokens=self.completion_tokens,
+        )
+
+
+def milliseconds_after(origin: float, moment: float | None) -> float | None:
+    """Return how many milliseconds a moment came after the origin, or None for an unknown moment."""
+    if moment is None:
+        return None
+    return (moment - origin) * 1000
+
 
 class BackgroundLoad:
     """Background requests that keep the server busy while a replay's request runs.
 
-    Each of the workers sends one filler request after another, with streaming on, until `stop` is
-    called. Before each filler a worker may wait an idle gap drawn from `idle_gap_s`, so the number
-    of requests in flight rises and falls. With no idle gap, every worker keeps one request in flight.
+    There is one worker for each entry of `idle_gaps`. Each sends one filler request after another,
+    with streaming on, until `stop` is called. Before each filler a worker waits an idle gap drawn
+    from its own entry, a (shortest, longest) range in seconds, so the number of requests in flight
+    rises and falls. A worker whose range is (0, 0) never pauses and keeps one request in flight.
     Each worker draws its fillers, and its gaps, from its own random generator, seeded by `seed` and
     the worker's number, so the sequence of lengths and gaps is the same whenever the pilot is run
     again.
     """
 
     def __init__(
-        self, settings: ServerSettings, send_filler, seed: int, idle_gap_s: tuple[float, float]
+        self, settings: ServerSettings, send_filler, seed: int, idle_gaps: list[tuple[float, float]]
     ) -> None:
         """Prepare the workers without starting them."""
         self.settings = settings
         self.send_filler = send_filler
         self.seed = seed
-        self.idle_gap_s = idle_gap_s
+        self.idle_gaps = idle_gaps
         self.stopping = threading.Event()
         # Released once by each worker when its first filler's first output arrives.
         self.ready = threading.Semaphore(0)
@@ -309,7 +356,7 @@ class BackgroundLoad:
 
     def start(self) -> None:
         """Start every worker."""
-        for worker in range(BACKGROUND_REQUESTS):
+        for worker in range(len(self.idle_gaps)):
             thread = threading.Thread(target=self.keep_server_busy, args=(worker,))
             thread.start()
             self.workers.append(thread)
@@ -317,20 +364,22 @@ class BackgroundLoad:
     def keep_server_busy(self, worker: int) -> None:
         """Send filler requests one after another, with any idle gaps, until the load is stopped."""
         generator = random.Random(self.seed * 1000 + worker)
+        shortest_gap, longest_gap = self.idle_gaps[worker]
         # Only the worker's first filler announces that it is running.
         timing = FillerTiming(self.ready)
         while True:
             # The gap is drawn only when gaps are wanted, so that the fillers drawn with no gaps are
             # exactly those of the earlier mixed load.
-            if self.idle_gap_s[1] > 0:
-                gap = generator.uniform(self.idle_gap_s[0], self.idle_gap_s[1])
+            if longest_gap > 0:
+                gap = generator.uniform(shortest_gap, longest_gap)
                 # wait returns True when the load is stopped during the gap.
                 if self.stopping.wait(gap):
                     return
             self.timings.append(timing)
             filler = filler_request(generator, self.settings)
+            timing.sent_at = time.monotonic()
             try:
-                self.send_filler(filler, self.settings.endpoint, timing.note_first_output)
+                chunks = self.send_filler(filler, self.settings.endpoint, timing.note_first_output)
             except Exception as error:
                 self.errors.append(error)
                 if timing.ready is not None:
@@ -338,13 +387,19 @@ class BackgroundLoad:
                     timing.ready.release()
                 return
             timing.finished_at = time.monotonic()
+            usage = None
+            if chunks:
+                usage = stream_usage(chunks)
+            if usage is not None:
+                timing.prompt_tokens = usage["prompt_tokens"]
+                timing.completion_tokens = usage["completion_tokens"]
             if self.stopping.is_set():
                 return
             timing = FillerTiming(None)
 
     def wait_until_running(self) -> None:
         """Wait until every worker's first filler has started producing output."""
-        for _worker in range(BACKGROUND_REQUESTS):
+        for _worker in range(len(self.idle_gaps)):
             if not self.ready.acquire(timeout=FILLER_START_TIMEOUT_S):
                 raise RuntimeError(f"background requests gave no output within {FILLER_START_TIMEOUT_S} s")
         self.raise_if_failed()
@@ -352,6 +407,15 @@ class BackgroundLoad:
     def in_flight_at(self, moment: float) -> int:
         """Return how many background requests were running at that moment."""
         return count_in_flight(self.timings, moment)
+
+    def timeline(self, start: float, end: float) -> list[BackgroundSpan]:
+        """Return every background request on the server between start and end, timed from start."""
+        spans = []
+        # A copy, because the workers keep appending while this runs.
+        for timing in list(self.timings):
+            if timing.on_server_between(start, end):
+                spans.append(timing.span(start))
+        return spans
 
     def raise_if_failed(self) -> None:
         """Raise when any background request has failed, because the load was then not as intended."""
@@ -379,7 +443,7 @@ def ask_under_load(
     Returns the replay's response, its latency, and how many background requests were in flight
     when the replay's request was sent.
     """
-    load = BackgroundLoad(settings, send_filler, replay_index, (0.0, 0.0))
+    load = BackgroundLoad(settings, send_filler, replay_index, idle_gaps(Load.MIXED))
     load.start()
     try:
         load.wait_until_running()
@@ -389,6 +453,32 @@ def ask_under_load(
         load.stop()
     load.raise_if_failed()
     return response, latency_ms, load.in_flight_at(sent_at)
+
+
+def idle_gaps(load: Load) -> list[tuple[float, float]]:
+    """Return each background worker's idle-gap range, in seconds, under a load with background traffic."""
+    if load == Load.MIXED:
+        return [(0.0, 0.0)] * BACKGROUND_REQUESTS
+    if load == Load.VARIED:
+        return [IDLE_GAP_S] * BACKGROUND_REQUESTS
+    if load == Load.HIGH:
+        return [(0.0, 0.0)] * HIGH_STEADY_WORKERS + [IDLE_GAP_S] * (BACKGROUND_REQUESTS - HIGH_STEADY_WORKERS)
+    raise ValueError(f"the {load.value} load has no background traffic")
+
+
+def ask_server_streamed(body: dict, endpoint: str) -> tuple[dict, float, list[float]]:
+    """Send one request with streaming, and return the response, its latency and each token's arrival.
+
+    The response has the shape of one sent without streaming. The latency and each token's arrival
+    time are in milliseconds after the request was sent.
+    """
+    started = time.monotonic()
+    response, arrivals = assemble_stream(send_streaming_request(body, endpoint))
+    latency_ms = (time.monotonic() - started) * 1000
+    token_times_ms = []
+    for arrived_at in arrivals:
+        token_times_ms.append((arrived_at - started) * 1000)
+    return response, latency_ms, token_times_ms
 
 
 def cell_seed(edge_id: str, answer_format: AnswerFormat) -> int:
@@ -431,11 +521,13 @@ def run_cell(
     run_log: Path,
     ask=ask_server,
     send_filler=send_streaming_request,
+    ask_streamed=ask_server_streamed,
 ) -> Path:
     """Replay one edge under one load and one answer format, and return the records file's path.
 
     The run is logged, and its file written only if every replay succeeds, as `record_run` in
-    cgee.run_log describes. `ask` sends one request and returns the response and its latency, and
+    cgee.run_log describes. `ask` sends one request and returns the response and its latency,
+    `ask_streamed` does the same with streaming and also returns each token's arrival time, and
     `send_filler` sends one background request, so tests can pass stand-ins instead of a server.
     """
     settings = load_pilot_settings()
@@ -448,18 +540,34 @@ def run_cell(
     started = started_entry(run_id, "cgee.pilot", edge, edge_path, replays, output_path, PILOT_MANIFEST_PATH)
 
     def add_record(
-        records: list, replay_index: int, response: dict, latency_ms: float, background: int
+        records: list,
+        replay_index: int,
+        response: dict,
+        latency_ms: float,
+        background: int,
+        token_times_ms: list[float] | None = None,
+        background_timeline: list[BackgroundSpan] | None = None,
     ) -> None:
         """Turn one response into a pilot record and append it."""
         record = build_pilot_record(
-            edge, response, replay_index, run_id, settings, latency_ms, load, answer_format, background
+            edge,
+            response,
+            replay_index,
+            run_id,
+            settings,
+            latency_ms,
+            load,
+            answer_format,
+            background,
+            token_times_ms,
+            background_timeline,
         )
         records.append(record)
 
     def collect(records: list) -> None:
         """Run every replay of the cell under its load, appending each record as it arrives."""
-        if load == Load.VARIED:
-            collect_under_varied_load(records)
+        if load in (Load.VARIED, Load.HIGH):
+            collect_under_running_load(records)
             return
         for replay_index in range(replays):
             if load == Load.SEQUENTIAL:
@@ -471,19 +579,33 @@ def run_cell(
                 )
             add_record(records, replay_index, response, latency_ms, background)
 
-    def collect_under_varied_load(records: list) -> None:
-        """Run the replays while one stream of background traffic, with idle gaps, runs for the whole cell."""
+    def collect_under_running_load(records: list) -> None:
+        """Run the replays while one stream of background traffic runs for the whole cell.
+
+        Under the high load, the replays start only once every worker's first filler is running,
+        and each replay's answer is streamed and recorded with its timeline.
+        """
         seed = cell_seed(edge["edge_id"], answer_format)
         replay_gaps = random.Random(seed)
-        traffic = BackgroundLoad(settings, send_filler, seed, VARIED_IDLE_GAP_S)
+        traffic = BackgroundLoad(settings, send_filler, seed, idle_gaps(load))
         traffic.start()
         try:
+            if load == Load.HIGH:
+                traffic.wait_until_running()
             for replay_index in range(replays):
-                time.sleep(replay_gaps.uniform(VARIED_REPLAY_GAP_S[0], VARIED_REPLAY_GAP_S[1]))
+                time.sleep(replay_gaps.uniform(REPLAY_GAP_S[0], REPLAY_GAP_S[1]))
                 traffic.raise_if_failed()
                 sent_at = time.monotonic()
-                response, latency_ms = ask(body, settings.endpoint)
-                add_record(records, replay_index, response, latency_ms, traffic.in_flight_at(sent_at))
+                background = traffic.in_flight_at(sent_at)
+                if load == Load.HIGH:
+                    response, latency_ms, token_times_ms = ask_streamed(body, settings.endpoint)
+                    timeline = traffic.timeline(sent_at, time.monotonic())
+                    add_record(
+                        records, replay_index, response, latency_ms, background, token_times_ms, timeline
+                    )
+                else:
+                    response, latency_ms = ask(body, settings.endpoint)
+                    add_record(records, replay_index, response, latency_ms, background)
         finally:
             traffic.stop()
         traffic.raise_if_failed()
@@ -538,6 +660,44 @@ def screen(edge_paths: list[Path], output_dir: Path, run_log: Path, ask=ask_serv
     return lines
 
 
+def check_streaming(
+    edge_paths: list[Path], send=send_chat_request, send_streamed=send_streaming_request
+) -> list[str]:
+    """Ask each edge once without streaming and once with it, and return a line per edge and format.
+
+    Streaming changes how an answer is delivered, not how it is computed, so on a quiet server the two
+    answers must have the same tokens, the same logprobs and alternatives at every token, the same
+    finish reason and the same token counts. Each line says whether they do, and how many distinct
+    arrival times the streamed tokens had: one per token when each arrived in a chunk of its own.
+    """
+    settings = load_pilot_settings()
+    lines = []
+    for edge_path in edge_paths:
+        edge = load_edge(edge_path)
+        for answer_format in AnswerFormat:
+            body = build_chat_request(
+                pilot_prompt(edge, answer_format), settings, TOP_LOGPROBS, MAX_TOKENS[answer_format]
+            )
+            plain = send(body, settings.endpoint)
+            streamed, arrivals = assemble_stream(send_streamed(body, settings.endpoint))
+            plain_choice = plain["choices"][0]
+            streamed_choice = streamed["choices"][0]
+            identical = (
+                plain_choice["logprobs"]["content"] == streamed_choice["logprobs"]["content"]
+                and plain_choice["message"]["content"] == streamed_choice["message"]["content"]
+                and plain_choice["finish_reason"] == streamed_choice["finish_reason"]
+                and plain["usage"]["prompt_tokens"] == streamed["usage"]["prompt_tokens"]
+                and plain["usage"]["completion_tokens"] == streamed["usage"]["completion_tokens"]
+            )
+            verdict = "identical" if identical else "DIFFERENT"
+            tokens = len(plain_choice["logprobs"]["content"])
+            lines.append(
+                f"{edge['edge_id']}/{answer_format.value}: {tokens} tokens, {verdict}, "
+                f"{len(set(arrivals))} distinct arrival times"
+            )
+    return lines
+
+
 def run_pilot(
     edge_paths: list[Path],
     replays: int,
@@ -546,6 +706,7 @@ def run_pilot(
     ask=ask_server,
     send_filler=send_streaming_request,
     loads: list[Load] = DEFAULT_LOADS,
+    ask_streamed=ask_server_streamed,
 ) -> list[Path]:
     """Run every cell of the pilot under the given loads that has no records file yet.
 
@@ -566,7 +727,15 @@ def run_pilot(
                     continue
                 started = time.perf_counter()
                 records_path = run_cell(
-                    edge_path, load, answer_format, replays, output_dir, run_log, ask, send_filler
+                    edge_path,
+                    load,
+                    answer_format,
+                    replays,
+                    output_dir,
+                    run_log,
+                    ask,
+                    send_filler,
+                    ask_streamed,
                 )
                 minutes = (time.perf_counter() - started) / 60
                 print(f"wrote {records_path} ({minutes:.1f} min)")
@@ -577,7 +746,11 @@ def run_pilot(
 def main() -> None:
     """Parse the command line and screen the edges or run the pilot."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("command", choices=["screen", "run"], help="screen the edges, or run the pilot")
+    parser.add_argument(
+        "command",
+        choices=["screen", "run", "check-streaming"],
+        help="screen the edges, run the pilot, or check that streaming leaves answers unchanged",
+    )
     parser.add_argument("edges", type=Path, nargs="+", help="pilot edge files")
     parser.add_argument(
         "--replays", type=int, default=REPLAYS_PER_CELL, help="replays per cell for run (default 30)"
@@ -586,7 +759,7 @@ def main() -> None:
     parser.add_argument(
         "--loads",
         default=",".join(load.value for load in DEFAULT_LOADS),
-        help="comma-separated loads for run (default sequential,mixed; the follow-up uses varied)",
+        help="comma-separated loads for run (default sequential,mixed; the follow-ups use varied and high)",
     )
     parser.add_argument(
         "--output-dir",
@@ -599,6 +772,10 @@ def main() -> None:
     for name in arguments.loads.split(","):
         loads.append(Load(name.strip()))
 
+    if arguments.command == "check-streaming":
+        for line in check_streaming(arguments.edges):
+            print(line)
+        return
     if arguments.command == "screen":
         for line in screen(arguments.edges, SCREENING_DATA_DIR, arguments.run_log):
             print(line)

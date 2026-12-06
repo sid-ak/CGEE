@@ -9,12 +9,15 @@ import jsonschema
 import pytest
 from pydantic import ValidationError
 from stand_ins import (
+    FILLER_PROMPT_TOKENS,
     SMOKE_EDGE,
     load_recorded_response,
     reasoning_response,
     recorded_ask,
+    stream_chunks,
     streaming_fillers,
     timed_ask,
+    timed_streamed_ask,
 )
 
 import cgee.pilot
@@ -22,14 +25,18 @@ from cgee.export_schemas import SCHEMA_DIRECTORY
 from cgee.pilot import (
     BACKGROUND_REQUESTS,
     FILLER_OUTPUT_TOKENS,
+    HIGH_STEADY_WORKERS,
+    IDLE_GAP_S,
     VERDICT_MARKER,
     FillerTiming,
     build_pilot_record,
     cell_seed,
+    check_streaming,
     closeness_class,
     count_in_flight,
     filler_request,
     find_verdict,
+    idle_gaps,
     load_pilot_settings,
     pilot_prompt,
     read_records,
@@ -40,7 +47,7 @@ from cgee.pilot import (
 )
 from cgee.replay import edge_prompt, load_edge
 from cgee.schemas import AnswerFormat, Load, PilotRecord, RunFinished, RunStarted, RunStatus
-from cgee.serving import load_server_settings, read_stream
+from cgee.serving import assemble_stream, load_server_settings, read_stream
 
 REASONING_TOKENS = ["The", " suite", " skipped", " one", " test", ".\n", "Final", " answer", ":", " no"]
 
@@ -353,6 +360,12 @@ def test_pilot_record_passes_the_exported_json_schema(pilot_record: dict) -> Non
         ({"verdict_position": 3}, "must point at one of the answer_tokens"),
         ({"background_requests": 4}, "sequential replay has no background requests"),
         ({"load": "mixed"}, "must have had background requests in flight"),
+        ({"load": "high"}, "high-load replay has a background timeline"),
+        ({"background_timeline": []}, "only a high-load replay has a timeline"),
+        (
+            {"load": "high", "background_timeline": [], "token_times_ms": [1.0, 2.0]},
+            "one time for each of the answer_tokens",
+        ),
     ],
 )
 def test_pilot_record_rules(pilot_record: dict, changes: dict, message: str) -> None:
@@ -395,15 +408,13 @@ def recording_callback(calls: list[str]):
 
 
 @pytest.fixture
-def short_varied_gaps(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Shorten the varied load's gaps so its tests take a fraction of a second."""
-    monkeypatch.setattr(cgee.pilot, "VARIED_REPLAY_GAP_S", (0.01, 0.02))
-    monkeypatch.setattr(cgee.pilot, "VARIED_IDLE_GAP_S", (0.0, 0.02))
+def short_gaps(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Shorten the varied and high loads' gaps so their tests take a fraction of a second."""
+    monkeypatch.setattr(cgee.pilot, "REPLAY_GAP_S", (0.01, 0.02))
+    monkeypatch.setattr(cgee.pilot, "IDLE_GAP_S", (0.0, 0.02))
 
 
-def test_varied_cell_does_not_wait_for_the_background_traffic(
-    tmp_path: Path, short_varied_gaps: None
-) -> None:
+def test_varied_cell_does_not_wait_for_the_background_traffic(tmp_path: Path, short_gaps: None) -> None:
     """Varied replays go out at their own pace, so a replay sent before any background output counts none."""
     send_filler, events = streaming_fillers(run_seconds=0.05, output_delay=0.5)
     ask, sent = timed_ask()
@@ -428,7 +439,7 @@ def test_varied_cell_does_not_wait_for_the_background_traffic(
 
 
 def test_varied_cell_counts_the_background_requests_running_at_each_replay(
-    tmp_path: Path, short_varied_gaps: None
+    tmp_path: Path, short_gaps: None
 ) -> None:
     """Once background requests are running, a varied replay records them as in flight."""
     send_filler, _events = streaming_fillers(run_seconds=1.0, output_delay=0.0)
@@ -446,7 +457,7 @@ def test_varied_cell_counts_the_background_requests_running_at_each_replay(
     assert 0 < last.background_requests <= BACKGROUND_REQUESTS
 
 
-def test_failed_background_request_fails_a_varied_cell(tmp_path: Path, short_varied_gaps: None) -> None:
+def test_failed_background_request_fails_a_varied_cell(tmp_path: Path, short_gaps: None) -> None:
     """A background failure under varied load fails the cell, writes nothing and is logged as failed."""
     send_filler, _events = streaming_fillers(run_seconds=0.0, fail=True)
     run_log = tmp_path / "run_log.jsonl"
@@ -474,7 +485,7 @@ def test_cell_seed_is_fixed_and_differs_between_cells() -> None:
     )
 
 
-def test_rerunning_varied_cells_skips_completed_ones(tmp_path: Path, short_varied_gaps: None) -> None:
+def test_rerunning_varied_cells_skips_completed_ones(tmp_path: Path, short_gaps: None) -> None:
     """The follow-up's command, run twice, writes each varied cell once."""
     send_filler, _events = streaming_fillers(run_seconds=0.02)
     run_log = tmp_path / "log" / "run_log.jsonl"
@@ -487,3 +498,138 @@ def test_rerunning_varied_cells_skips_completed_ones(tmp_path: Path, short_varie
     )
     assert len(first) == 2
     assert second == []
+
+
+def test_each_load_gives_its_workers_their_pauses() -> None:
+    """Mixed workers never pause, varied ones all do, and under high load 10 never pause and 5 do."""
+    assert idle_gaps(Load.MIXED) == [(0.0, 0.0)] * BACKGROUND_REQUESTS
+    assert idle_gaps(Load.VARIED) == [IDLE_GAP_S] * BACKGROUND_REQUESTS
+    high = idle_gaps(Load.HIGH)
+    assert high.count((0.0, 0.0)) == HIGH_STEADY_WORKERS == 10
+    assert high.count(IDLE_GAP_S) == BACKGROUND_REQUESTS - HIGH_STEADY_WORKERS == 5
+    with pytest.raises(ValueError, match="no background traffic"):
+        idle_gaps(Load.SEQUENTIAL)
+
+
+def test_background_request_is_on_the_server_from_send_to_finish() -> None:
+    """A request overlaps a window when it was sent before the window ended and finished after it began."""
+    timing = FillerTiming(None)
+    assert not timing.on_server_between(1.0, 2.0)
+    timing.sent_at = 2.5
+    assert not timing.on_server_between(1.0, 2.0)
+    timing.sent_at = 0.5
+    assert timing.on_server_between(1.0, 2.0)
+    timing.finished_at = 0.9
+    assert not timing.on_server_between(1.0, 2.0)
+    timing.finished_at = 1.5
+    assert timing.on_server_between(1.0, 2.0)
+
+
+def test_span_times_are_milliseconds_from_the_replays_send() -> None:
+    """A request sent before the replay has a negative send time; an unfinished one has no finish."""
+    timing = FillerTiming(None)
+    timing.sent_at = 9.9
+    timing.first_output_at = 10.25
+    span = timing.span(10.0)
+    assert span.sent_ms == pytest.approx(-100)
+    assert span.first_output_ms == pytest.approx(250)
+    assert span.finished_ms is None
+    assert span.prompt_tokens is None
+
+
+def test_high_cell_waits_for_the_traffic_and_records_a_timeline(tmp_path: Path, short_gaps: None) -> None:
+    """High-load replays start once all 15 workers run, and each record has its tokens' times and overlaps."""
+    send_filler, events = streaming_fillers(run_seconds=0.03)
+    ask_streamed, sent = timed_streamed_ask(answer_seconds=0.1)
+    records_path = run_cell(
+        SMOKE_EDGE,
+        Load.HIGH,
+        AnswerFormat.ONE_WORD,
+        3,
+        tmp_path,
+        tmp_path / "run_log.jsonl",
+        ask=recorded_ask,
+        send_filler=send_filler,
+        ask_streamed=ask_streamed,
+    )
+    first_outputs = []
+    for event, moment in events:
+        if event == "first output":
+            first_outputs.append(moment)
+    first_outputs.sort()
+    assert sent[0] >= first_outputs[BACKGROUND_REQUESTS - 1]
+
+    for record in read_records(records_path):
+        assert record.load == Load.HIGH
+        assert len(record.token_times_ms) == len(record.answer_tokens)
+        # Each steady worker always has a request on the server, so each overlaps every answer.
+        assert len(record.background_timeline) >= HIGH_STEADY_WORKERS
+        finished_counts = set()
+        for span in record.background_timeline:
+            assert span.sent_ms < record.latency_ms + 50
+            if span.finished_ms is not None:
+                assert span.finished_ms > 0
+                finished_counts.add(span.prompt_tokens)
+        assert finished_counts == {FILLER_PROMPT_TOKENS}
+
+
+def test_varied_cell_streams_nothing_and_has_no_timeline(tmp_path: Path, short_gaps: None) -> None:
+    """The varied procedure is unchanged: its replays are not streamed and carry no timeline."""
+    send_filler, _events = streaming_fillers(run_seconds=0.02)
+    ask_streamed, streamed_sent = timed_streamed_ask(answer_seconds=0.0)
+    records_path = run_cell(
+        SMOKE_EDGE,
+        Load.VARIED,
+        AnswerFormat.ONE_WORD,
+        2,
+        tmp_path,
+        tmp_path / "run_log.jsonl",
+        ask=recorded_ask,
+        send_filler=send_filler,
+        ask_streamed=ask_streamed,
+    )
+    assert streamed_sent == []
+    for record in read_records(records_path):
+        assert record.token_times_ms is None
+        assert record.background_timeline is None
+
+
+def test_streamed_answer_rebuilds_the_unstreamed_response() -> None:
+    """Reassembled chunks give back the same response, with one arrival time per token."""
+    response = reasoning_response(REASONING_TOKENS, math.log(0.3), math.log(0.7))
+    rebuilt, arrivals = assemble_stream(stream_chunks(response, token_interval=0.5))
+    assert rebuilt == response
+    assert arrivals == [0.5 * (index + 1) for index in range(len(REASONING_TOKENS))]
+
+
+def test_stream_without_token_counts_fails() -> None:
+    """A stream cut off before its token counts is an error, not a shorter answer."""
+    response = reasoning_response(REASONING_TOKENS, math.log(0.3), math.log(0.7))
+    with pytest.raises(RuntimeError, match="finish reason and token counts"):
+        assemble_stream(stream_chunks(response)[:-1])
+
+
+def test_streaming_check_reports_identical_and_different_answers() -> None:
+    """Matching answers are reported identical; a different logprob at one token is reported."""
+    response = reasoning_response(REASONING_TOKENS, math.log(0.3), math.log(0.7))
+
+    def send(body: dict, endpoint: str) -> dict:
+        """Answer without streaming."""
+        return response
+
+    def send_same(body: dict, endpoint: str) -> list:
+        """Stream the same answer."""
+        return stream_chunks(response)
+
+    def send_changed(body: dict, endpoint: str) -> list:
+        """Stream the answer with the verdict's logprob moved."""
+        changed = reasoning_response(REASONING_TOKENS, math.log(0.31), math.log(0.69))
+        return stream_chunks(changed)
+
+    same = check_streaming([SMOKE_EDGE], send, send_same)
+    assert (
+        same[1]
+        == f"smoke-tests-pass/reasoning: {len(REASONING_TOKENS)} tokens, identical, 10 distinct arrival times"
+    )
+    changed = check_streaming([SMOKE_EDGE], send, send_changed)
+    assert "DIFFERENT" in changed[1]

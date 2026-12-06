@@ -370,6 +370,9 @@ class Load(str, Enum):
     VARIED = "varied"
     """Background traffic with random gaps ran for the whole cell, and replays were sent at random moments."""
 
+    HIGH = "high"
+    """Like varied, but 10 of the 15 background workers sent without pause, keeping 10 to 15 running."""
+
 
 class AnswerFormat(str, Enum):
     """How a pilot replay asked the model to answer."""
@@ -379,6 +382,28 @@ class AnswerFormat(str, Enum):
 
     REASONING = "reasoning"
     """A short explanation, then a fixed final line giving the verdict."""
+
+
+class BackgroundSpan(StrictModel):
+    """One background request that was on the server during a replay's answer.
+
+    Times are in milliseconds relative to the moment the replay's request was sent, on the client's
+    clock, so a request sent before the replay has a negative `sent_ms`.
+    """
+
+    sent_ms: float = Field(description="When the background request was sent.")
+    first_output_ms: float | None = Field(
+        description="When its first output arrived. Empty when none had arrived by the end of the answer."
+    )
+    finished_ms: float | None = Field(
+        description="When it finished. Empty when it was still running at the end of the answer."
+    )
+    prompt_tokens: int | None = Field(
+        ge=0, description="Its prompt tokens, as the server reported them. Empty when it had not finished."
+    )
+    completion_tokens: int | None = Field(
+        ge=0, description="Its generated tokens, as the server reported them. Empty when it had not finished."
+    )
 
 
 class PilotRecord(StrictModel):
@@ -425,6 +450,17 @@ class PilotRecord(StrictModel):
     completion_tokens: int = Field(ge=0, description="Generated tokens of the replay's request.")
     latency_ms: float = Field(ge=0, description="Wall-clock time of the replay's request, in milliseconds.")
 
+    # Timeline, recorded under the high load.
+    token_times_ms: list[float] | None = Field(
+        default=None,
+        description="Arrival time of each answer token, in milliseconds after the request was sent. "
+        "Filled in when the answer was streamed.",
+    )
+    background_timeline: list[BackgroundSpan] | None = Field(
+        default=None,
+        description="Every background request that was on the server at some point during the answer.",
+    )
+
     run: RunMetadata
 
     @model_validator(mode="after")
@@ -444,5 +480,13 @@ class PilotRecord(StrictModel):
             problems.append("a sequential replay has no background requests")
         if self.load == Load.MIXED and self.background_requests == 0:
             problems.append("a mixed-load replay must have had background requests in flight")
+        if self.load == Load.HIGH and self.background_timeline is None:
+            problems.append("a high-load replay has a background timeline")
+        if self.load != Load.HIGH and (
+            self.background_timeline is not None or self.token_times_ms is not None
+        ):
+            problems.append("only a high-load replay has a timeline")
+        if self.token_times_ms is not None and len(self.token_times_ms) != len(self.answer_tokens):
+            problems.append("token_times_ms has one time for each of the answer_tokens")
         raise_if_problems(problems)
         return self
