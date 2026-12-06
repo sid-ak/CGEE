@@ -25,6 +25,10 @@ The paragraph did not vary either. All 50 answers, and the quiet-server first ca
 
 Each format is stable or unstable in its own way, and the formats do not agree with one another on this edge.
 
+### Correction to the Plan's Context
+
+The plan's context says every flip in Experiment 5 was locked in where the two most likely tokens were tied or one step of 0.125 apart. The records show gaps of up to two steps: in the constant-load cell, 4 of the 43 no answers were locked in at token 30 with `" chunk"` two steps ahead of `" large"`. The plan is kept as registered, and its decision rules do not depend on that statement.
+
 ## Plan
 
 ### Context
