@@ -1,10 +1,24 @@
-# 0008. High-Load Pilot: One Edge at 10 to 15 Running Requests
+# Experiment 3: High Load
 
-- Status: Accepted
-- Date: 2026-12-05
 - Task: T06.6 (#92)
+- Plan: registered in commit `4a9abc6`, before any of its calls, and kept below as written
+- Results: [`analysis/pilot_high/results.md`](../../analysis/pilot_high/results.md), generated from `data/pilot_high/`
+- Former number: ADR 0008
 
-## Context
+## Results
+
+| Cell | Answers | Minority share (95% interval) | First-call probability |
+|---|---|---|---|
+| Build-warnings, reasoning | yes 164, no 36 | 18% (12.9% to 24.0%) | 0.9933 |
+| Build-warnings, one word | yes 200 | 0% (0% to 1.8%) | 0.5626 |
+
+With 10 to 15 requests running, the reasoning answer flips 36 times in 200 within one load condition, well past 20 in 200, so the outcome is B within the cells as well as pooled. The flip no longer depends on pooling across loads. The one-word answer never flipped: its probability moved between 0.53 and 0.59 but never crossed 0.5.
+
+The timeline shows the minority answers leaving the majority's path at only five tokens: 8, 30, 49, 50 and 51. At each fork 10 to 15 background requests were producing output, the same range as for the majority answers at the same token, so the number of requests running does not predict a flip. The answers part in the middle of the reasoning, well before the verdict, whose probability of 0.99 on the first call gave no sign of it.
+
+## Plan
+
+### Context
 
 The varied-load follow-up (ADR 0007) found one edge that flips: build-warnings with reasoning answers.
 
@@ -15,7 +29,7 @@ The varied-load follow-up (ADR 0007) found one edge that flips: build-warnings w
 
 ADRs 0006 and 0007 and their outcomes stand as recorded. This run is a separate decision with its own rules, fixed before any of its calls.
 
-## Options considered
+### Options considered
 
 Which edges, and how many replays:
 
@@ -32,11 +46,11 @@ What to record about the load:
 - The number running when the request is sent, as before.
 - A timeline: the arrival time of each token of the answer, and each background request that overlapped the answer, with when it was sent, when its output started and when it finished.
 
-## Decision
+### Decision
 
 Run build-warnings in both answer formats, 200 replays each, under a fourth load level, `high`, and record a timeline of every answer. Everything not stated here is as in ADR 0007, and through it ADR 0006.
 
-### High load
+#### High load
 
 - 15 background workers start at the beginning of a cell and run until its last replay has returned.
 - 10 of them send each background request as soon as their previous one finishes. The other 5 wait a random idle gap of 0 to 3 seconds before each one.
@@ -46,27 +60,27 @@ Run build-warnings in both answer formats, 200 replays each, under a fourth load
 - Between two requests of a steady worker, the new one is reading its prompt for a fraction of a second before its output starts, so the number producing output can dip just below 10 at the moment a replay is sent.
 - Every random draw comes from a generator seeded by the cell, as in ADR 0007.
 
-### Timeline
+#### Timeline
 
 - Under the high load, each replay's answer is streamed, and the arrival time of each of its tokens is recorded, in milliseconds after the request was sent.
 - Each record lists every background request whose time on the server overlapped the answer: when it was sent, when its first output arrived and when it finished, in milliseconds relative to the replay's send, with its prompt and output token counts.
 - All times are taken on the client's clock, so each includes the network delay through the SSH tunnel, a few milliseconds that are roughly the same for every request.
 
-### Streaming check
+#### Streaming check
 
 Streaming changes how the answer is delivered, not how it is computed. This is checked before the run: on the pilot server with no other request running, build-warnings is asked in each format once without streaming and once with it. The two answers must have identical tokens, and identical logprobs at every token. If they differ, the run goes ahead without streaming: the background timeline is still recorded, and token arrival times are not. The check's result is recorded in `configs/pilot_server.yaml`.
 
-### Edge, formats and size
+#### Edge, formats and size
 
 - `pilot-moderate-build-warnings`, whose screening put it in the close class (one-word P(yes) 0.5625).
 - Both answer formats, `one_word` and `reasoning`.
 - 1 edge × 2 formats × 200 replays: 2 cells, 400 calls, on the temporary pilot server (`configs/pilot_server.yaml`).
 
-### First-call probability
+#### First-call probability
 
 As in ADR 0007: replay 0 of ADR 0006's sequential cell for the same format. It is 0.5625 for `one_word` and 0.9933 for `reasoning`.
 
-### Decision rules
+#### Decision rules
 
 ADR 0006's rules are applied, with the threshold as a share, as in ADR 0007: a meaningful flip is a minority share of at least 10%, which is 20 in 200.
 
@@ -77,7 +91,7 @@ Every cell's minority share is reported with its 95% Clopper-Pearson interval.
 
 The rules give a definite reading here: the `reasoning` cell's first call is 0.9933, outside the predicted range of 0.3 to 0.7, so a meaningful flip in it is outcome B. A meaningful flip only in the `one_word` cell, whose first call is 0.5625, is outcome A.
 
-### Fork analysis
+#### Fork analysis
 
 This part is descriptive, and no rule depends on it.
 
@@ -86,14 +100,14 @@ This part is descriptive, and no rule depends on it.
 - For comparison, it counts the same at the same token position in every majority-verdict replay.
 - The server state at the fork step is one of many: every earlier step's numbers also shaped the answer. The analysis shows what was running when the paths parted, not that it caused the parting.
 
-### Records
+#### Records
 
 - Records go to `data/pilot_high/`, in the pilot record format, with the load value `high`.
 - The record gains two optional fields. `background_timeline` is required under the high load, and `token_times_ms` is filled in when the answer was streamed. Both are empty under every other load. Every existing pilot record stays valid, so the format stays at version 1.
 - Results go to `analysis/pilot_high/results.md`, written by `cgee.pilot_analysis`.
 - Every run is logged in `data/run_log.jsonl` (ADR 0005).
 
-## Consequences
+### Consequences
 
 - The pilot runner keeps ADR 0006's mixed and ADR 0007's varied procedures unchanged, so both earlier runs can still be reproduced. The varied load still sends its replays without streaming.
 - Every pilot results file gains an environment section generated from its records, the manifests they name and the run log: the model and its revision, the machine, GPU and software, the server flag the pilot changes, the seed and temperature, and the code version of each run. A results file then states both what was found and what it was found on. Regenerating the two earlier results files adds that section and changes nothing else.

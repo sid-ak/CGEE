@@ -51,6 +51,7 @@ The plan lives in this repository's [GitHub issues](https://github.com/sid-ak/CG
 | [`scripts/`](scripts/) | Standalone scripts: starting the model server on the serving machine, and generating the milestone diagrams |
 | [`docs/requirements.md`](docs/requirements.md) | Functional requirements FR1–FR9 |
 | [`docs/decisions/`](docs/decisions/) | Architecture decision records |
+| [`docs/experiments/`](docs/experiments/README.md) | Experiments on the serving stack, each with its pre-registered plan and its results |
 | [`docs/milestones/`](docs/milestones/index.md) | One explanation per completed milestone: what it built, how each part works, and how to try it |
 | [`docs/weekly/`](docs/weekly/) | Weekly records W01–W13 |
 | [`docs/usage.md`](docs/usage.md) | How to reach the GPU machine and run the model server |

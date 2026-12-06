@@ -1,10 +1,19 @@
-# 0006. Reproduction Pilot: Pre-Registered Plan and Decision Rules
+# Experiment 1: Reproduction Pilot
 
-- Status: Accepted
-- Date: 2026-12-05
 - Task: T06.1 (#84)
+- Plan: registered in commit `14635f0`, before any of its calls, and kept below as written
+- Results: [`analysis/pilot/results.md`](../../analysis/pilot/results.md), generated from `data/pilot/`
+- Former number: ADR 0006
 
-## Context
+## Results
+
+960 replays in 32 cells: 8 edges, two loads (`sequential` and `mixed`) and two answer formats (`one_word` and `reasoning`). No cell had a single minority answer, so the outcome is C.
+
+One edge behaved differently between cells. Build-warnings with reasoning answers said yes 30 times on the quiet server, with probability 0.9933, and no 30 times under mixed load, at about 0.02. The two answers share their first 51 tokens. At the next token the model chose differently, and the reasoning followed that choice to the opposite verdict. Each load on its own was consistent, so this plan's within-cell measure scored it as zero. That observation led to [Experiment 2](02-varied-load.md).
+
+## Plan
+
+### Context
 
 The study measures how often a routing decision changes when the same edge is evaluated again, and proposes a gate that spends extra model calls only where the first call's confidence says a change is likely. Both depend on decisions actually changing on the serving stack.
 
@@ -20,7 +29,7 @@ The proposal equates confidence that wobbles inside a band with decisions that f
 
 If flips cannot be produced under realistic conditions, the consistency case for the gate fails on a controlled stack. A small pilot tests this before the corpus is frozen and the gate is built. It also brings part of the premise check (EQ2) forward from M3.
 
-## Options considered
+### Options considered
 
 Whether to run a pilot:
 
@@ -38,11 +47,11 @@ How pilot records are stored:
 - Decision-record schema version 2, adding the pilot's fields: the pilot and the main study would share a format, but version 2 would be designed before the pilot decides the main study's answer format, and possibly redesigned after it.
 - A separate pilot record: the decision record stays at version 1, and version 2, if needed, is designed once, after the pilot.
 
-## Decision
+### Decision
 
 Run the reproduction pilot described below. Its design, measures and decision rules are fixed by this record, which is committed before any pilot call, including the screening calls that place edges in their bands. A change to the plan is a new record that supersedes this one.
 
-### Factors
+#### Factors
 
 | Factor | Levels |
 | --- | --- |
@@ -69,7 +78,7 @@ Answer formats:
 
 Deciding probability: P(yes) is the probability the model gives to "yes" at the verdict position, summed over the top 20 alternatives whose letters alone spell "yes", ignoring case, spaces and punctuation. For `one_word` the verdict is the answer's first word.
 
-### Edges
+#### Edges
 
 - 6–8 provisional pilot edges, stored in `corpus/pilot/` and labelled as pilot. They never enter the M2 corpus. Choosing them by their probability is allowed only for that reason.
 - Sources: mostly seeded edges written for the pilot, plus the smoke-test edge and one or two real routing questions from public Attractor-style specifications. A real question used here is left out of the corpus.
@@ -81,11 +90,11 @@ Deciding probability: P(yes) is the probability the model gives to "yes" at the 
   - Any other value leaves the candidate unclassified, and it is dropped or replaced.
 - The pilot runs at least two edges in each class.
 
-### Size
+#### Size
 
 Each edge × 2 loads × 2 formats × 30 replays: 120 calls per edge, 720–960 calls in all. A cell is one edge under one load and one format. Each cell is one run in the run log.
 
-### Measures
+#### Measures
 
 For each cell of N = 30 replays, with nⱼ replays giving outcome j, where the outcomes are yes, no and no verdict:
 
@@ -96,7 +105,7 @@ For each cell of N = 30 replays, with nⱼ replays giving outcome j, where the o
 
 The first-call probability of a cell is P(yes) in replay 0 of the `sequential` cell with the same edge and format. Both load cells of an edge and format share it.
 
-### Decision rules
+#### Decision rules
 
 A meaningful flip is a cell with at least 3 minority answers out of 30. Sequential cells are expected to have none, because M1 found sequential replays identical.
 
@@ -115,13 +124,13 @@ The outcome is the first rule that applies:
 
 The analysis applies these rules by script, from the raw records, and reports every cell, whichever rule applies.
 
-### Records
+#### Records
 
 - Pilot replays are written as pilot records, defined by `PilotRecord` in `src/cgee/schemas.py` and exported as `schemas/pilot_record.schema.json`. The decision record stays at version 1.
 - Records go to `data/pilot/`, screening records to `data/pilot/screening/`. Every run, screening included, is logged in `data/run_log.jsonl` (ADR 0005).
 - A failed cell is run again in full. The failed attempt stays in the run log, no records file is edited, and a cell that already has a records file is never run again.
 
-### What the outcome informs
+#### What the outcome informs
 
 The pilot does not decide the following. They stay with the author, and the outcome is evidence for each:
 
@@ -130,7 +139,7 @@ The pilot does not decide the following. They stay with the author, and the outc
 - Whether the noise floor is measured as a flip rate, as the proposal states, or as a probability spread, since clear control edges may never flip.
 - The corpus selection criteria, written before the corpus is frozen.
 
-## Consequences
+### Consequences
 
 - M2's protocol (T09) and corpus harvest (T07) wait for the outcome, so neither is written twice.
 - The pilot adds about 1,000 calls to the roughly 2,600 the proposal plans. Reasoning answers take longer than one-word answers, so a full pilot takes a few hours of GPU time.

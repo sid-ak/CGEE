@@ -62,7 +62,7 @@ Both clients read the model, the request settings, the seed and the batch size f
 
 ## Reproduction pilot
 
-The pilot runs on a temporary server: the pinned server with `--max-num-seqs 16`, so that concurrent requests are batched together. That server is recorded in [configs/pilot_server.yaml](../configs/pilot_server.yaml), and the pilot's design and decision rules are in [ADR 0006](decisions/0006-reproduction-pilot.md). Every pilot run, screening included, is logged in `data/run_log.jsonl`.
+The pilot runs on a temporary server: the pinned server with `--max-num-seqs 16`, so that concurrent requests are batched together. That server is recorded in [configs/pilot_server.yaml](../configs/pilot_server.yaml), and the pilot's design and decision rules are in [Experiment 1](experiments/01-reproduction-pilot.md). Every pilot run, screening included, is logged in `data/run_log.jsonl`.
 
 1. Start the temporary server:
     1. `scp scripts/serve.sh cgee-serve:~/`: copy the start script, which passes extra arguments on to vLLM.
@@ -81,7 +81,7 @@ The pilot runs on a temporary server: the pinned server with `--max-num-seqs 16`
 
 ## Varied-load follow-up
 
-The follow-up runs the same eight pilot edges under background traffic that varies for the whole cell, as [ADR 0007](decisions/0007-varied-load-follow-up-pilot.md) describes. It uses the same temporary server as the pilot, and takes about 30 minutes.
+The follow-up runs the same eight pilot edges under background traffic that varies for the whole cell, as [Experiment 2](experiments/02-varied-load.md) describes. It uses the same temporary server as the pilot, and takes about 30 minutes.
 
 1. Start the temporary server and open the tunnel, as in steps 1 and 2 of the section above.
 2. `uv run python -m cgee.pilot run corpus/pilot/close-review-approve.json corpus/pilot/moderate-build-warnings.json corpus/pilot/moderate-deploy-healthy.json corpus/smoke/tests-pass.json corpus/pilot/moderate-review-nits.json corpus/pilot/clear-build-failed.json corpus/pilot/clear-tests-green.json corpus/pilot/clear-tests-red.json --loads varied --output-dir data/pilot_varied`: runs the 16 varied cells into `data/pilot_varied/`. Running it again skips completed cells.
@@ -91,7 +91,7 @@ The follow-up runs the same eight pilot edges under background traffic that vari
 
 ## High-load pilot
 
-The high-load run asks build-warnings 200 times in each answer format while 10 to 15 background requests are running, and records a timeline of every answer, as [ADR 0008](decisions/0008-high-load-pilot.md) describes. It uses the same temporary server as the pilot, and takes about 30 minutes.
+The high-load run asks build-warnings 200 times in each answer format while 10 to 15 background requests are running, and records a timeline of every answer, as [Experiment 3](experiments/03-high-load.md) describes. It uses the same temporary server as the pilot, and takes about 30 minutes.
 
 1. Start the temporary server and open the tunnel, as in steps 1 and 2 of the reproduction pilot section.
 2. `uv run python -m cgee.pilot check-streaming corpus/pilot/moderate-build-warnings.json`: with no other request running, asks each format once with streaming and once without. Both lines must say `identical`.
@@ -102,7 +102,7 @@ The high-load run asks build-warnings 200 times in each answer format while 10 t
 
 ## Constant-load pilot
 
-The constant-load run asks build-warnings 200 times in each answer format while all 15 background requests stay in flight, each replaced as soon as it finishes, as [ADR 0009](decisions/0009-constant-load-pilot.md) describes. It records the same timeline as the high-load run, uses the same temporary server, and takes about 30 minutes.
+The constant-load run asks build-warnings 200 times in each answer format while all 15 background requests stay in flight, each replaced as soon as it finishes, as [Experiment 4](experiments/04-constant-load.md) describes. It records the same timeline as the high-load run, uses the same temporary server, and takes about 30 minutes.
 
 1. Start the temporary server and open the tunnel, as in steps 1 and 2 of the reproduction pilot section.
 2. `uv run python -m cgee.pilot run corpus/pilot/moderate-build-warnings.json --replays 200 --loads constant --output-dir data/pilot_constant`: runs the 2 constant-load cells into `data/pilot_constant/`. Running it again skips completed cells.
@@ -112,7 +112,7 @@ The constant-load run asks build-warnings 200 times in each answer format while 
 
 ## Reasoning under load
 
-This run asks all 8 pilot edges for reasoning answers under the high and constant loads, keeping the 5 most likely tokens at every answer token, as [ADR 0010](decisions/0010-reasoning-under-load-pilot.md) describes. Each cell runs 50 replays, then 150 more only when the first 50 hold a minority answer. It uses the same temporary server as the pilot, and takes about 1.25 hours if only build-warnings is topped up. The recorded run was stopped at the researcher's request after review-approve and build-warnings; the same command continues with the other edges, skipping every completed stage.
+This run asks all 8 pilot edges for reasoning answers under the high and constant loads, keeping the 5 most likely tokens at every answer token, as [Experiment 5](experiments/05-reasoning-under-load.md) describes. Each cell runs 50 replays, then 150 more only when the first 50 hold a minority answer. It uses the same temporary server as the pilot, and takes about 1.25 hours if only build-warnings is topped up. The recorded run was stopped at the researcher's request after review-approve and build-warnings; the same command continues with the other edges, skipping every completed stage.
 
 1. Start the temporary server and open the tunnel, as in steps 1 and 2 of the reproduction pilot section.
 2. `uv run python -m cgee.pilot run corpus/pilot/close-review-approve.json corpus/pilot/moderate-build-warnings.json corpus/pilot/moderate-deploy-healthy.json corpus/smoke/tests-pass.json corpus/pilot/moderate-review-nits.json corpus/pilot/clear-build-failed.json corpus/pilot/clear-tests-green.json corpus/pilot/clear-tests-red.json --loads high,constant --formats reasoning --replays 50 --top-up 150 --replay-gap 0,1 --alternatives 5 --output-dir data/pilot_reasoning`: runs the 16 cells into `data/pilot_reasoning/`, each stage its own records file. Running it again skips completed stages.
@@ -122,7 +122,7 @@ This run asks all 8 pilot edges for reasoning answers under the high and constan
 
 ## Verdict-first pilot
 
-This run asks build-warnings to answer yes or no first and then explain, 50 times under the constant load, as [ADR 0011](decisions/0011-verdict-first-pilot.md) describes. It uses the same temporary server as the pilot, and takes about 5 minutes.
+This run asks build-warnings to answer yes or no first and then explain, 50 times under the constant load, as [Experiment 6](experiments/06-verdict-first.md) describes. It uses the same temporary server as the pilot, and takes about 5 minutes.
 
 1. Start the temporary server and open the tunnel, as in steps 1 and 2 of the reproduction pilot section.
 2. `uv run python -m cgee.pilot run corpus/pilot/moderate-build-warnings.json --loads sequential --formats verdict_first --replays 1 --alternatives 5 --output-dir data/pilot_verdict_first/first_call`: asks the question once with no other request running, for the first-call probability.
