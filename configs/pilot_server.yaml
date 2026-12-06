@@ -25,3 +25,9 @@ verification:
     result: >-
       The first chunk (the role) and the first content chunk arrived together, 0.67 s after the
       request was sent, so the first chunk marks a request whose answer has started.
+  - date: 2026-12-06
+    check: uv run python -m cgee.pilot check-streaming corpus/pilot/moderate-build-warnings.json, with no other request running
+    result: >-
+      Both formats identical with and without streaming: the same tokens, logprobs and alternatives
+      at every token, the same text, finish reason and token counts (one_word 1 token, reasoning 84
+      tokens). Each reasoning token arrived in a chunk of its own.
