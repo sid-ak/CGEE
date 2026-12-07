@@ -142,6 +142,23 @@ Calibration asks every edge of the frozen corpus, the 12 corpus edges and the 7 
 5. `uv run python -m cgee.calibration`: writes each edge's counts, minority share, flip rate and delta from the noise floor, the pinned arm's format agreement, and the environment to `analysis/calibration/results.md`.
 6. Commit `data/raw/calibration/`, `data/run_log.jsonl` and `analysis/calibration/results.md`.
 
+## Fragility prototype
+
+The prototype asks each of the 8 pilot edges on the pinned server, branches each first answer at every near-tie up to a gap of 0.5, and finds the near-tie gap and branch limit that flag exactly the pilot edges known to flip. The branches run on the pinned server and again on the busy server, to probe where they should run. Each edge's branching is one logged run, a few seconds long.
+
+1. With the pinned server up and the tunnel open, `uv run python -m cgee.study pinned corpus/pilot/clear-build-failed.json corpus/pilot/clear-tests-green.json corpus/pilot/clear-tests-red.json corpus/pilot/close-review-approve.json corpus/pilot/moderate-build-warnings.json corpus/pilot/moderate-deploy-healthy.json corpus/pilot/moderate-review-nits.json corpus/smoke/tests-pass.json --output-dir data/raw/fragility/first_answers`: asks each pilot edge as the pinned arm does, for its first answer.
+2. `uv run python -m cgee.fragility branch corpus/pilot/clear-build-failed.json corpus/pilot/clear-tests-green.json corpus/pilot/clear-tests-red.json corpus/pilot/close-review-approve.json corpus/pilot/moderate-build-warnings.json corpus/pilot/moderate-deploy-healthy.json corpus/pilot/moderate-review-nits.json corpus/smoke/tests-pass.json --records-dir data/raw/fragility/first_answers --output-dir data/raw/fragility/branches`: branches the first answers on the pinned server.
+3. Start the temporary server, as in step 1 of the reproduction pilot section, and repeat step 2 with `--load constant`: branches the same answers under the constant load.
+4. `uv run python -m cgee.fragility report --records-dir data/raw/fragility/first_answers --branches-dir data/raw/fragility/branches --fragile pilot-moderate-build-warnings --forks pilot-moderate-build-warnings:8,22,30,47,49,50,51,63 --results analysis/fragility/results.md`: writes the flags by gap and branch limit, the fitted setting, build-warnings' lock-in points and the cost, for each branch server.
+
+## Instability predictors and gate fit
+
+[Experiment 7](experiments/07-instability-predictors.md) reads the calibration records, and P4's flag needs each edge's first busy-server answer branched at the frozen setting. The gate fit then writes the configuration.
+
+1. With the pinned server up, `uv run python -m cgee.fragility branch corpus/edges/*.json corpus/controls/*.json corpus/pilot/moderate-build-warnings.json --records-dir data/raw/calibration --output-dir data/raw/fragility/corpus_branches --max-gap 0.0 --source-load constant`: branches each edge's busy replay 0 at its exact ties. An answer with no near-tie is skipped.
+2. `uv run python -m cgee.predictors --branches-dir data/raw/fragility/corpus_branches --p4-gap 0.0 --p4-limit 1 --p4-load sequential`: writes `analysis/instability_predictors/results.md`.
+3. `uv run python -m cgee.gate_fit --p4-gap 0.0 --p4-limit 1 --p4-load sequential`: fits P2, records P4's setting, and writes `configs/gate_config.json` and `analysis/gate_fit/results.md`.
+
 ## Basic checks
 
 Run on the VM after `ssh cgee-serve`.

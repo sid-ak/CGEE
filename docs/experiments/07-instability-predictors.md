@@ -2,11 +2,38 @@
 
 - Task: T12 (#19)
 - Plan: the gate fitting rules were registered in commit `29b98db` and the predictor test in this page's commit. Both came before any calibration result was read, while calibration's calls were under way. This experiment makes no calls of its own beyond the fragility checks of the predictor test's last signal. It analyzes the calibration records that [evaluation protocol v1](../protocol_v1.md) governs.
-- Results: not yet run. They will be in `analysis/instability_predictors/results.md`, generated from `data/raw/calibration/`.
+- Results: [`analysis/instability_predictors/results.md`](../../analysis/instability_predictors/results.md), generated from `data/raw/calibration/` and the branches in `data/raw/fragility/corpus_branches/`. The fit is in [`analysis/gate_fit/results.md`](../../analysis/gate_fit/results.md) and [`configs/gate_config.json`](../../configs/gate_config.json).
 
 ## Results
 
-Not yet run.
+### Predictor Test: Not Decidable
+
+None of the 18 edges flipped. Every corpus edge and every negative control took one route in all 50 of its busy-server replays, 900 answers in all, so no edge reached the second stage. Rule 6 applies: with fewer than 3 flipping edges, no signal can be tested, and every correlation is 0 with a shuffle p-value of 1.
+
+The positive control flipped as before, 35 minority answers in 200 (17.5%, interval 12.5% to 23.5%), within the intervals of the pilot's constant-load runs. The busy server was therefore as noisy as in Experiments 4 and 5. The corpus edges did not flip under it.
+
+Without a verdict, three observations are recorded:
+
+- The proposal's band would gate stable edges. On corpus-critical-issue-found, 78% of answers have a verdict probability between 0.1 and 0.9, and on corpus-port-relevant 24%. Neither flipped in 50 replays.
+- Near-ties are common on edges that never flip. The median answer has between 0 and 21 near-ties within 0.25, and every negative control but one has at least one.
+- Format disagreement marks two corpus edges, critical-issue-found and drift-detected: their pinned verdict-first answer reaches no where the reasoning answer reaches yes. Neither flipped under load, so that disagreement is a different instability from run-to-run flips. Under the format nondeterminism the study counts, both are unstable.
+
+P4, at the setting frozen below, flags none of the 18 edges' first busy answers. 11 of them have an exact tie before the verdict, and the branch from the first tie reached the same verdict every time.
+
+### Gate Fit
+
+By the rules below, from `uv run python -m cgee.gate_fit --p4-gap 0.0 --p4-limit 1 --p4-load sequential`:
+
+- P2: the largest negative-control flip rate is 0, so any flip would gate a corpus edge, and none flipped. No corpus edge is gated. The resample count is 3 and the margin 1, the smallest values, and P2 costs 1 call per transition, inside the cost bound of 1.6.
+- P4: the fragility prototype on the pilot edges ([results](../../analysis/fragility/results.md)) found that a near-tie gap of 0 and a branch limit of 1 flag build-warnings and no other pilot edge. Build-warnings' branches, against the eight lock-in points of Experiment 5:
+    - Reached the opposite verdict at tokens 8, 22, 49 and 51, by the same swap of words the load runs made.
+    - Reached the same verdict at token 30, by the same swap.
+    - Token 63 is a near-tie on the pinned answer, but between other words than the load runs' swap, and its branch reached the same verdict.
+    - Tokens 47 and 50 are not near-ties on the pinned answer: those lock-ins lie on answers whose earlier tokens differ from it. Token 50's swap is token 49's, one position later.
+- P4 is kept: a setting separates the pilot edges, and the branches reproduce the lock-in points that lie on the first answer's own path, all but token 30. That reading of the acceptance check is recorded in the [Milestone 3 explanation](../milestones/Milestone-3-Explanation.md#learnings).
+- The pinned and the busy branch server gave the same flags and the same lock-in results, so branches run on the pinned server.
+
+The configuration is `calibration-1`.
 
 ## Plan
 
