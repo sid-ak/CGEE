@@ -698,6 +698,44 @@ class GateConfig(StrictModel):
         return self
 
 
+class BranchRecord(AnswerCall):
+    """One branch of the fragility gate: a first answer continued from the other token at one near-tie.
+
+    The answer fields hold the whole branched answer: the first answer's tokens before the near-tie,
+    the other token, and the server's continuation. Its verdict is read from that whole answer.
+    """
+
+    schema_version: Literal[1] = 1
+
+    run_id: str = Field(description="Identifier shared by every branch of one check, which is one edge.")
+    edge_id: str = Field(description="Identifier of the edge.")
+    recorded_at: AwareDatetime = Field(description="When the branch finished, with a time zone.")
+    snapshot_hash: str = Field(pattern=SHA256_PATTERN, description="SHA-256 of the frozen snapshot.")
+    source_run_id: str = Field(description="Run of the decision record whose first answer was branched.")
+    source_replay_index: int = Field(ge=0, description="Replay index of that decision record.")
+    first_verdict: bool | None = Field(description="The first answer's verdict.")
+    position: int = Field(ge=0, description="Index in the first answer's tokens of the near-tie.")
+    chosen_token: str = Field(description="The token the first answer took there.")
+    rival_token: str = Field(description="The most likely other token there, which the branch takes.")
+    gap: float = Field(description="Log-probability of the chosen token minus that of the rival.")
+    continuation_tokens: int = Field(ge=0, description="Tokens the server generated after the rival token.")
+    load: Load
+
+    run: RunMetadata
+
+    @model_validator(mode="after")
+    def check_branch_agrees(self) -> "BranchRecord":
+        """Check that the branch starts with the rival token at the near-tie and fits its load."""
+        problems = []
+        if self.position >= len(self.answer_tokens) or self.answer_tokens[self.position] != self.rival_token:
+            problems.append("the branched answer takes the rival token at the near-tie")
+        if self.chosen_token == self.rival_token:
+            problems.append("the rival token differs from the chosen token")
+        problems.extend(load_problems(self.load, self))
+        raise_if_problems(problems)
+        return self
+
+
 class EdgeRole(str, Enum):
     """The part an edge file plays in the study."""
 
