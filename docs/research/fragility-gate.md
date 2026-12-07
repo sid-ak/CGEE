@@ -1,6 +1,6 @@
 # Per-Edge Fragility Gate
 
-The per-edge fragility gate is a proposed way for CGEE to decide which routing decisions to trust. It checks, from the first answer, whether the decision is fragile: whether a word the model was torn over, chosen the other way, would have led to the opposite verdict. A robust decision is accepted. A fragile one is not acted on blindly: it is escalated, and the word it hinges on is recorded. The gate has not been adopted or tested. This page describes what it is and why the experiments point to it. The [Proposal Drift](proposal-drift.md#gate-mechanism) page records how it departs from the proposal.
+The per-edge fragility gate is a proposed way for CGEE to decide which routing decisions to trust. It checks, from the first answer, whether the decision is fragile: whether a word the model was torn over, chosen the other way, would have led to the opposite verdict. A robust decision is accepted. A fragile one is not acted on blindly: it is escalated, and the word it hinges on is recorded. [ADR 0006](../decisions/0006-gate-mechanism.md) adopts it as a second gated policy, P4, alongside the instability-gated fallback. It has not yet been tested. This page describes what it is and why the experiments point to it. The [Proposal Drift](proposal-drift.md#gate-mechanism) page records how it departs from the proposal.
 
 ## The Problem It Addresses
 

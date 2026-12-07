@@ -15,12 +15,12 @@ Each difference is one of five kinds:
 | Area | Proposal | Now | Kind |
 | --- | --- | --- | --- |
 | [Gate premise](#gate-premise) | The deciding-token probability locates the unstable decisions | It does not: outcome B | Within the plan |
-| [Serving condition](#serving-condition) | A pinned configuration, with the noise floor measured across batch sizes | A busy shared server, reached step by step through the experiments | Drift |
+| [Serving condition](#serving-condition) | A pinned configuration, with the noise floor measured across batch sizes | A busy shared server under the constant load, with a pinned reference arm ([ADR 0007](../decisions/0007-evaluation-serving-condition.md)) | Drift |
 | [Deciding token](#deciding-token) | The probability is read at the token that states the decision | In reasoning answers that token is already settled | Drift |
 | [Format nondeterminism](#format-nondeterminism) | Run-to-run variation from the serving stack | Also variation with the answer format | Addition |
 | [Resampling](#resampling-at-temperature-0) | k re-evaluations at temperature 0, resolved by majority | Votes differ only when the server adds noise | Gap |
-| [Gate mechanism](#gate-mechanism) | A confidence gate, with an instability-gated fallback | A per-edge fragility gate is under consideration | Open |
-| [Edge corpus](#edge-corpus) | 8–12 real natural-language edge conditions | Real Attractor-style conditions are mostly if/else checks | Open |
+| [Gate mechanism](#gate-mechanism) | A confidence gate, with an instability-gated fallback | The instability-gated fallback, plus a fragility-gated policy ([ADR 0006](../decisions/0006-gate-mechanism.md)) | Within the plan for the fallback, Addition for the fragility gate |
+| [Edge corpus](#edge-corpus) | 8–12 real natural-language edge conditions | Real Attractor-style conditions are mostly if/else checks. Build-warnings stays outside the corpus | Open |
 | [Scale](#scale) | About 2,600 calls for the whole study | 2,817 recorded calls in Milestone 1.5 alone | Drift |
 
 ## Gate Premise
@@ -35,6 +35,12 @@ The proposal replays each edge under a pinned serving configuration (FR7) and me
 
 The study's serving condition was initially pinned in every respect: one request at a time, temperature 0, a fixed seed and one-word answers. On that setup every replay was identical (Milestone 1). The condition evolved through the experiments: a server that batches up to 16 requests, then background traffic that was mixed, varied, high and constant. The study's primary case is now reasoning answers on a busy shared server, under the high or constant load.
 
+[ADR 0007](../decisions/0007-evaluation-serving-condition.md) fixes the evaluation condition:
+
+- Every policy runs under the constant load.
+- The noise floor is the control edges' flip rate under that load, not across batch sizes.
+- A pinned reference arm gives each edge's deterministic verdict.
+
 ## Deciding Token
 
 The proposal reads p from the same call that makes the decision (FR1), on the assumption that p shows how close the decision is.
@@ -47,17 +53,25 @@ The proposal studies run-to-run variation: the same question, asked again, route
 
 ## Resampling at Temperature 0
 
-The proposal resolves an uncertain decision by re-evaluating it k times against the identical frozen state and taking the majority (FR3). At temperature 0 on a pinned server, every re-evaluation returns the same answer: Milestone 1's smoke test gave 30 identical answers in 30. The votes can differ only when the server adds batching noise, or when the resampled calls use a temperature above 0, which Experiment 1 notes would measure sampling rather than serving-stack variation. As written, the confidence-gated policy (P2) cannot change a decision on the serving setup the proposal pins.
+The proposal resolves an uncertain decision by re-evaluating it k times against the identical frozen state and taking the majority (FR3). At temperature 0 on a pinned server, every re-evaluation returns the same answer: Milestone 1's smoke test gave 30 identical answers in 30. The votes can differ only when the server adds batching noise, or when the resampled calls use a temperature above 0, which Experiment 1 notes would measure sampling rather than serving-stack variation. As written, the confidence-gated policy (P2) cannot change a decision on the serving setup the proposal pins. Under the constant load of [ADR 0007](../decisions/0007-evaluation-serving-condition.md), each vote meets a different server state, so the votes can differ.
 
 ## Gate Mechanism
 
-The experiments point to gating on whether a decision is fragile: whether a near-tied token in the first answer, taken the other way, leads to the opposite verdict. That is neither the proposal's confidence gate nor its instability-gated fallback as written. It has not been adopted. Adopting it would change the runtime components R2 and R3 and the wording of the research question, and would be decided in a decision record. It is described in [Per-Edge Fragility Gate](fragility-gate.md).
+The experiments point to gating on whether a decision is fragile: whether a near-tied token in the first answer, taken the other way, leads to the opposite verdict. That is neither the proposal's confidence gate nor its instability-gated fallback as written. It is described in [Per-Edge Fragility Gate](fragility-gate.md).
+
+[ADR 0006](../decisions/0006-gate-mechanism.md) runs both: the fallback as P2, as Experiment 1's rule B requires, and the fragility gate as a new policy, P4, developed on the pilot edges and judged on the corpus. The decision changes:
+
+- The runtime components R2 and R3.
+- The premise check's signal.
+- The wording of the research question.
 
 ## Edge Corpus
 
 The proposal harvests 8–12 real natural-language edge conditions from the Attractor specification and public Attractor-style specifications (FR6, T07), and assumes they are representative of practice. Experiment 1 keeps its pilot edges out of that corpus, because they were chosen by the model's own probability.
 
-The study's primary case is build-warnings, a seeded pilot edge. Whether it enters the corpus depends on the quality of the real edge conditions. Edge conditions in Attractor-style pipelines are mostly if/else checks on pipeline state, such as an outcome equal to success, rather than natural-language judgments. Such conditions leave little for a gate to catch, and they are already typed predicates in all but name, which also bears on the predicate-hardened policy (P3) and on expressiveness coverage. The question is settled when T07 harvests the real conditions. If build-warnings enters the corpus, it does so through a decision record that supersedes Experiment 1's rule and labels it as seeded and chosen after its behaviour was seen.
+The study's primary case is build-warnings, a seeded pilot edge. Edge conditions in Attractor-style pipelines are mostly if/else checks on pipeline state, such as an outcome equal to success, rather than natural-language judgments. Such conditions leave little for a gate to catch, and they are already typed predicates in all but name, which also bears on the predicate-hardened policy (P3) and on expressiveness coverage. How many real judgment conditions exist is settled when T07 harvests them.
+
+Build-warnings stays outside the corpus, as Experiment 1 requires. It is the fragility gate's main development edge ([ADR 0006](../decisions/0006-gate-mechanism.md)) and the positive control of every evaluation run, reported separately from the corpus ([ADR 0007](../decisions/0007-evaluation-serving-condition.md)). If too few real judgment conditions are found, the corpus is topped up with seeded edges written and frozen before any model call on them.
 
 ## Scale
 
