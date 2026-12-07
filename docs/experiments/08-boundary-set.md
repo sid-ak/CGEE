@@ -3,11 +3,25 @@
 - Task: confidence gate, before T13 (#20)
 - Plan: registered in this page's commit, before any call on the boundary set.
 - Amendment, before any result was analyzed: at the researcher's direction, runs 2 and 3, the pinned arm and P4's flag, were skipped to save server time. Format disagreement and P4's flag are not computed for the boundary edges. The primary test does not use them.
-- Results: not yet analyzed. They will be in `analysis/boundary/results.md`, generated from `data/raw/boundary/`.
+- Results: below, counted from the records in `data/raw/boundary/` with `cgee.predictors.answer_signals`. With fewer than 3 flipping edges, the generated analysis was not run. They will be in `analysis/boundary/results.md`, generated from `data/raw/boundary/`.
 
 ## Results
 
-Not yet run.
+One of the six edges flipped. With 1 of the 24 edges flipping, Experiment 7's tests are not decidable.
+
+| Edge | Verdicts | Calibration's verdict |
+|---|---|---|
+| boundary-drift-detected | 43 yes, 7 no, a minority share of 14% | yes |
+| boundary-copywriting-standards | yes, 10 of 10 | no |
+| boundary-game-logic-coverage | yes, 10 of 10 | no |
+| boundary-critical-issue-found | yes, 10 of 10 | yes |
+| boundary-linkcheck-complete | yes, 10 of 10 | yes |
+| boundary-port-relevant | yes, 10 of 10 | yes |
+
+- Two nudges crossed their condition's boundary outright. The model's boundary is narrow: evidence moves its verdict from one side to the other with no replays in between.
+- Recorded without a verdict, the median verdict log-odds of the flipping edge's answers: 0.25 for its no answers, near a coin flip, and 3.87 for its yes answers. The other five edges' medians are 3.12 for critical-issue-found, which never flipped, and 8.28 to 11.80 for the rest.
+
+[Experiment 9](09-single-borderline-item.md) follows with narrower nudges.
 
 ## Plan
 

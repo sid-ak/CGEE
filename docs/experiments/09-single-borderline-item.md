@@ -2,11 +2,21 @@
 
 - Task: confidence gate, before T13 (#20)
 - Plan: registered in this page's commit, before any call on its edges.
-- Results: not yet run. Records go to `data/raw/boundary/`.
+- Results: below, counted from the records in `data/raw/boundary/` with `cgee.predictors.answer_signals`. No generated results file.
 
 ## Results
 
-Not yet run.
+None of the three edges flipped in its 10 replays:
+
+| Edge | Verdicts | Median verdict log-odds |
+|---|---|---|
+| boundary-copywriting-standards-claim-removed | no, 10 of 10 | 7.25 |
+| boundary-game-logic-coverage-win-check-35 | yes, 10 of 10 | 10.90 |
+| boundary-drift-detected-xlsx-only | yes, 10 of 10 | 7.75 |
+
+- Reading 1: the drift sibling did not flip, so the hypothesis is dropped. A single borderline item under an unsettled word is not enough. Whether a condition flips depends on the particular item.
+- Reading 2: both halfway edges landed on a side, each confidently. Between the corpus snapshot and Experiment 8's variant, the copywriting verdict turns on the 20-word sentence and the second link, and the coverage verdict between 35% and 70% coverage of the win check.
+- Reading 3: 2 of 27 edges flip, build-warnings and boundary-drift-detected, so Experiment 7's tests are not decidable here either.
 
 ## Plan
 
