@@ -421,3 +421,43 @@ Checks:
     - Busy arm, on the temporary server with `--max-num-seqs 16`: `uv run python -m cgee.study busy corpus/edges/corpus-drift-detected.json --replays 3 --top-up 0` wrote 3 valid version 2 records. Each has 15 background requests in flight at send, a timeline, 5 alternatives at every token and batch size 16. All three answered yes.
     - Pinned arm, after restoring the pinned server: `uv run python -m cgee.study pinned corpus/edges/corpus-drift-detected.json` wrote 3 identical reasoning answers, all yes, and 1 verdict-first answer, no. The records have batch size 1 and no load. `uv run python -m cgee.probe 10` then printed `distinct results across 10 runs: 1`.
 - Corrected ADR 0007's consequence on batch-invariant kernels at the researcher's direction. They remove run-to-run flips on this stack only, so they are a reference point and not a judgment of the gate, which is meant for stacks outside the operator's control.
+
+### T11 ([#18](https://github.com/sid-ak/CGEE/issues/18))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Started the busy-arm calibration of the frozen corpus with `uv run python -m cgee.study busy`, from a worktree of its own so that no edit could mark its runs as run on modified code. Restarted it after the first attempt stopped when the VM was stopped; the runner skipped the finished stage.
+- Wrote `cgee.calibration`. It merges each cell's stages and refuses a repeated replay. It reports each edge's answers, minority share with its interval and flip rate, and the noise floor as the negative controls' mean flip rate. It checks the positive control against the pilot's two constant-load runs, and reports on the pinned arm whether each edge's reasoning answers are identical and whether its formats agree.
+
+Checks:
+
+- `uv run pytest`: the calibration tests cover merged stages, a refused repeat, the busy summary's counts and flip rate, and the pinned arm's format disagreement.
+
+### T11.1 ([#102](https://github.com/sid-ak/CGEE/issues/102))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Wrote `cgee.fragility`. It finds an answer's near-ties before its verdict and branches each by continuing the answer from the rival token, through vLLM's `continue_final_message`. It records each branch with its verdict read from the whole branched answer. Each check is one logged run, on the pinned server or under the constant load.
+- Made the gate's settings fittable offline: every near-tie up to a gap of 0.5 is branched once, and the report finds the smallest gap and branch limit that flag exactly the pilot edges known to flip, and whether the branches reproduce build-warnings' lock-in points.
+- At the researcher's direction, wrote each gate's preconditions into ADR 0006:
+    - P2 at temperature 0 needs a stack that adds noise.
+    - P4 needs per-token probabilities and continuation from a prefix.
+    - P4's gap is fitted per model and stack.
+    - The study asks every condition through its own question.
+- Checked the installed vLLM for batch-invariant kernels: version 0.34.0 has a `VLLM_BATCH_INVARIANT` switch, which on Ampere GPUs such as the A40 replaces the matrix multiplications with Triton kernels. Whether that makes this model batch-invariant end to end is not yet tested.
+
+Checks:
+
+- `uv run pytest`: the fragility tests cover near-tie detection, the branch request, branch records, flags by gap and limit, and the fitted setting.
+
+### T12 ([#19](https://github.com/sid-ak/CGEE/issues/19))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Wrote the gate fitting rules and committed them before any calibration result was read. At the researcher's request, moved them into Experiment 7 unchanged and removed the separate page.
+- At the researcher's request, registered Experiment 7: whether signals in one busy-server answer predict how often its edge flips. The signals are the verdict's log-odds, the near-tie and exact-tie counts, mean entropy, the proposal's band, format disagreement and P4's flag. It was committed and pushed before any calibration result was read. The design moved from the pinned answer to every busy-server answer after the researcher asked why the quiet server's answer was used, since the gate is meant for stacks nobody controls.
+- Added gate configuration version 2, with P2's settings and P4's settings or its drop reason. Wrote the fitter (`cgee.gate_fit`) and the Experiment 7 analysis (`cgee.predictors`), whose shuffle test reorders whole edges because one edge's answers are not independent.
+
+Checks:
+
+- `uv run pytest`: 251 tests passed. They cover the vote probabilities against hand counts, the threshold, k and margin, the configuration's version rules, and the predictors' signals, ranks and shuffle test.
