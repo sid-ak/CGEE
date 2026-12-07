@@ -131,6 +131,17 @@ This run asks build-warnings to answer yes or no first and then explain, 50 time
 5. Restore the pinned server, as in step 6 of the reproduction pilot section.
 6. Commit `data/pilot_verdict_first/`, `data/run_log.jsonl` and `analysis/pilot_verdict_first/results.md`.
 
+## Calibration
+
+Calibration asks every edge of the frozen corpus, the 12 corpus edges and the 7 controls, as [evaluation protocol v1](protocol_v1.md) describes. The busy arm runs on the temporary server under the constant load, 50 reasoning replays per edge, then 150 more for every edge whose first 50 hold a minority answer and always for the positive control. The pinned arm asks each edge 3 times in the reasoning format and once with the verdict first, on the pinned server. Both write into `data/raw/calibration/`, and running either command again skips every completed stage.
+
+1. Start the temporary server and open the tunnel, as in steps 1 and 2 of the reproduction pilot section.
+2. `uv run python -m cgee.study busy`: runs the busy arm.
+3. Restore the pinned server, as in step 6 of the reproduction pilot section.
+4. `uv run python -m cgee.study pinned`: runs the pinned arm.
+5. `uv run python -m cgee.calibration`: writes each edge's counts, minority share, flip rate and delta from the noise floor, the pinned arm's format agreement, and the environment to `analysis/calibration/results.md`.
+6. Commit `data/raw/calibration/`, `data/run_log.jsonl` and `analysis/calibration/results.md`.
+
 ## Basic checks
 
 Run on the VM after `ssh cgee-serve`.
