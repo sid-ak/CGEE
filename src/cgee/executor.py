@@ -7,13 +7,14 @@ single-call interface a model call would have, and the executor takes the outgoi
 `condition` attribute is the edge's yes route when the decision is yes, and the other one when it is
 no. A decision escalated to a person stops the run at the review node. The graph is not changed.
 
-Every decision is written to the trace file as a decision record, and the path taken is printed.
+Each routing decision is one logged run, whose decision record is written to the trace folder, so the
+trace holds every decision of the run in order. The path taken is printed.
 
 Run from the repository root, with the pinned server up and the tunnel open:
 
     uv run python -m cgee.executor configs/pipelines/dry_run.dot --policy confidence_gated \
         --bind check_coverage=corpus/edges/corpus-game-logic-coverage.json \
-        --bind check_drift=corpus/edges/corpus-drift-detected.json --trace data/raw/dry_run/trace.jsonl
+        --bind check_drift=corpus/edges/corpus-drift-detected.json --trace-dir data/raw/dry_run
 """
 
 import argparse
@@ -22,10 +23,11 @@ from pathlib import Path
 
 from cgee.harvest import parse_graph
 from cgee.predicates import typed_rule
-from cgee.replay import load_edge
+from cgee.replay import load_edge, new_run_id, started_entry
+from cgee.run_log import RUN_LOG_PATH, record_run
 from cgee.runtime import decide, sequential_ask
 from cgee.schemas import DecisionRecord, GateBranch, GateConfig, Load, Policy
-from cgee.serving import load_server_settings
+from cgee.serving import MANIFEST_PATH, load_server_settings
 
 CONFIG_PATH = Path("configs/gate_config.json")
 
@@ -103,44 +105,57 @@ def main() -> None:
     parser.add_argument("--policy", choices=[p.value for p in Policy], required=True, help="routing policy")
     parser.add_argument("--bind", action="append", default=[], help="NODE=EDGE_FILE for each routing node")
     parser.add_argument("--config", type=Path, default=CONFIG_PATH, help="gate configuration")
-    parser.add_argument("--trace", type=Path, required=True, help="decision records file to write")
+    parser.add_argument("--trace-dir", type=Path, required=True, help="folder for the decision records")
+    parser.add_argument("--run-log", type=Path, default=RUN_LOG_PATH, help="run log to append to")
     arguments = parser.parse_args()
 
     bindings = {}
+    edge_paths = {}
     for binding in arguments.bind:
         node, edge_file = binding.split("=", 1)
         bindings[node] = load_edge(Path(edge_file))
+        edge_paths[bindings[node]["edge_id"]] = Path(edge_file)
     config = GateConfig.model_validate_json(arguments.config.read_text(encoding="utf-8"))
     settings = load_server_settings()
     policy = Policy(arguments.policy)
     ask_call = sequential_ask(settings)
     branch_call = sequential_ask(settings, alternatives=0)
-    decisions = []
+    trace_files = []
 
     def decide_edge(edge: dict) -> DecisionRecord:
-        """Decide one routing node's condition with the runtime gate on the pinned server."""
-        return decide(
-            edge,
-            policy,
-            config,
-            settings,
-            Load.SEQUENTIAL,
-            ask_call,
-            branch_call=branch_call,
-            typed_rule=typed_rule,
-            run_id=f"dry-run-{arguments.pipeline.stem}-{policy.value}",
-            replay_index=len(decisions),
+        """Decide one routing node's condition on the pinned server, as one logged run."""
+        run_id = new_run_id(f"dry-run-{arguments.pipeline.stem}-{policy.value}-{edge['edge_id']}")
+        output_path = arguments.trace_dir / f"{run_id}.jsonl"
+        started = started_entry(
+            run_id, "cgee.executor", edge, edge_paths[edge["edge_id"]], 1, output_path, MANIFEST_PATH, policy
         )
+        decided = []
 
-    path, records = run_pipeline(arguments.pipeline.read_text(encoding="utf-8"), bindings, decide_edge)
-    arguments.trace.parent.mkdir(parents=True, exist_ok=True)
-    with open(arguments.trace, "x", encoding="utf-8") as trace:
-        for record in records:
-            trace.write(record.model_dump_json() + "\n")
-    # Read the trace back and validate every line, as the dry run's completeness check.
+        def collect(records: list) -> None:
+            """Make the one decision."""
+            record = decide(
+                edge,
+                policy,
+                config,
+                settings,
+                Load.SEQUENTIAL,
+                ask_call,
+                branch_call=branch_call,
+                typed_rule=typed_rule,
+                run_id=run_id,
+            )
+            records.append(record)
+            decided.append(record)
+
+        trace_files.append(record_run(arguments.run_log, started, output_path, collect))
+        return decided[0]
+
+    path, _records = run_pipeline(arguments.pipeline.read_text(encoding="utf-8"), bindings, decide_edge)
+    # Read the trace back and validate every record, as the dry run's completeness check.
     written = []
-    for line in arguments.trace.read_text(encoding="utf-8").splitlines():
-        written.append(DecisionRecord.model_validate_json(line))
+    for trace_file in trace_files:
+        for line in trace_file.read_text(encoding="utf-8").splitlines():
+            written.append(DecisionRecord.model_validate_json(line))
     print(" -> ".join(path))
     for record in written:
         print(
@@ -153,7 +168,7 @@ def main() -> None:
                 }
             )
         )
-    print(f"{len(written)} decisions in {arguments.trace}, every one schema-valid")
+    print(f"{len(written)} decisions in {arguments.trace_dir}, every one schema-valid and logged")
 
 
 if __name__ == "__main__":

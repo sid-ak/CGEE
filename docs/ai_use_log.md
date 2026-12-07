@@ -512,6 +512,7 @@ Claude Code (Claude Opus 5.5) did the following:
 
 - Wrote the policy pilot (`cgee.policy_pilot`) and ran P1, P2, P4 and P5 on three corpus edges and the positive control, 10 decisions each, and finished P4's decisions on the pinned server.
 - The first busy run failed on its first call: it built background timelines while background requests were still running, which the record format refuses. The fix waits for those requests to finish; one live call validated it before the rerun.
+- The branch step first reused the busy step's run ID, which the run log requires to be unique. Gave the branch step its own ID and renamed the four branch runs in the log and records, with a note on each log entry.
 - Recorded four corrections for protocol version 2 in the protocol: P2 on the positive control, P4's two-step runs, a server-time estimate of about 6 hours, and how escalations read in the flip rate.
 
 Checks:
@@ -532,7 +533,7 @@ Checks:
 
 Claude Code (Claude Opus 5.5) did the following:
 
-- Wrote a minimal Attractor-style executor (`cgee.executor`) that walks a DOT pipeline with the harvest's parser and routes each bound condition through the runtime gate, stopping at the review node on an escalation. Ran the dry run on the pinned server under P5 and P4.
+- Wrote a minimal Attractor-style executor (`cgee.executor`) that walks a DOT pipeline with the harvest's parser and routes each bound condition through the runtime gate, stopping at the review node on an escalation. Ran the dry run on the pinned server under P5 and P4. The first dry run wrote an unlogged trace, which the run-log test refused; the executor now logs each decision as a run, the unlogged traces were removed, and the dry run was run again.
 
 Checks:
 

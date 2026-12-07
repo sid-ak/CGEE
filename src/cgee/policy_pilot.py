@@ -185,6 +185,11 @@ def run_busy_cell(
     return record_run(run_log, started, output_path, collect)
 
 
+def branch_run_id(pending_path: Path) -> str:
+    """Return the run ID of the step that branches a busy run's saved P4 first answers."""
+    return f"{pending_path.stem}-branches"
+
+
 def finish_fragility(pending_path: Path, config: GateConfig, run_log: Path) -> Path:
     """Branch one cell's saved P4 first answers on the pinned server, as one logged run."""
     pending = read_records(pending_path, PendingAnswer)
@@ -192,7 +197,8 @@ def finish_fragility(pending_path: Path, config: GateConfig, run_log: Path) -> P
     edge = load_edge(edge_path)
     busy_settings = load_pilot_settings()
     branch_call = sequential_ask(load_server_settings(), alternatives=0)
-    run_id = pending_path.stem
+    # The branch step is a run of its own, so it takes the busy step's run ID with a suffix.
+    run_id = branch_run_id(pending_path)
     output_path = DATA_DIR / f"{run_id}.jsonl"
     started = started_entry(
         run_id,
@@ -339,7 +345,7 @@ def main() -> None:
         return
     if arguments.command == "branch":
         for pending_path in sorted(PENDING_DIR.glob("*.jsonl")):
-            if (DATA_DIR / pending_path.name).exists():
+            if (DATA_DIR / f"{branch_run_id(pending_path)}.jsonl").exists():
                 print(f"skipping {pending_path.name}: already branched")
                 continue
             print(f"wrote {finish_fragility(pending_path, config, arguments.run_log)}")

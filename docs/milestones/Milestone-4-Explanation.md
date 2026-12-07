@@ -112,7 +112,7 @@ Each corpus condition is rewritten as a rule over typed state, the facts of its 
 
 #### Dry Run (`src/cgee/executor.py`, `configs/pipelines/dry_run.dot`)
 
-The executor walks a DOT pipeline from its start node to its exit. A routing node is bound to a corpus edge, and the gate decides it through the same interface a single model call would have, so the graph is not changed. An escalation to a person stops the run at the review node. The dry run on the pinned server, under P5 and under P4, went from start to exit through both routing nodes, and both traced decisions of each run validated against the decision record schema.
+The executor walks a DOT pipeline from its start node to its exit. A routing node is bound to a corpus edge, and the gate decides it through the same interface a single model call would have, so the graph is not changed. An escalation to a person stops the run at the review node. Each routing decision is one logged run, written to the trace folder. The dry run on the pinned server, under P5 and under P4, went from start to exit through both routing nodes, and every traced decision validated against the decision record schema.
 
 ### Policy Pilot
 
@@ -127,12 +127,13 @@ The executor walks a DOT pipeline from its start node to its exit. A routing nod
 
 ## Learnings
 
-Four problems surfaced while building this milestone. Each one changed the code or a document.
+Five problems surfaced while building this milestone. Each one changed the code or a document.
 
 1. ADR 0008 first fixed P5's cutoff at 5, from shares rounded to two decimals. One build-warnings answer of 250 sits at 5.12, so the stated rule gave 6. Review caught it, and the counts in the record are now counts of exceptions.
 2. The same count put build-warnings among Experiment 9's 27 edges, which it is not: 2 of 28 edges flip.
 3. The pilot's first busy run built background timelines while background requests were still running, and the record format needs their finish times. Tests on recorded answers could not catch it, because those answers carried complete timelines. The fix waits for those requests to finish, and one live call checked it before the run.
-4. The fragility report's fit checked only edges with branches, so an edge known to flip but with nothing to branch could be left out. It now checks every edge named, and refuses an unknown one.
+4. The repository requires every records file in `data/` to come from a logged run with a unique ID. The pilot's branch step reused the busy step's run ID, and the executor's first dry run wrote an unlogged trace. The branch step now takes its own ID, and the four branch runs were renamed in the log and records with a note on each entry. The executor now logs each decision as a run, and the dry run was run again.
+5. The fragility report's fit checked only edges with branches, so an edge known to flip but with nothing to branch could be left out. It now checks every edge named, and refuses an unknown one.
 
 ## Try It Out
 

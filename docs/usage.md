@@ -178,10 +178,10 @@ The pilot makes 10 decisions per edge under each policy with the runtime gate, o
 
 ## Executor dry run
 
-The executor walks `configs/pipelines/dry_run.dot` and routes its two conditions through the runtime gate on the pinned server. Each run writes its decisions to a new trace file and checks each one against the decision record schema.
+The executor walks `configs/pipelines/dry_run.dot` and routes its two conditions through the runtime gate on the pinned server. Each routing decision is one logged run, written to the trace folder and checked against the decision record schema.
 
-1. With the pinned server up and the tunnel open, `uv run python -m cgee.executor configs/pipelines/dry_run.dot --policy confidence_gated --bind check_coverage=corpus/edges/corpus-game-logic-coverage.json --bind check_drift=corpus/edges/corpus-drift-detected.json --trace data/raw/dry_run/trace-confidence_gated.jsonl`: prints the path taken and each decision.
-2. The same with `--policy fragility_gated` and `--trace data/raw/dry_run/trace-fragility_gated.jsonl`: runs P4, whose branches run on the same pinned server.
+1. With the pinned server up and the tunnel open, `uv run python -m cgee.executor configs/pipelines/dry_run.dot --policy confidence_gated --bind check_coverage=corpus/edges/corpus-game-logic-coverage.json --bind check_drift=corpus/edges/corpus-drift-detected.json --trace-dir data/raw/dry_run`: prints the path taken and each decision.
+2. The same with `--policy fragility_gated`: runs P4, whose branches run on the same pinned server.
 
 ## Basic checks
 
