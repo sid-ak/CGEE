@@ -368,6 +368,13 @@ class AnswerCall(StrictModel):
         return self.yes_probability
 
 
+def margin_problems(resample_count: int, settlement_margin: int) -> list[str]:
+    """Return the problem with a settlement margin no vote of k answers could reach, or nothing."""
+    if settlement_margin > resample_count:
+        return ["settlement_margin cannot exceed resample_count, or no vote could ever settle"]
+    return []
+
+
 def load_problems(load: Load, answer: AnswerCall) -> list[str]:
     """Return every way an answer's load fields contradict the load it was asked under."""
     problems = []
@@ -609,8 +616,7 @@ class InstabilitySettings(StrictModel):
     def check_settings_agree(self) -> "InstabilitySettings":
         """Check that the margin can be reached and the gated edges are exactly those above the threshold."""
         problems = []
-        if self.settlement_margin > self.resample_count:
-            problems.append("settlement_margin cannot exceed resample_count, or no vote could ever settle")
+        problems.extend(margin_problems(self.resample_count, self.settlement_margin))
         above = []
         for edge_id, rate in self.edge_flip_rates.items():
             if rate > self.threshold:
@@ -694,10 +700,7 @@ class GateConfig(StrictModel):
             if not problems:
                 if self.band_lower >= self.band_upper:
                     problems.append("band_lower must be below band_upper")
-                if self.settlement_margin > self.resample_count:
-                    problems.append(
-                        "settlement_margin cannot exceed resample_count, or no vote could ever settle"
-                    )
+                problems.extend(margin_problems(self.resample_count, self.settlement_margin))
         else:
             for value in band_fields:
                 if value is not None:

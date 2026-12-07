@@ -9,6 +9,7 @@ from stand_ins import SMOKE_EDGE, reasoning_response
 from cgee.fragility import (
     branch_body,
     check_edge,
+    first_answer,
     fitted_settings,
     is_flagged,
     near_ties,
@@ -148,3 +149,39 @@ def test_report_shows_the_lock_in_points_and_the_fit(tmp_path: Path) -> None:
     assert "| 1 | yes | 0.250 | opposite |" in text
     assert "| 2 | no | | |" in text
     assert "Fitted setting: gap 0.25, branch limit 2" in text
+
+
+def test_a_branch_records_both_probabilities_as_its_verdict(tmp_path: Path) -> None:
+    """A yes branch has yes 1 and no 0, a no branch yes 0 and no 1: neither keeps a measured probability."""
+    write_first(tmp_path / "records", {1: 0.25, 3: 0.0})
+    ask = branching_ask({"<rival1>": "no", "<rival3>": "yes"})
+    path = check_edge(
+        SMOKE_EDGE, tmp_path / "records", tmp_path / "branches", tmp_path / "log.jsonl", ask=ask
+    )
+    records = read_records(path, BranchRecord)
+    assert (records[0].yes_probability, records[0].no_probability) == (1.0, 0.0)
+    assert (records[1].yes_probability, records[1].no_probability) == (0.0, 1.0)
+
+
+def test_first_answer_is_taken_from_the_requested_load(tmp_path: Path) -> None:
+    """With a busy and a pinned replay 0 in one folder, each load returns its own record."""
+    pinned = first_record({3: 0.0})
+    busy = build_study_record(
+        load_edge(SMOKE_EDGE),
+        first_answer_response({1: 0.0}),
+        0,
+        "study-busy-run",
+        load_server_settings(),
+        10.0,
+        Load.CONSTANT,
+        AnswerFormat.REASONING,
+        15,
+        background_timeline=[],
+        alternatives=5,
+    )
+    folder = tmp_path / "records"
+    folder.mkdir()
+    (folder / "a-busy.jsonl").write_text(busy.model_dump_json() + "\n", encoding="utf-8")
+    (folder / "b-pinned.jsonl").write_text(pinned.model_dump_json() + "\n", encoding="utf-8")
+    assert first_answer(folder, "smoke-tests-pass", Load.SEQUENTIAL).run_id == "study-pinned-run"
+    assert first_answer(folder, "smoke-tests-pass", Load.CONSTANT).run_id == "study-busy-run"

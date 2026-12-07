@@ -17,7 +17,7 @@ from pathlib import Path
 from cgee.calibration import busy_summary, edge_roles, read_cells, route
 from cgee.corpus import MANIFEST_PATH as CORPUS_MANIFEST_PATH
 from cgee.fragility import is_flagged, near_ties, read_branches
-from cgee.pilot import letters_only
+from cgee.pilot import spelled_probability
 from cgee.pilot_analysis import clopper_pearson
 from cgee.schemas import AnswerCall, AnswerFormat, Load
 from cgee.study import CALIBRATION_DATA_DIR
@@ -53,11 +53,10 @@ def verdict_probability(answer: AnswerCall) -> float | None:
         return None
     if answer.verdict is True or answer.no_probability is not None:
         return answer.deciding_probability()
-    total = 0.0
+    options = []
     for alternative in answer.token_alternatives[answer.verdict_position]:
-        if letters_only(alternative.token) == "no":
-            total += math.exp(alternative.logprob)
-    return total
+        options.append((alternative.token, alternative.logprob))
+    return spelled_probability(options, "no")
 
 
 def verdict_log_odds(answer: AnswerCall) -> float:
@@ -211,7 +210,7 @@ def results(
     records_dir: Path,
     manifest_path: Path,
     branches_dir: Path | None,
-    p4_settings: tuple[float, int] | None = None,
+    p4_settings: tuple[float, int, Load] | None = None,
 ) -> str:
     """Return Experiment 7's results as Markdown."""
     cells = read_cells(records_dir)
@@ -328,7 +327,8 @@ def results(
         if reasoning and verdict_first:
             flags["format disagreement"][edge_id] = route(reasoning[0]) != route(verdict_first[0])
     if branches_dir is not None and p4_settings is not None:
-        flags["P4 flag"] = p4_flags(branches_dir, cells, tested, p4_settings[0], p4_settings[1])
+        gap, limit, branch_load = p4_settings
+        flags["P4 flag"] = p4_flags(branches_dir, cells, tested, gap, limit, branch_load)
     for name, edge_flags in flags.items():
         flagged = []
         others = []
@@ -368,15 +368,14 @@ def results(
     return "\n".join(lines) + "\n"
 
 
-def p4_flags(branches_dir: Path, cells: dict, tested: list[str], gap: float, limit: int) -> dict[str, bool]:
-    """Return P4's flag for each edge whose first busy-server answer was branched, at this gap and limit."""
+def p4_flags(
+    branches_dir: Path, cells: dict, tested: list[str], gap: float, limit: int, branch_load: Load
+) -> dict[str, bool]:
+    """Return P4's flag for each edge whose first busy-server answer was branched under the branch load."""
     flags = {}
     branches = read_branches(branches_dir)
     for edge_id in tested:
-        records = []
-        for (branch_edge, _load), edge_records in branches.items():
-            if branch_edge == edge_id:
-                records.extend(edge_records)
+        records = branches.get((edge_id, branch_load), [])
         if records:
             first = cells[(edge_id, Load.CONSTANT, AnswerFormat.REASONING)][0].calls[0]
             flags[edge_id] = is_flagged(first.verdict, records, gap, limit)
@@ -390,11 +389,12 @@ def main() -> None:
     parser.add_argument("--branches-dir", type=Path, default=None, help="fragility branches of first answers")
     parser.add_argument("--p4-gap", type=float, default=None, help="P4's frozen near-tie gap")
     parser.add_argument("--p4-limit", type=int, default=None, help="P4's frozen branch limit, 0 for all")
+    parser.add_argument("--p4-load", choices=["sequential", "constant"], help="where P4's branches ran")
     parser.add_argument("--results", type=Path, default=RESULTS_PATH, help="results file to write")
     arguments = parser.parse_args()
     p4_settings = None
-    if arguments.p4_gap is not None and arguments.p4_limit is not None:
-        p4_settings = (arguments.p4_gap, arguments.p4_limit)
+    if arguments.p4_gap is not None and arguments.p4_limit is not None and arguments.p4_load is not None:
+        p4_settings = (arguments.p4_gap, arguments.p4_limit, Load(arguments.p4_load))
     text = results(arguments.records_dir, CORPUS_MANIFEST_PATH, arguments.branches_dir, p4_settings)
     arguments.results.parent.mkdir(parents=True, exist_ok=True)
     arguments.results.write_text(text, encoding="utf-8")

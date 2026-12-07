@@ -163,7 +163,7 @@ def main() -> None:
     parser.add_argument("--p4-limit", type=int, help="P4's branch limit, 0 for every near-tie")
     parser.add_argument("--p4-load", choices=["sequential", "constant"], help="where P4's branches run")
     parser.add_argument("--p4-dropped", help="why P4 was dropped, instead of its settings")
-    parser.add_argument("--config-id", default="gate-config-v1", help="identifier decision records cite")
+    parser.add_argument("--config-id", default="calibration-1", help="identifier decision records cite")
     parser.add_argument("--config", type=Path, default=CONFIG_PATH, help="gate configuration to write")
     parser.add_argument("--results", type=Path, default=RESULTS_PATH, help="fit report to write")
     arguments = parser.parse_args()

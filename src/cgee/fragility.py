@@ -127,10 +127,15 @@ def build_branch_record(
     fields["answer_text"] = "".join(tokens)
     fields["verdict"] = verdict
     fields["verdict_position"] = verdict_position
-    # The branch keeps no probability: only its verdict decides the flag.
+    # The branch's own probabilities are not kept: it asks for one alternative per token, too few to
+    # sum a verdict's spellings, and only its verdict decides the flag. A record with a verdict must
+    # still carry both probabilities, so they are set to the verdict itself: 1 for the verdict given,
+    # 0 for the other.
     fields["yes_probability"] = None
+    fields["no_probability"] = None
     if verdict is not None:
         fields["yes_probability"] = 1.0 if verdict else 0.0
+        fields["no_probability"] = 0.0 if verdict else 1.0
     manifest_path = PILOT_MANIFEST_PATH
     if load == Load.SEQUENTIAL:
         manifest_path = MANIFEST_PATH
@@ -154,17 +159,18 @@ def build_branch_record(
     return BranchRecord.model_validate(record)
 
 
-def first_answer(records_dir: Path, edge_id: str) -> DecisionRecord:
-    """Return the edge's reasoning decision record with replay index 0 from a folder of study records."""
+def first_answer(records_dir: Path, edge_id: str, load: Load) -> DecisionRecord:
+    """Return the edge's reasoning decision record with replay index 0 under a load, from study records."""
     for path in sorted(records_dir.glob("*.jsonl")):
         for record in read_records(path, DecisionRecord):
             if (
                 record.edge_id == edge_id
+                and record.load == load
                 and record.answer_format == AnswerFormat.REASONING
                 and record.replay_index == 0
             ):
                 return record
-    raise ValueError(f"{records_dir} has no reasoning replay 0 of {edge_id}")
+    raise ValueError(f"{records_dir} has no {load.value} reasoning replay 0 of {edge_id}")
 
 
 def branch_seed(edge_id: str) -> int:
@@ -181,14 +187,17 @@ def check_edge(
     load: Load = Load.SEQUENTIAL,
     ask=ask_server,
     send_filler=send_streaming_request,
+    source_load: Load = Load.SEQUENTIAL,
 ) -> Path:
     """Branch one edge's first answer at every near-tie up to `max_gap`, as one logged run.
+
+    The first answer is the edge's replay 0 asked under `source_load`; the branches run under `load`.
 
     Under the constant load, the branches are sent once all background workers are running, and each
     record's timeline is built after the traffic stops, as the pilot's runner does.
     """
     edge = load_edge(edge_path)
-    source = first_answer(records_dir, edge["edge_id"])
+    source = first_answer(records_dir, edge["edge_id"], source_load)
     ties = near_ties(source.calls[0], max_gap)
     ties.sort(key=tie_order)
     if load == Load.SEQUENTIAL:
@@ -327,7 +336,11 @@ def fitted_settings(
 
 
 def report(
-    records_dir: Path, branches_dir: Path, fragile: list[str], expected_forks: dict[str, list[int]]
+    records_dir: Path,
+    branches_dir: Path,
+    fragile: list[str],
+    expected_forks: dict[str, list[int]],
+    source_load: Load = Load.SEQUENTIAL,
 ) -> str:
     """Return the fragility results: near-ties, flags by setting, the fitted setting, lock-ins and cost."""
     branches = read_branches(branches_dir)
@@ -350,7 +363,7 @@ def report(
         for (edge_id, branch_load), records in sorted(branches.items(), key=branch_key):
             if branch_load != load:
                 continue
-            first_verdict = first_answer(records_dir, edge_id).calls[0].verdict
+            first_verdict = first_answer(records_dir, edge_id, source_load).calls[0].verdict
             opposite = 0
             for record in records:
                 if record.verdict is not None and record.verdict != first_verdict:
@@ -386,7 +399,7 @@ def report(
             )
         for edge_id, positions in expected_forks.items():
             records = branches.get((edge_id, load), [])
-            first_verdict = first_answer(records_dir, edge_id).calls[0].verdict
+            first_verdict = first_answer(records_dir, edge_id, source_load).calls[0].verdict
             lines += [
                 "",
                 f"Lock-in points of {edge_id}:",
@@ -455,6 +468,12 @@ def main() -> None:
     parser.add_argument(
         "--load", default="sequential", choices=["sequential", "constant"], help="branch: load"
     )
+    parser.add_argument(
+        "--source-load",
+        default="sequential",
+        choices=["sequential", "constant"],
+        help="the load the first answers were asked under",
+    )
     parser.add_argument("--fragile", action="append", default=[], help="report: an edge known to flip")
     parser.add_argument(
         "--forks", type=parse_forks, action="append", default=[], help="report: EDGE:8,22,..."
@@ -472,13 +491,15 @@ def main() -> None:
                 arguments.run_log,
                 arguments.max_gap,
                 Load(arguments.load),
+                source_load=Load(arguments.source_load),
             )
             print(f"wrote {path}")
         return
     forks = {}
     for edge_id, positions in arguments.forks:
         forks[edge_id] = positions
-    text = report(arguments.records_dir, arguments.branches_dir, arguments.fragile, forks)
+    source_load = Load(arguments.source_load)
+    text = report(arguments.records_dir, arguments.branches_dir, arguments.fragile, forks, source_load)
     arguments.results.parent.mkdir(parents=True, exist_ok=True)
     arguments.results.write_text(text, encoding="utf-8")
     print(text)

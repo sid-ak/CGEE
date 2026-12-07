@@ -67,8 +67,6 @@ The proposal's instability-gated fallback measures each edge's flip rate offline
 
 ## Limits and Open Questions
 
-- The gate needs two things from the serving stack: the most likely tokens at every step of an answer, and a way to continue an answer from a given prefix. Many hosted APIs offer one of these or neither. Where they do not, the instability-gated policy (P2), which needs only repeated calls, is the gate that applies.
-
 - A branch changes one word. A flip that needs two near-ties to go the other way is not caught by single branches.
-- It needs the model's token probabilities, so it runs on a locally served model or an API that exposes them.
+- It needs more of the serving stack than repeated calls do, as the [preconditions of ADR 0006](../decisions/0006-gate-mechanism.md#preconditions) set out.
 - It has not been tested. Its first checks are whether its branches reproduce the lock-in points the load runs reached by chance, and whether it flags ambiguous edges while passing clear ones, which needs edges whose right answer is known in advance.

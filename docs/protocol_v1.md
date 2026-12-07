@@ -37,7 +37,7 @@ Each policy decides one transition: one edge evaluated against its snapshot.
 Details fixed here:
 
 - A route is yes, no or escalate. An escalated transition takes the route of the edge's typed rule when T18 recorded a meaning-preserving rewrite for it. Otherwise it takes the route review, a route of its own, so that a policy cannot look consistent by hiding its escalations.
-- P2's threshold, k and settlement margin are fitted in T12 from the calibration data, above the negative controls' flip rate. The first answer is not one of the k votes. The k answers are asked at temperature 0, so they differ only through the serving stack's noise ([ADR 0006](decisions/0006-gate-mechanism.md#preconditions)).
+- P2's threshold, k and settlement margin are fitted in T12 from the calibration data, above the negative controls' flip rate. The first answer is not one of the k votes. The [preconditions of ADR 0006](decisions/0006-gate-mechanism.md#preconditions) state what this needs of the serving stack.
 - P4's near-tie gap and branch limit are found on the pilot edges in T11.1 and frozen in T12, before any corpus run. A near-tie is a position before the verdict where the chosen token's log-probability leads the next one's by no more than the gap. When there are more near-ties than the branch limit, the closest ones are branched. Where branches run, on the busy server or the pinned one, is settled by T11.1's probe.
 - P3 is deterministic, so it is evaluated once per edge rather than replayed. Its flip rate is 0 by construction. What it gives up is measured as expressiveness coverage.
 
