@@ -48,4 +48,4 @@ Option 3. P5, confidence-gated:
 - P5 joins the final runs, 50 replays of every corpus edge and of the positive control, like P1, P2 and P4. It also joins T15's pilot.
 - The runtime of T13 implements P5 alongside P2 and P4. The gate configuration records P5's threshold in a version 3.
 - The premise check (EQ2) gains a direct form: whether P5's gated answers come from edges whose P1 minority share is higher.
-- On the corpus, where no edge flipped in calibration, P5 would have resampled 94 of the 600 calibration answers, 15.7%, mostly on the three edges whose answers are least confident. That cost buys nothing if those edges stay stable in the final runs, and the final runs measure it.
+- On the corpus, where no edge flipped in calibration, P5 would have resampled 94 of the 600 calibration answers, 15.7%: 49 of corpus-critical-issue-found's 50 and 45 of corpus-port-relevant's 50, the two edges whose answers are least confident. That cost buys nothing if those edges stay stable in the final runs, and the final runs measure it.
