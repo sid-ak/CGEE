@@ -417,3 +417,7 @@ Checks:
 
 - `uv run pytest`: 214 tests passed. The pilot's tests passed unchanged after the refactor, and removing the positive control's top-up made its test fail.
 - Every one of the 2,817 pilot records and 30 smoke decision records on disk still validates against the changed models.
+- End to end on the VM, into a scratch folder with its own run log, at commit `bda91e9`:
+    - Busy arm, on the temporary server with `--max-num-seqs 16`: `uv run python -m cgee.study busy corpus/edges/corpus-drift-detected.json --replays 3 --top-up 0` wrote 3 valid version 2 records. Each has 15 background requests in flight at send, a timeline, 5 alternatives at every token and batch size 16. All three answered yes.
+    - Pinned arm, after restoring the pinned server: `uv run python -m cgee.study pinned corpus/edges/corpus-drift-detected.json` wrote 3 identical reasoning answers, all yes, and 1 verdict-first answer, no. The records have batch size 1 and no load. `uv run python -m cgee.probe 10` then printed `distinct results across 10 runs: 1`.
+- Corrected ADR 0007's consequence on batch-invariant kernels at the researcher's direction. They remove run-to-run flips on this stack only, so they are a reference point and not a judgment of the gate, which is meant for stacks outside the operator's control.
