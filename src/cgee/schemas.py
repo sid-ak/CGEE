@@ -485,8 +485,9 @@ class DecisionRecord(StrictModel):
         if self.policy == Policy.CONFIDENCE_GATED and self.run.gate_config_id is None:
             problems.append("a confidence-gated record must name its gate configuration in gate_config_id")
 
-        if branch in BRANCHES_WITH_FIRST_CALL and not no_verdict:
-            if self.first_decision is None or self.first_probability is None:
+        if branch in BRANCHES_WITH_FIRST_CALL:
+            # A version 2 first answer with no verdict leaves both empty; version_2_problems checks that.
+            if not no_verdict and (self.first_decision is None or self.first_probability is None):
                 problems.append(f"branch {branch.value} must record first_decision and first_probability")
         else:
             if self.first_decision is not None or self.first_probability is not None:
