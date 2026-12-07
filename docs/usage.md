@@ -159,6 +159,30 @@ The prototype asks each of the 8 pilot edges on the pinned server, branches each
 2. `uv run python -m cgee.predictors --branches-dir data/raw/fragility/corpus_branches --p4-gap 0.0 --p4-limit 1 --p4-load sequential`: writes `analysis/instability_predictors/results.md`.
 3. `uv run python -m cgee.gate_fit --p4-gap 0.0 --p4-limit 1 --p4-load sequential`: fits P2, records P4's setting, and writes `configs/gate_config.json` and `analysis/gate_fit/results.md`.
 
+## Typed-predicate rewrites
+
+P3's rewrites are code in `src/cgee/predicates.py` and need no server.
+
+1. `uv run python -m cgee.predicates`: writes each corpus edge's rule, its route on the frozen snapshot, whether it preserves the condition's meaning, and the expressiveness coverage to `analysis/predicates/results.md`.
+
+## Policy pilot
+
+The pilot makes 10 decisions per edge under each policy with the runtime gate, on three corpus edges and the positive control. It takes about 40 minutes of busy-server time and a few minutes on the pinned server.
+
+1. Start the temporary server and open the tunnel, as in steps 1 and 2 of the reproduction pilot section.
+2. `uv run python -m cgee.policy_pilot busy corpus/edges/corpus-critical-issue-found.json corpus/edges/corpus-port-relevant.json corpus/edges/corpus-game-logic-coverage.json --replays 10`: decides the corpus edges under P1, P2 and P5, and saves P4's first answers.
+3. `uv run python -m cgee.policy_pilot busy corpus/pilot/moderate-build-warnings.json --replays 10 --policies single_shot,fragility_gated,confidence_gated`: the positive control, which P2 cannot decide because the gate configuration has no flip rate for it.
+4. Restore the pinned server, as in step 6 of the reproduction pilot section.
+5. `uv run python -m cgee.policy_pilot branch`: finishes P4's decisions from the saved first answers.
+6. `uv run python -m cgee.policy_pilot report`: writes the metrics and the final-run estimate to `analysis/policy_pilot/results.md`.
+
+## Executor dry run
+
+The executor walks `configs/pipelines/dry_run.dot` and routes its two conditions through the runtime gate on the pinned server. Each run writes its decisions to a new trace file and checks each one against the decision record schema.
+
+1. With the pinned server up and the tunnel open, `uv run python -m cgee.executor configs/pipelines/dry_run.dot --policy confidence_gated --bind check_coverage=corpus/edges/corpus-game-logic-coverage.json --bind check_drift=corpus/edges/corpus-drift-detected.json --trace data/raw/dry_run/trace-confidence_gated.jsonl`: prints the path taken and each decision.
+2. The same with `--policy fragility_gated` and `--trace data/raw/dry_run/trace-fragility_gated.jsonl`: runs P4, whose branches run on the same pinned server.
+
 ## Basic checks
 
 Run on the VM after `ssh cgee-serve`.

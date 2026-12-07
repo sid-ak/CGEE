@@ -113,6 +113,15 @@ For an edge replayed N times under one policy, let n_j be the number of replays 
 9. Frontier: each policy is placed on consistency against expressiveness coverage, with calls per transition alongside, and each gated policy is compared with the line joining P1 and P3.
 10. Every edge is reported, including those that never flip, so no edge can be left out after the results are seen.
 
+## Corrections for Version 2
+
+Step 8's pilot ([results](../analysis/policy_pilot/results.md)) ran P1, P2, P4 and P5 on three corpus edges and the positive control, 10 decisions each. Every metric computed from its records. It found these corrections, to be made in version 2:
+
+1. P2 cannot decide the positive control: the gate configuration holds calibration flip rates for the corpus edges only, and the runtime refuses an edge without one. Version 2 either adds the positive control's flip rate to the configuration, which would gate it, or reports P2 on it as not run.
+2. P4's branches run on the pinned server, which cannot run beside the busy server on the one GPU. P4's final runs therefore ask their first answers on the busy server and finish the decisions on the pinned server in a second step, as the pilot did. The pinned server's branches are deterministic, so the order does not change a decision.
+3. Server time, from the pilot's seconds per decision: about 0.9 hours each for P1, P2 and P4 and 2.9 hours for P5 on the busy server, plus about 2 seconds per P4 branch on the pinned server. That is about 6 hours in all, half the estimate above. P5 costs most because 2 of the 12 corpus edges have nearly every first answer below its cutoff.
+4. An escalation to a person is its own route, review, in the flip rate. On the positive control, P4 escalated 7 of 10 decisions and accepted 3, so its flip rate equals P1's. The report counts escalations beside each policy's flip rate, so that a policy that escalates often is not read as unstable.
+
 ## Change Log
 
 - Version 1: first version.
