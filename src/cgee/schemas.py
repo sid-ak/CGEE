@@ -592,7 +592,7 @@ class InstabilitySettings(StrictModel):
 
     @model_validator(mode="after")
     def check_settings_agree(self) -> "InstabilitySettings":
-        """Check that the margin can be reached, and that the gated edges are exactly those above the threshold."""
+        """Check that the margin can be reached and the gated edges are exactly those above the threshold."""
         problems = []
         if self.settlement_margin > self.resample_count:
             problems.append("settlement_margin cannot exceed resample_count, or no vote could ever settle")
@@ -660,7 +660,7 @@ class GateConfig(StrictModel):
 
     @model_validator(mode="after")
     def check_band_and_margin(self) -> "GateConfig":
-        """Check each version's fields: a real band and a reachable margin, or both gated policies accounted for."""
+        """Check each version's fields: a band with a reachable margin, or both gated policies covered."""
         problems = []
         band_fields = [self.band_lower, self.band_upper, self.resample_count, self.settlement_margin]
         if self.schema_version == 1:
