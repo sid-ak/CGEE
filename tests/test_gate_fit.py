@@ -5,6 +5,7 @@ import pytest
 from cgee.gate_fit import (
     cost_bound,
     expected_calls,
+    fit_instability,
     fit_margin,
     fit_resample_count,
     fit_threshold,
@@ -104,3 +105,42 @@ def test_gated_edges_must_be_those_above_the_threshold() -> None:
     fields["instability"]["gated_edges"] = ["a", "b"]
     with pytest.raises(ValueError, match="above the threshold"):
         GateConfig.model_validate(fields)
+
+
+def summary(flip_rate: float, minority: int, replays: int = 50) -> dict:
+    """Return a busy-arm summary with the given flip rate and minority answers."""
+    return {"flip_rate": flip_rate, "minority": minority, "replays": replays}
+
+
+def test_fit_gates_only_corpus_edges_above_every_negative_control() -> None:
+    """Controls up to 0.04: the corpus edge at 0.3 is gated, the one at 0.02 is not, and the fit is valid."""
+    summaries = {
+        "corpus-shaky": summary(0.3, 9),
+        "corpus-steady": summary(0.02, 1),
+        "control-a": summary(0.04, 1),
+        "control-b": summary(0.0, 0),
+        "pilot-positive": summary(0.4, 12),
+    }
+    roles = {
+        "corpus-shaky": {"role": "corpus"},
+        "corpus-steady": {"role": "corpus"},
+        "control-a": {"role": "negative control"},
+        "control-b": {"role": "negative control"},
+        "pilot-positive": {"role": "positive control"},
+    }
+    settings, lines = fit_instability(summaries, roles)
+    assert settings.threshold == 0.04
+    assert settings.gated_edges == ["corpus-shaky"]
+    assert set(settings.edge_flip_rates) == {"corpus-shaky", "corpus-steady"}
+    # A minority share of 9 in 50 is 0.18: three votes take the majority 0.914 of the time.
+    assert settings.resample_count == fit_resample_count([0.18]) == 3
+    assert any("Cost check" in line for line in lines)
+
+
+def test_with_nothing_gated_the_fit_is_the_smallest_vote() -> None:
+    """No corpus edge above the controls: k is 3, the margin 1, and no edge is gated."""
+    summaries = {"corpus-a": summary(0.0, 0), "control-a": summary(0.0, 0)}
+    roles = {"corpus-a": {"role": "corpus"}, "control-a": {"role": "negative control"}}
+    settings, _lines = fit_instability(summaries, roles)
+    assert settings.gated_edges == []
+    assert (settings.resample_count, settings.settlement_margin) == (3, 1)
