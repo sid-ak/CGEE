@@ -220,7 +220,10 @@ Each edge file follows the `CorpusEdge` schema: identifier, role, source routing
 
 - What one transition is under each of the four policies, and that an escalation with no typed rule takes a route of its own, review, so a policy cannot look consistent by escalating.
 - The procedure, each step with the task that owns it.
-- Replay counts: calibration in two stages, 50 then 200 when a minority answer appears; 50 per policy in the final runs; and the pinned arm's three reasoning answers and one verdict-first answer per edge.
+- Replay counts:
+    - Calibration in two stages: 50, then 200 when a minority answer appears.
+    - 50 per policy in the final runs.
+    - The pinned arm's three reasoning answers and one verdict-first answer per edge.
 - Every metric and ten draft analysis rules, which the pilot of the policies exercises and the study freeze fixes.
 
 ## Learnings
@@ -231,7 +234,9 @@ Eight problems surfaced while building this milestone. Each one changed the code
 2. The redraw changed the negative controls too, through the same order. Two controls had first been written from a preview of the draw taken before the pool's last change, and `cgee.corpus` refused them. Writing edge files from the check's own draw, not a preview, would have avoided both rewrites.
 3. The manifest first hashed only the snapshots, so a reworded question would have passed the freeze check. It now hashes every whole edge file.
 4. Only a few predicate-like conditions had their decisive text quoted, so the pool the controls are drawn from depended on which ones happened to be quoted. Every predicate-like condition that states its decisive text is now quoted, 87 of 101, before the draw.
-5. Whether a condition is a judgment rests on what its route depends on, not on its wording. A review that merges other reviews by a stated rule is predicate-like; the same review told only to reach a verdict is a judgment. The criteria settle both cases in advance.
+5. Whether a condition is a judgment rests on what its route depends on, not on its wording. The criteria settle two cases in advance:
+    - A review that merges other reviews by a stated rule is predicate-like.
+    - The same review told only to reach a verdict is a judgment.
 6. The documentation site is built from the repository root, so it tried to render the copied specification, whose links point to files not copied. The copies are excluded from the site.
 7. The protocol first described the positive control as flipping 21.5% to 25.5% of the time. Those are minority shares; the protocol's flip rate counts pairs of replays that differ and would be higher. The figures are now labeled as what they are.
 8. ADR 0007 first said that batch-invariant kernels on this stack would weaken the run-to-run claim. They remove flips on this stack only. The gate is meant for stacks outside the operator's control, so the kernels are a reference point.
