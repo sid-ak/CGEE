@@ -1024,7 +1024,10 @@ def environment_section(records: list[PilotRecord], run_log: Path, root: Path = 
 
     rows = [("Model", distinct_values(models))]
     for manifest in sorted(set(manifests)):
-        rows += describe_manifest(manifest, root)
+        # Manifests built on the same base share its machine, GPU and software rows, listed once.
+        for row in describe_manifest(manifest, root):
+            if row not in rows:
+                rows.append(row)
     rows.append(("Batch size", distinct_values(batch_sizes)))
     rows.append(
         (

@@ -44,6 +44,15 @@ The success criteria of proposal Section 4.13 apply to P2 and P4 separately:
 
 The research question's mechanism changes from a gate on p to a gate on measured instability (P2) or on fragility (P4). The project keeps its name. Where P4's branch completions run, on the busy server or on a pinned endpoint, is settled by a probe in the fragility-gate prototype before T12 freezes the gate configuration.
 
+## Preconditions
+
+Each gated policy needs something of the serving stack, and the study states it rather than assuming it:
+
+- P2 re-evaluates at temperature 0, the same setting as every other call, as the researcher decided. Its votes therefore differ only when the serving stack adds noise, as a shared, busy server does. On a stack that returns the same answer every time, P2's votes always agree and it can only accept.
+- P4 needs the most likely tokens at every answer step and a way to continue an answer from a given prefix. Many hosted APIs offer one of these or neither, and there P4 cannot run. P2 needs only repeated calls.
+- P4's near-tie gap is a log-probability threshold fitted for each model and serving stack. The steps of 0.125 that [Experiment 5](../experiments/05-reasoning-under-load.md#lock-in-points) found are a property of this model's number format, not of the gate.
+- The study asks every condition through its own question and answer format, so that every edge is asked the same way. A pipeline's own nodes use their own prompts and outputs, such as a PASS line or a status file; the executor dry run (T19) checks the gate on those.
+
 ## Consequences
 
 - The runtime components change:
