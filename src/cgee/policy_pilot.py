@@ -59,6 +59,9 @@ CONFIG_PATH = Path("configs/gate_config.json")
 
 BUSY_POLICIES = [Policy.SINGLE_SHOT, Policy.INSTABILITY_GATED, Policy.CONFIDENCE_GATED]
 
+# How long a background request may take to finish after the request it overlapped returned.
+FINISH_TIMEOUT_SECONDS = 300
+
 # Final runs of protocol v1: 50 replays of 12 corpus edges and the positive control under each policy.
 FINAL_DECISIONS_PER_POLICY = 13 * 50
 
@@ -78,11 +81,30 @@ def traffic_seed(edge_id: str, policy: Policy) -> int:
     return zlib.crc32(f"policy-pilot/{edge_id}/{policy.value}".encode("utf-8"))
 
 
+def wait_until_finished(timings: list, timeout_seconds: float = FINISH_TIMEOUT_SECONDS) -> None:
+    """Wait until every background request in the list has finished and reported its token counts."""
+    deadline = time.monotonic() + timeout_seconds
+    while True:
+        unfinished = 0
+        for timing in timings:
+            if timing.finished_at is None or timing.completion_tokens is None:
+                unfinished += 1
+        if unfinished == 0:
+            return
+        if time.monotonic() > deadline:
+            raise RuntimeError(
+                f"{unfinished} background requests did not finish within {timeout_seconds} seconds"
+            )
+        time.sleep(0.05)
+
+
 def busy_ask(traffic: BackgroundLoad, settings, alternatives: int = ALTERNATIVES, ask=ask_server):
     """Return an ask_call that sends each request under the running background traffic.
 
-    The background timeline is read when the request returns, so a filler still running then has no
-    finish time in it.
+    A timeline entry needs its background request's finish time and token counts, so after each
+    request returns, the call waits for every background request that overlapped it to finish before
+    it builds the timeline. The traffic keeps running meanwhile, so the next request meets the same
+    load.
     """
 
     def ask_call(body: dict) -> dict:
@@ -91,8 +113,10 @@ def busy_ask(traffic: BackgroundLoad, settings, alternatives: int = ALTERNATIVES
         sent_at = time.monotonic()
         background = traffic.in_flight_at(sent_at)
         response, latency_ms = ask(body, settings.endpoint)
+        overlapping = traffic.overlapping(sent_at, sent_at + latency_ms / 1000)
+        wait_until_finished(overlapping)
         timeline = []
-        for timing in traffic.overlapping(sent_at, sent_at + latency_ms / 1000):
+        for timing in overlapping:
             timeline.append(timing.span(sent_at))
         return answer_fields(
             response, AnswerFormat.REASONING, latency_ms, background, None, timeline, alternatives
