@@ -54,6 +54,19 @@ def test_record_is_a_single_shot_version_2_decision() -> None:
     assert record.run.serving_manifest == MANIFEST_PATH
 
 
+def test_a_no_verdicts_probability_is_that_of_no_not_of_everything_but_yes() -> None:
+    """With no at 0.6, yes at 0.2 and another token at 0.2, a no verdict's probability is 0.6, not 0.8."""
+    tokens = ["Fine", ".", f" {VERDICT_MARKER}", " no"]
+    response = reasoning_response(tokens, math.log(0.2), math.log(0.6))
+    verdict_entry = response["choices"][0]["logprobs"]["content"][3]
+    verdict_entry["top_logprobs"].append({"token": " maybe", "logprob": math.log(0.2)})
+    record = build_study_record(
+        edge(), response, 0, "run-1", load_server_settings(), 1.0, Load.SEQUENTIAL, AnswerFormat.REASONING, 0
+    )
+    assert record.calls[0].no_probability == pytest.approx(0.6)
+    assert record.first_probability == pytest.approx(0.6)
+
+
 def test_answer_without_a_verdict_records_no_decision() -> None:
     """A reasoning answer with no final line is recorded, with no decision and no first decision."""
     record = reasoning_record(None)
