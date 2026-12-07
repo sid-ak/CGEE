@@ -142,7 +142,10 @@ def test_report_shows_the_lock_in_points_and_the_fit(tmp_path: Path) -> None:
     write_first(tmp_path / "records", {1: 0.25, 3: 0.0})
     ask = branching_ask({"<rival1>": "no", "<rival3>": "yes"})
     check_edge(SMOKE_EDGE, tmp_path / "records", tmp_path / "branches", tmp_path / "log.jsonl", ask=ask)
-    assert list(read_branches(tmp_path / "branches")) == [("smoke-tests-pass", Load.SEQUENTIAL)]
+    assert list(read_branches(tmp_path / "branches", Load.SEQUENTIAL)) == [
+        ("smoke-tests-pass", Load.SEQUENTIAL)
+    ]
+    assert read_branches(tmp_path / "branches", Load.CONSTANT) == {}
     text = report(
         tmp_path / "records", tmp_path / "branches", ["smoke-tests-pass"], {"smoke-tests-pass": [1, 2]}
     )

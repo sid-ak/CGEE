@@ -295,6 +295,10 @@
       "title": "Snapshot Hash",
       "type": "string"
     },
+    "source_load": {
+      "$ref": "#/$defs/Load",
+      "description": "The load that first answer was asked under."
+    },
     "source_replay_index": {
       "description": "Replay index of that decision record.",
       "minimum": 0,
@@ -399,6 +403,7 @@
     "snapshot_hash",
     "source_run_id",
     "source_replay_index",
+    "source_load",
     "first_verdict",
     "position",
     "chosen_token",

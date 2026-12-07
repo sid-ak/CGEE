@@ -731,6 +731,7 @@ class BranchRecord(AnswerCall):
     snapshot_hash: str = Field(pattern=SHA256_PATTERN, description="SHA-256 of the frozen snapshot.")
     source_run_id: str = Field(description="Run of the decision record whose first answer was branched.")
     source_replay_index: int = Field(ge=0, description="Replay index of that decision record.")
+    source_load: Load = Field(description="The load that first answer was asked under.")
     first_verdict: bool | None = Field(description="The first answer's verdict.")
     position: int = Field(ge=0, description="Index in the first answer's tokens of the near-tie.")
     chosen_token: str = Field(description="The token the first answer took there.")

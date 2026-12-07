@@ -146,6 +146,7 @@ def build_branch_record(
         "snapshot_hash": snapshot_hash(edge["snapshot"]),
         "source_run_id": source.run_id,
         "source_replay_index": source.replay_index,
+        "source_load": source.load,
         "first_verdict": first.verdict,
         "position": tie["position"],
         "chosen_token": tie["chosen"],
@@ -297,11 +298,16 @@ REPORT_GAPS = [0.0, 0.125, 0.25, 0.375, 0.5]
 REPORT_LIMITS = [1, 2, 4, 8, 0]
 
 
-def read_branches(branches_dir: Path) -> dict[tuple[str, Load], list[BranchRecord]]:
-    """Return every branch record in a folder, by its edge and the load it was branched under."""
+def read_branches(branches_dir: Path, source_load: Load) -> dict[tuple[str, Load], list[BranchRecord]]:
+    """Return the branch records in a folder made from first answers asked under one load.
+
+    They are keyed by their edge and the load they were branched under.
+    """
     branches = {}
     for path in sorted(branches_dir.glob("*.jsonl")):
         for record in read_records(path, BranchRecord):
+            if record.source_load != source_load:
+                continue
             key = (record.edge_id, record.load)
             if key not in branches:
                 branches[key] = []
@@ -343,7 +349,7 @@ def report(
     source_load: Load = Load.SEQUENTIAL,
 ) -> str:
     """Return the fragility results: near-ties, flags by setting, the fitted setting, lock-ins and cost."""
-    branches = read_branches(branches_dir)
+    branches = read_branches(branches_dir, source_load)
     lines = [
         "# Fragility Gate on the Pilot Edges",
         "",

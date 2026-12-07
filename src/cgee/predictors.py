@@ -373,7 +373,8 @@ def p4_flags(
 ) -> dict[str, bool]:
     """Return P4's flag for each edge whose first busy-server answer was branched under the branch load."""
     flags = {}
-    branches = read_branches(branches_dir)
+    # Experiment 7 branches each edge's first busy-server answer.
+    branches = read_branches(branches_dir, Load.CONSTANT)
     for edge_id in tested:
         records = branches.get((edge_id, branch_load), [])
         if records:
