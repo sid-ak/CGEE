@@ -50,7 +50,7 @@
     "points": [
       "TheFellow/fkyeah/examples/fix_sheets.dot:63:Verdict"
     ],
-    "decisive_text": "",
+    "decisive_text": "All sheet features must PASS.",
     "note": "Merges judges' verdicts by a stated rule."
   },
   {
@@ -58,7 +58,7 @@
     "points": [
       "TheFellow/fkyeah/examples/igopher_parity.dot:75:Verdict"
     ],
-    "decisive_text": "",
+    "decisive_text": "ALL 23 must PASS.",
     "note": "Merges judges' verdicts by a stated rule."
   },
   {
@@ -66,7 +66,7 @@
     "points": [
       "TheFellow/fkyeah/examples/igopher_showcase.dot:63:Verdict"
     ],
-    "decisive_text": "",
+    "decisive_text": "All features must PASS:",
     "note": "Merges judges' verdicts by a stated rule."
   },
   {
@@ -74,7 +74,7 @@
     "points": [
       "TheFellow/fkyeah/examples/kitchensink_parity.dot:156:Verdict"
     ],
-    "decisive_text": "",
+    "decisive_text": "Return outcome=success if: - Zero FAIL sections by majority vote - No more than 3 PARTIAL sections",
     "note": "Merges judges' verdicts by a stated rule."
   },
   {
@@ -98,7 +98,7 @@
     "points": [
       "TheFellow/fkyeah/examples/stubs_cleanup.dot:56:Verdict"
     ],
-    "decisive_text": "",
+    "decisive_text": "All must PASS (except #16/#17 documented).",
     "note": "Merges judges' verdicts by a stated rule."
   },
   {
@@ -106,7 +106,7 @@
     "points": [
       "TheFellow/fkyeah/examples/swiftui_parity_design.dot:120:Verdict"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all features PASS or WONTFIX.",
     "note": "Merges judges' verdicts by a stated rule."
   },
   {
@@ -114,7 +114,7 @@
     "points": [
       "TheFellow/fkyeah/examples/swiftui_parity_final.dot:120:Verdict"
     ],
-    "decisive_text": "",
+    "decisive_text": "Return outcome=success ONLY if ALL 25 features PASS by majority.",
     "note": "Merges judges' verdicts by a stated rule."
   },
   {
@@ -122,7 +122,7 @@
     "points": [
       "TheFellow/fkyeah/examples/swiftui_parity_full.dot:152:Verdict"
     ],
-    "decisive_text": "",
+    "decisive_text": "Return outcome=success if the current batch is done (all features PASS or documented WONTFIX).",
     "note": "Merges judges' verdicts by a stated rule."
   },
   {
@@ -199,7 +199,7 @@
       "citadelgrad/pascals-discrete-attractor/pipelines/attractor-s6a.dot:10:pick_task",
       "citadelgrad/pascals-discrete-attractor/pipelines/build-beads-integration.dot:12:pick_task"
     ],
-    "decisive_text": ""
+    "decisive_text": "Respond with MORE on the last line"
   },
   {
     "class": "predicate-like",
@@ -212,7 +212,7 @@
       "citadelgrad/pascals-discrete-attractor/pipelines/attractor-s6a.dot:114:check_remaining",
       "citadelgrad/pascals-discrete-attractor/pipelines/build-beads-integration.dot:178:check_remaining"
     ],
-    "decisive_text": ""
+    "decisive_text": "If there are more ready tasks, respond with MORE on the last line."
   },
   {
     "class": "judgment",
@@ -293,7 +293,7 @@
       "danshapiro/kilroy/demo/solitaire/solitaire-fast.dot:120:check_data_structures",
       "danshapiro/kilroy/research/refactor-test-vague.dot:120:check_data_structures"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with failure_reason.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -302,7 +302,7 @@
       "danshapiro/kilroy/demo/solitaire/solitaire-fast.dot:174:check_game_logic",
       "danshapiro/kilroy/research/refactor-test-vague.dot:174:check_game_logic"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with failure_reason.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -311,7 +311,7 @@
       "danshapiro/kilroy/demo/solitaire/solitaire-fast.dot:231:check_terminal_ui",
       "danshapiro/kilroy/research/refactor-test-vague.dot:231:check_terminal_ui"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with failure_reason.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -320,7 +320,7 @@
       "danshapiro/kilroy/demo/solitaire/solitaire-fast.dot:284:check_integration",
       "danshapiro/kilroy/research/refactor-test-vague.dot:284:check_integration"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with failure_reason.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -338,7 +338,7 @@
       "danshapiro/kilroy/demo/solitaire/solitaire-fast.dot:74:check_setup",
       "danshapiro/kilroy/research/refactor-test-vague.dot:74:check_setup"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL checks pass, outcome=fail with failure_reason otherwise.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -355,7 +355,7 @@
     "points": [
       "danshapiro/kilroy/demo/substack-spec-v01.dot:162:review_consensus"
     ],
-    "decisive_text": "",
+    "decisive_text": "Both APPROVED with no critical gaps: the implementation passes",
     "note": "Merges two reviews by stated consensus rules."
   },
   {
@@ -388,7 +388,7 @@
     "points": [
       "danshapiro/kilroy/docs/strongdm/dot specs/semport.dot:10:FetchUpstreamSonnet"
     ],
-    "decisive_text": ""
+    "decisive_text": "If a commit is found, write ONLY that single commit"
   },
   {
     "class": "judgment",
@@ -411,7 +411,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:134:check_loader"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -419,7 +419,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:172:check_imageproc"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -427,7 +427,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:212:check_tracer_phase1"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -435,7 +435,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:251:check_tracer_phase2"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -443,7 +443,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:291:check_tracer_phase3"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -451,7 +451,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:332:check_tracer_phase4"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -459,7 +459,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:369:check_coordinates"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -467,7 +467,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:408:check_tracer_main"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -475,7 +475,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:445:check_metrics"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -483,7 +483,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:492:check_tables"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -491,7 +491,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:51:check_setup"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -499,7 +499,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:530:check_assembler"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -507,7 +507,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:567:check_writer"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -515,7 +515,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:603:check_pipeline"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -523,7 +523,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:643:check_validator"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -531,7 +531,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:683:check_rasterizer"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -539,7 +539,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:720:check_ssim"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -547,7 +547,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:759:check_test_harness"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -555,7 +555,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:795:check_cli_build"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if help works, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -563,7 +563,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:831:check_cli_rasterize"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if help works, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -571,7 +571,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:866:check_cli_validate"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if help works, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -579,7 +579,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:903:check_cli_test"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if help works, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -587,7 +587,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:91:check_types"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -595,7 +595,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-complex.dot:945:check_integration"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -611,7 +611,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-moderate.dot:130:check_types"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details otherwise.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -619,7 +619,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-moderate.dot:182:check_robotstxt"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass and coverage > 70%, outcome=fail with details otherwise.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -627,7 +627,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-moderate.dot:231:check_checker"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details otherwise.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -635,7 +635,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-moderate.dot:281:check_extractor"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details otherwise.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -643,7 +643,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-moderate.dot:347:check_crawler"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details otherwise.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -651,7 +651,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-moderate.dot:403:check_report"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details otherwise.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -659,7 +659,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-moderate.dot:460:check_cli"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all manual tests pass, outcome=fail with details otherwise.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -667,7 +667,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-moderate.dot:506:check_integration"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all pass, outcome=fail with details otherwise.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -683,7 +683,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-moderate.dot:81:check_setup"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if all checks pass, outcome=fail with details otherwise.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -700,7 +700,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-vague.dot:216:check_ui_render"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -708,7 +708,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-vague.dot:278:check_ui_input"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass and binary exists, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -716,7 +716,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-vague.dot:334:check_persistence"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -724,7 +724,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-vague.dot:393:check_integration"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -740,7 +740,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-vague.dot:52:check_setup"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -748,7 +748,7 @@
     "points": [
       "danshapiro/kilroy/research/green-test-vague.dot:99:check_core_types"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass and coverage >70%, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -756,7 +756,7 @@
     "points": [
       "danshapiro/kilroy/research/refactor-test-complex.dot:137:check_tracer"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -764,7 +764,7 @@
     "points": [
       "danshapiro/kilroy/research/refactor-test-complex.dot:175:check_metrics"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -772,7 +772,7 @@
     "points": [
       "danshapiro/kilroy/research/refactor-test-complex.dot:221:check_tables"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -780,7 +780,7 @@
     "points": [
       "danshapiro/kilroy/research/refactor-test-complex.dot:267:check_writer"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -788,7 +788,7 @@
     "points": [
       "danshapiro/kilroy/research/refactor-test-complex.dot:308:check_validator"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -796,7 +796,7 @@
     "points": [
       "danshapiro/kilroy/research/refactor-test-complex.dot:349:check_rasterizer"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -804,7 +804,7 @@
     "points": [
       "danshapiro/kilroy/research/refactor-test-complex.dot:393:check_cli"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL commands exist and show help, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -812,7 +812,7 @@
     "points": [
       "danshapiro/kilroy/research/refactor-test-complex.dot:442:check_test_harness"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -820,7 +820,7 @@
     "points": [
       "danshapiro/kilroy/research/refactor-test-complex.dot:484:check_integration"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -836,7 +836,7 @@
     "points": [
       "danshapiro/kilroy/research/refactor-test-complex.dot:51:check_setup"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -844,7 +844,7 @@
     "points": [
       "danshapiro/kilroy/research/refactor-test-complex.dot:91:check_loader"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -852,7 +852,7 @@
     "points": [
       "danshapiro/kilroy/research/refactor-test-moderate.dot:126:check_crawler"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -860,7 +860,7 @@
     "points": [
       "danshapiro/kilroy/research/refactor-test-moderate.dot:169:check_robots"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -868,7 +868,7 @@
     "points": [
       "danshapiro/kilroy/research/refactor-test-moderate.dot:215:check_checker"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -876,7 +876,7 @@
     "points": [
       "danshapiro/kilroy/research/refactor-test-moderate.dot:259:check_formatter"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -884,7 +884,7 @@
     "points": [
       "danshapiro/kilroy/research/refactor-test-moderate.dot:299:check_cli"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -892,7 +892,7 @@
     "points": [
       "danshapiro/kilroy/research/refactor-test-moderate.dot:338:check_integration"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -908,7 +908,7 @@
     "points": [
       "danshapiro/kilroy/research/refactor-test-moderate.dot:78:check_setup"
     ],
-    "decisive_text": "",
+    "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
     "note": "Routes on whether the build and tests it runs pass."
   },
   {
@@ -970,21 +970,21 @@
     "points": [
       "johnnyhchen/soulcaster/dotfiles/ai-manga-pipeline.dot:1138:decide_corrected_pages_coverage"
     ],
-    "decisive_text": ""
+    "decisive_text": "corrected.coverage_ok = \"true\" when ok=true in that file"
   },
   {
     "class": "predicate-like",
     "points": [
       "johnnyhchen/soulcaster/dotfiles/ai-manga-pipeline.dot:846:decide_draft_pages_coverage"
     ],
-    "decisive_text": ""
+    "decisive_text": "draft.coverage_ok = \"true\" when ok=true in that file"
   },
   {
     "class": "predicate-like",
     "points": [
       "johnnyhchen/soulcaster/dotfiles/ai-manga-pipeline.dot:995:decide_draft_pages_redo_coverage"
     ],
-    "decisive_text": ""
+    "decisive_text": "drift.redo_coverage_ok = \"true\" when ok=true in that file"
   },
   {
     "class": "out of scope",
@@ -1012,7 +1012,7 @@
     "points": [
       "johnnyhchen/soulcaster/dotfiles/dtu-teams.dot:274:validate"
     ],
-    "decisive_text": "",
+    "decisive_text": "SUCCESS if all tests pass",
     "note": "Routes on whether the tests and checks it runs pass."
   },
   {
@@ -1044,7 +1044,7 @@
     "points": [
       "johnnyhchen/soulcaster/dotfiles/reference-run.dot:202:validate"
     ],
-    "decisive_text": "",
+    "decisive_text": "SUCCESS if all tests in the matrix pass",
     "note": "Routes on whether the tests and checks it runs pass."
   },
   {
@@ -1152,7 +1152,8 @@
       "tgoodwin/tractor/pipelines/02-architecture-audit-fixes-small.dot:234:final_gate"
     ],
     "decisive_text": "Reject if ANY completeness item is FAIL, OR if any must-fix idiomatic finding survived, OR if multiple should-fix findings cluster in one module/area.",
-    "yes": "context.final_consolidate.last_output contains \"VERDICT: reject\""
+    "yes": "context.final_consolidate.last_output contains \"VERDICT: reject\"",
+    "note": "The merge rules leave the severity of findings and whether should-fix findings cluster to the consolidator."
   },
   {
     "class": "judgment",
