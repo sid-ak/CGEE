@@ -191,6 +191,19 @@ def test_sources_are_drawn_in_alphabetical_order_ignoring_case() -> None:
     assert alphabetical(names) == ["brynary/attractor", "strongdm/product-page", "TheFellow/fkyeah"]
 
 
+def test_draw_takes_sources_in_alphabetical_order_ignoring_case() -> None:
+    """The draw itself visits a lowercase source before a capitalized one that follows it alphabetically.
+
+    With these candidates the two orders draw different conditions, so a draw that sorted sources
+    by code point, capitals first, would pick a/two's condition 2 instead of 5.
+    """
+    candidates = candidates_from({"B/one": 2, "a/two": 7})
+    drawn = []
+    for entry in select_corpus(candidates, limit=3):
+        drawn.append(entry["points"][0])
+    assert drawn == ["B/one/file.dot:1:node", "a/two/file.dot:5:node", "a/two/file.dot:6:node"]
+
+
 def test_corpus_takes_every_candidate_when_there_are_few() -> None:
     """With 12 or fewer candidates nothing is drawn."""
     candidates = candidates_from({"a/one": 5, "b/two": 3})
