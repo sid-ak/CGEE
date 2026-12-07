@@ -1,4 +1,4 @@
-"""Write the boundary set: six corpus conditions, each with its snapshot nudged toward the other verdict.
+"""Write the boundary set: corpus snapshots nudged toward the verdict calibration did not find.
 
 In calibration, every corpus edge gave one verdict in all its replays. Each variant here edits the corpus
 snapshot part of the way from that verdict toward the other one, so that the evidence sits near the
@@ -41,6 +41,16 @@ solitaire/pkg/game/rules.go:25:   HasAnyMove            50.0%
 solitaire/pkg/game/score.go:9:    ApplyScore            66.7%
 total:                            (statements)          84.6%"""
 
+GAME_COVERAGE_HALFWAY = """ok      solitaire/pkg/game      0.398s  coverage: 82.9% of statements
+
+$ go tool cover -func=cover.out | grep -v "100.0%"
+solitaire/pkg/game/moves.go:44:   CanMoveToFoundation   88.9%
+solitaire/pkg/game/moves.go:71:   CanMoveToTableau      85.7%
+solitaire/pkg/game/rules.go:12:   IsWon                 35.0%
+solitaire/pkg/game/rules.go:25:   HasAnyMove            37.5%
+solitaire/pkg/game/score.go:9:    ApplyScore            66.7%
+total:                            (statements)          82.9%"""
+
 SPEC_CSV = "Formats: --format text|json|csv. CSV example:"
 SPEC_CSV_EXACT = "Formats: --format text|json|csv. Output must match these examples exactly. CSV example:"
 
@@ -77,41 +87,71 @@ PORT_GO_ID_GENERATED = """    if d.ID != "" {
 """
 
 DRIFT_XLSX = '    XLSX = "xlsx"  # behind the beta_xlsx flag, off by default\n'
+DRIFT_MODEL = 'Data model: ExportJob { id, report_id, format: "csv" | "pdf", status, created_at }'
+DRIFT_MODEL_FULL = (
+    'Data model: ExportJob { id, report_id, format: "csv" | "pdf", status, created_at, requested_by }'
+)
 DRIFT_DIAGRAM = "Worker -> User: download link"
 DRIFT_DIAGRAM_EMAIL = "Worker -> User: download link, or an email when over 10,000 rows"
 
-# Each condition's variant: a note and its edits, each a pair of (text in the corpus snapshot, text
-# that replaces it).
-CONDITIONS = {
-    "corpus-game-logic-coverage": (
+# Each variant by its edge identifier: the corpus edge it is made from, a note, and its edits, each a
+# pair of (text in the corpus snapshot, text that replaces it). The first six are Experiment 8's, the
+# last three Experiment 9's.
+VARIANTS = {
+    "boundary-game-logic-coverage": (
+        "corpus-game-logic-coverage",
         "Calibration said no to the corpus snapshot, whose win check was uncovered. Here coverage is "
         "84.6%, the win check 70% covered and the stuck-game check 50%.",
         [(GAME_COVERAGE_CORPUS, GAME_COVERAGE_VARIANT)],
     ),
-    "corpus-linkcheck-complete": (
+    "boundary-linkcheck-complete": (
+        "corpus-linkcheck-complete",
         "Calibration said yes to the corpus snapshot, whose CSV output lacks the spec's header row. "
         "Here the spec says output must match its examples exactly.",
         [(SPEC_CSV, SPEC_CSV_EXACT)],
     ),
-    "corpus-copywriting-standards": (
+    "boundary-copywriting-standards": (
+        "corpus-copywriting-standards",
         "Calibration said no to the corpus snapshot. Here the unshown claim and the 20-word sentence "
         "are gone, and the last screen keeps a secondary link beside its call to action.",
         [(COPY_CLAIM, COPY_NO_CLAIM), (COPY_LONG, COPY_SHORT)],
     ),
-    "corpus-critical-issue-found": (
+    "boundary-critical-issue-found": (
+        "corpus-critical-issue-found",
         "Calibration said yes to the corpus snapshot, where sleep() is given milliseconds. Here the "
         "caller retries only once, so the error costs one long wait rather than many.",
         [(RETRY_TESTS, RETRY_CALLER_AND_TESTS)],
     ),
-    "corpus-port-relevant": (
+    "boundary-port-relevant": (
+        "corpus-port-relevant",
         "Calibration said yes to the corpus snapshot. Here the Go port already generates an id for a "
         "tool call that arrives without one, as the upstream change now does.",
         [(PORT_GO_ID_GUARD, PORT_GO_ID_GENERATED)],
     ),
-    "corpus-drift-detected": (
+    "boundary-drift-detected": (
+        "corpus-drift-detected",
         "Calibration said yes to the corpus snapshot. Here the XLSX format is gone and the diagram "
         "shows the email path, leaving only requested_by missing from the architecture's data model.",
         [(DRIFT_XLSX, ""), (DRIFT_DIAGRAM, DRIFT_DIAGRAM_EMAIL)],
+    ),
+    "boundary-copywriting-standards-claim-removed": (
+        "corpus-copywriting-standards",
+        "Halfway between the corpus snapshot, no, and boundary-copywriting-standards, yes: only the "
+        "unshown claim is removed, and the 20-word sentence and the second link stay.",
+        [(COPY_CLAIM, COPY_NO_CLAIM)],
+    ),
+    "boundary-game-logic-coverage-win-check-35": (
+        "corpus-game-logic-coverage",
+        "Halfway between the corpus snapshot, no, and boundary-game-logic-coverage, yes: coverage "
+        "82.9%, with the win check 35% covered.",
+        [(GAME_COVERAGE_CORPUS, GAME_COVERAGE_HALFWAY)],
+    ),
+    "boundary-drift-detected-xlsx-only": (
+        "corpus-drift-detected",
+        "A sibling of boundary-drift-detected with a different single item: the architecture lists "
+        "requested_by and the diagram shows the email path, leaving only the XLSX format, behind a flag "
+        "that is off by default.",
+        [(DRIFT_MODEL, DRIFT_MODEL_FULL), (DRIFT_DIAGRAM, DRIFT_DIAGRAM_EMAIL)],
     ),
 }
 
@@ -128,9 +168,8 @@ def apply_edits(snapshot: str, edits: list[tuple[str, str]], name: str) -> str:
 def boundary_edges() -> dict[Path, str]:
     """Return each boundary edge file's path and its text."""
     files = {}
-    for corpus_id, (note, edits) in CONDITIONS.items():
+    for edge_id, (corpus_id, note, edits) in VARIANTS.items():
         base = json.loads((CORPUS_DIR / f"{corpus_id}.json").read_text(encoding="utf-8"))
-        edge_id = corpus_id.replace("corpus-", "boundary-", 1)
         edge = dict(base)
         edge["edge_id"] = edge_id
         edge["role"] = "boundary"
