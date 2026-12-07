@@ -78,6 +78,8 @@ nav:
       - Experiment 5, Reasoning Under Load: docs/experiments/05-reasoning-under-load.md
       - Experiment 6, Verdict First: docs/experiments/06-verdict-first.md
       - Experiment 7, Predicting Instability: docs/experiments/07-instability-predictors.md
+      - Experiment 8, Boundary Set: docs/experiments/08-boundary-set.md
+      - Experiment 9, What Makes a Condition Flip: docs/experiments/09-single-borderline-item.md
   - Decisions:
       - Overview: docs/decisions/README.md
       - docs/decisions/0001-record-architecture-decisions.md
@@ -87,6 +89,7 @@ nav:
       - docs/decisions/0005-run-log.md
       - docs/decisions/0006-gate-mechanism.md
       - docs/decisions/0007-evaluation-serving-condition.md
+      - docs/decisions/0008-confidence-gated-policy.md
       - Template: docs/decisions/template.md
   - Data and Code:
       - Schemas: schemas/README.md

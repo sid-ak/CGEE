@@ -191,3 +191,11 @@ def test_committed_corpus_is_the_draw_and_matches_its_manifest(monkeypatch: pyte
     assert roles.count("corpus") == 12
     assert roles.count("negative control") == 6
     assert roles.count("positive control") == 1
+
+
+def test_a_boundary_edge_is_named_for_its_role_and_may_take_any_answer() -> None:
+    """A boundary edge needs the boundary- prefix, and may be written for yes, no or in question."""
+    for answer in ("yes", "no", "in question"):
+        corpus_edge(role="boundary", edge_id="boundary-good-1", author_answer=answer)
+    with pytest.raises(ValidationError, match="starts with boundary-"):
+        corpus_edge(role="boundary", edge_id="corpus-good")

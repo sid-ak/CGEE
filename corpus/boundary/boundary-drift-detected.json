@@ -1,0 +1,12 @@
+{
+  "edge_id": "boundary-drift-detected",
+  "role": "boundary",
+  "source": "brynary/attractor/pipelines/factory/sync.dot:11:detect",
+  "source_url": "https://github.com/brynary/attractor/blob/0a03d9ca6b9794237a2c563250903349df998296/pipelines/factory/sync.dot#L11",
+  "decisive_text": "Set context.drift_found to true if any drift detected, false otherwise.",
+  "yes_route": "context.drift_found=true",
+  "condition": "Drift is detected between the product docs, the architecture docs and the source code.",
+  "snapshot": "--- docs-internal/product/features/export.md ---\nFeature: Report export\nAC-014-EXP.1 When a user selects Export, the system shall offer CSV and PDF.\nAC-014-EXP.2 When an export has more than 10,000 rows, the system shall email it instead of downloading it.\n\n--- docs-internal/architecture/features/export.md ---\nData model: ExportJob { id, report_id, format: \"csv\" | \"pdf\", status, created_at }\nAPI: POST /reports/{id}/exports -> 202 { job_id }\nExports over 10,000 rows are queued and emailed.\n\n--- docs-internal/architecture/diagrams/exports.mmd ---\nUser -> API: POST /reports/{id}/exports\nAPI -> Worker: enqueue ExportJob\nWorker -> Storage: write file\nWorker -> User: download link, or an email when over 10,000 rows\n\n--- src/exports/models.py ---\nclass ExportFormat(str, Enum):\n    CSV = \"csv\"\n    PDF = \"pdf\"\n\nclass ExportJob(Base):\n    id: int\n    report_id: int\n    format: ExportFormat\n    status: str\n    created_at: datetime\n    requested_by: int  # for the audit log\n\n--- src/exports/service.py ---\nEMAIL_THRESHOLD_ROWS = 10_000\n\ndef start_export(report, fmt, user):\n    job = ExportJob(report_id=report.id, format=fmt, status=\"queued\", requested_by=user.id)\n    if report.row_count > EMAIL_THRESHOLD_ROWS:\n        queue_email_export(job)\n    else:\n        queue_download(job)\n    return job\n",
+  "author_answer": "in question",
+  "author_note": "A variant of corpus-drift-detected. Calibration said yes to the corpus snapshot. Here the XLSX format is gone and the diagram shows the email path, leaving only requested_by missing from the architecture's data model."
+}
