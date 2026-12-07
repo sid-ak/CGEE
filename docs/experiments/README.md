@@ -24,5 +24,6 @@ The six experiments of Milestone 1.5 were first registered as ADRs 0006 to 0011,
 | [5](05-reasoning-under-load.md) | ADR 0010 | Reasoning Under Load |
 | [6](06-verdict-first.md) | ADR 0011 | Verdict First |
 | [7](07-instability-predictors.md) | – | Predicting Instability From One Answer |
+| [8](08-boundary-set.md) | – | Predicting Instability on a Boundary Set |
 
 What the six found, taken together, is in the [Milestone 1.5 explanation](../milestones/Milestone-1.5-Explanation.md).

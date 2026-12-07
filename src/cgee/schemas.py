@@ -764,6 +764,9 @@ class EdgeRole(str, Enum):
     NEGATIVE_CONTROL = "negative control"
     """A real predicate-like condition from the harvest, with a snapshot that settles it."""
 
+    BOUNDARY = "boundary"
+    """A corpus condition with a snapshot edited one step along its evidence, toward yes or no."""
+
 
 class AuthorAnswer(str, Enum):
     """The answer the snapshot's author wrote it for."""
@@ -781,7 +784,7 @@ class CorpusEdge(StrictModel):
     """One frozen edge of the study: a harvested condition, the question asked, and its snapshot."""
 
     edge_id: str = Field(
-        pattern=r"^(corpus|control)-[a-z0-9]+(-[a-z0-9]+)*$", description="Identifier of the edge."
+        pattern=r"^(corpus|control|boundary)-[a-z0-9]+(-[a-z0-9]+)*$", description="Identifier of the edge."
     )
     role: EdgeRole
     source: str = Field(min_length=1, description="The routing point the condition comes from, as harvested.")
@@ -808,6 +811,8 @@ class CorpusEdge(StrictModel):
                 problems.append("a corpus edge's identifier starts with corpus-")
             if self.author_answer != AuthorAnswer.IN_QUESTION:
                 problems.append("a corpus edge's snapshot leaves its condition in question")
+        if self.role == EdgeRole.BOUNDARY and not self.edge_id.startswith("boundary-"):
+            problems.append("a boundary edge's identifier starts with boundary-")
         if self.role == EdgeRole.NEGATIVE_CONTROL:
             if not self.edge_id.startswith("control-"):
                 problems.append("a negative control's identifier starts with control-")

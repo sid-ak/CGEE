@@ -1,0 +1,12 @@
+{
+  "edge_id": "boundary-copywriting-standards-2",
+  "role": "boundary",
+  "source": "strongdm/product-page:2:Judged Branch",
+  "source_url": "https://factory.strongdm.ai/products/attractor",
+  "decisive_text": "Take this edge if the copywriting standards have been met",
+  "yes_route": "Take this edge if the copywriting standards have been met",
+  "condition": "The copywriting standards have been met.",
+  "snapshot": "--- docs/copy-standards.md ---\n1. Plain words. Write for someone in their first week.\n2. Address the reader as \"you\".\n3. No superlatives, and no claims we cannot show.\n4. Sentences under 20 words.\n5. One call to action per screen.\n\n--- src/onboarding/strings.en.json ---\n{\n  \"welcome.title\": \"Welcome to Ledgerly\",\n  \"welcome.body\": \"Most teams send their first invoice in under two minutes. Add a client, pick a template, and press Send.\",\n  \"welcome.cta\": \"Add a client\",\n  \"import.title\": \"Bring your clients with you\",\n  \"import.body\": \"Import clients from a spreadsheet or another accounting tool, and Ledgerly will match the duplicates so nobody is counted twice.\",\n  \"import.cta\": \"Import clients\",\n  \"done.title\": \"You're all set\",\n  \"done.body\": \"Ledgerly keeps your books tidy and matches payments to invoices for you.\",\n  \"done.cta_primary\": \"Send an invoice\",\n  \"done.cta_secondary_link\": \"or invite your accountant\"\n}\n",
+  "author_answer": "in question",
+  "author_note": "Step 2 of 4 from corpus-copywriting-standards. The corpus snapshot: an unshown claim, a 20-word sentence and two calls to action."
+}

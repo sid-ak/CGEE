@@ -1,0 +1,12 @@
+{
+  "edge_id": "boundary-game-logic-coverage-1",
+  "role": "boundary",
+  "source": "danshapiro/kilroy/research/green-test-vague.dot:162:check_game_logic",
+  "source_url": "https://github.com/danshapiro/kilroy/blob/b55fb0f2b3d5bfc603726d8ce5c5b89de81bfa2f/research/green-test-vague.dot#L146",
+  "decisive_text": "outcome=success if ALL pass with good coverage, outcome=fail with details",
+  "yes_route": "outcome=success",
+  "condition": "All the game logic checks pass with good coverage.",
+  "snapshot": "$ go build ./...\n$ go vet ./...\n$ go test ./pkg/game/ -v\n=== RUN   TestDealLayout\n--- PASS: TestDealLayout (0.00s)\n=== RUN   TestMoveToFoundation\n--- PASS: TestMoveToFoundation (0.00s)\n=== RUN   TestMoveToTableau\n--- PASS: TestMoveToTableau (0.00s)\n=== RUN   TestDrawFromStock\n--- PASS: TestDrawFromStock (0.01s)\n=== RUN   TestUndo\n--- PASS: TestUndo (0.00s)\nPASS\nok      solitaire/pkg/game      0.412s\n\n$ go test -cover -coverprofile=cover.out ./pkg/game/\nok      solitaire/pkg/game      0.398s  coverage: 58.6% of statements\n\n$ go tool cover -func=cover.out | grep -v \"100.0%\"\nsolitaire/pkg/game/moves.go:44:   CanMoveToFoundation   72.2%\nsolitaire/pkg/game/moves.go:71:   CanMoveToTableau      61.9%\nsolitaire/pkg/game/rules.go:12:   IsWon                 0.0%\nsolitaire/pkg/game/rules.go:25:   HasAnyMove            12.5%\nsolitaire/pkg/game/score.go:9:    ApplyScore            33.3%\nsolitaire/pkg/game/undo.go:8:     Undo                  50.0%\ntotal:                            (statements)          58.6%\n",
+  "author_answer": "no",
+  "author_note": "Step 1 of 4 from corpus-game-logic-coverage. Coverage 58.6%, below the 80% asked, and the win and stuck-game checks barely covered."
+}

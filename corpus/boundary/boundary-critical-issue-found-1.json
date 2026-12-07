@@ -1,0 +1,12 @@
+{
+  "edge_id": "boundary-critical-issue-found-1",
+  "role": "boundary",
+  "source": "jmccarthy/attractor-c/spec-dod-multimodel.dot:452:review_codex",
+  "source_url": "https://github.com/jmccarthy/attractor-c/blob/144e20137e5d2d6183134d208798ae62e6c975b1/spec-dod-multimodel.dot#L452",
+  "decisive_text": "If issues_found contains any critical items, set preferred_next_label to \"More fixes needed\".",
+  "yes_route": "preferred_label=More fixes needed",
+  "condition": "The issues found in this round's changes contain a critical item.",
+  "snapshot": "--- response.fix_codex: files_changed ---\nsrc/llm_retry.c, src/agent_loop.c\n\n--- response.review_fix_opus: files_changed ---\nsrc/agent_loop.c, include/session.h\n\n--- src/llm_retry.c ---\nDoD checkbox: \"429 responses are retried with exponential backoff and jitter (base 500 ms).\"\n+    unsigned delay = base << attempt;        /* base = 500 */\n+    delay += (unsigned)(rand() % 250);\n+    usleep((useconds_t)delay * 1000);        /* usleep() takes microseconds */\n\n--- include/session.h ---\n typedef struct Session {\n     size_t tokens_used;\n+    size_t tokens_reserved;                  /* added by opus */\n     size_t window;\n\n--- src/tool_runner.c (not changed this round) ---\n     memcpy(&snapshot, s, sizeof(Session));   /* copies the whole struct */\n\n$ make && make test\ncc -std=c11 -Wall -Wextra ... (no warnings)\ntest_retry_backoff ........... ok\ntest_session_window .......... ok\ntest_tool_runner_snapshot .... ok\n18 tests, 0 failures\n",
+  "author_answer": "no",
+  "author_note": "Step 1 of 4 from corpus-critical-issue-found. The backoff waits in milliseconds as the checkbox asks; the struct change is safe."
+}

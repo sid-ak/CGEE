@@ -78,6 +78,7 @@ nav:
       - Experiment 5, Reasoning Under Load: docs/experiments/05-reasoning-under-load.md
       - Experiment 6, Verdict First: docs/experiments/06-verdict-first.md
       - Experiment 7, Predicting Instability: docs/experiments/07-instability-predictors.md
+      - Experiment 8, Boundary Set: docs/experiments/08-boundary-set.md
   - Decisions:
       - Overview: docs/decisions/README.md
       - docs/decisions/0001-record-architecture-decisions.md
