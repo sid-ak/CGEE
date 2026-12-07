@@ -13,7 +13,7 @@ Experiments differ from [decision records](../decisions/README.md). A decision r
 
 ## Numbering
 
-The six experiments of Milestone 1.5 were first registered as ADRs 0006 to 0011, and moved here once they were seen to be measurements rather than decisions. Their plans still cite one another by those numbers:
+The six experiments of Milestone 1.5 were first registered as ADRs 0006 to 0011, and moved here once they were seen to be measurements rather than decisions. Their plans still cite one another by those numbers. Later experiments are registered here directly:
 
 | Experiment | Registered as | Title |
 | --- | --- | --- |
@@ -23,5 +23,6 @@ The six experiments of Milestone 1.5 were first registered as ADRs 0006 to 0011,
 | [4](04-constant-load.md) | ADR 0009 | Constant Load |
 | [5](05-reasoning-under-load.md) | ADR 0010 | Reasoning Under Load |
 | [6](06-verdict-first.md) | ADR 0011 | Verdict First |
+| [7](07-instability-predictors.md) | – | Predicting Instability From One Answer |
 
 What the six found, taken together, is in the [Milestone 1.5 explanation](../milestones/Milestone-1.5-Explanation.md).

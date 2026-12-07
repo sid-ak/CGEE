@@ -1,8 +1,9 @@
 """Fit the instability-gated policy's settings from calibration flip rates, by the gate fitting rules.
 
-The rules are in docs/gate_fitting.md. Each vote is taken to follow the route of a replay drawn at
-random from the edge's calibration replays, so the number of votes that take the edge's majority
-route follows a binomial distribution with the edge's majority share.
+The rules are in docs/experiments/07-instability-predictors.md, under Gate Fitting Rules. Each vote
+is taken to follow the route of a replay drawn at random from the edge's calibration replays, so the
+number of votes that take the edge's majority route follows a binomial distribution with the edge's
+majority share.
 """
 
 from math import comb
