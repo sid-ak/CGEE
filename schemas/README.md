@@ -7,6 +7,7 @@ Machine-checkable definitions of the data the system reads and writes:
 | `decision_record.schema.json` | One line of the append-only JSON Lines trace, written for every routing decision | `DecisionRecord` in `src/cgee/schemas.py` |
 | `gate_config.schema.json` | The gate settings that calibration fits and the runtime gate reads | `GateConfig` in `src/cgee/schemas.py` |
 | `run_log_entry.schema.json` | One line of the append-only run log: a run starting or finishing | `RunLogEntry` (`RunStarted`, `RunFinished`) in `src/cgee/schemas.py` |
+| `corpus_edge.schema.json` | One frozen edge of the study: a harvested condition, the question asked, and its snapshot, for the corpus and the negative controls | `CorpusEdge` in `src/cgee/schemas.py` |
 | `pilot_record.schema.json` | One replay of the reproduction pilot, with its load, answer format and full answer, under the high and constant loads a timeline of the answer, and when kept the most likely tokens at every answer token | `PilotRecord` in `src/cgee/schemas.py` |
 
 The Pydantic models are the source. The JSON Schema files are exported from them with `uv run python -m cgee.export_schemas` and are never edited by hand, and a test fails when they fall out of date. What each form checks is set out in ADR 0003, linked below.

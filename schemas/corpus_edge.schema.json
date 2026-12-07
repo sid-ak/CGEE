@@ -1,0 +1,97 @@
+{
+  "$defs": {
+    "AuthorAnswer": {
+      "description": "The answer the snapshot's author wrote it for.",
+      "enum": [
+        "yes",
+        "no",
+        "in question"
+      ],
+      "title": "AuthorAnswer",
+      "type": "string"
+    },
+    "EdgeRole": {
+      "description": "The part an edge file plays in the study.",
+      "enum": [
+        "corpus",
+        "negative control"
+      ],
+      "title": "EdgeRole",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One frozen edge of the study: a harvested condition, the question asked, and its snapshot.",
+  "properties": {
+    "author_answer": {
+      "$ref": "#/$defs/AuthorAnswer"
+    },
+    "author_note": {
+      "description": "The evidence in the snapshot behind the author's answer.",
+      "minLength": 1,
+      "title": "Author Note",
+      "type": "string"
+    },
+    "condition": {
+      "description": "The condition asked: the decisive text in declarative form.",
+      "minLength": 1,
+      "title": "Condition",
+      "type": "string"
+    },
+    "decisive_text": {
+      "description": "The source's decisive text, word for word.",
+      "minLength": 1,
+      "title": "Decisive Text",
+      "type": "string"
+    },
+    "edge_id": {
+      "description": "Identifier of the edge.",
+      "pattern": "^(corpus|control)-[a-z0-9]+(-[a-z0-9]+)*$",
+      "title": "Edge Id",
+      "type": "string"
+    },
+    "role": {
+      "$ref": "#/$defs/EdgeRole"
+    },
+    "snapshot": {
+      "description": "The frozen pipeline state, as text.",
+      "maxLength": 3000,
+      "minLength": 1,
+      "title": "Snapshot",
+      "type": "string"
+    },
+    "source": {
+      "description": "The routing point the condition comes from, as harvested.",
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    },
+    "source_url": {
+      "description": "Link to the deciding node in its pinned source.",
+      "minLength": 1,
+      "title": "Source Url",
+      "type": "string"
+    },
+    "yes_route": {
+      "description": "The edge condition or label a yes answer takes.",
+      "minLength": 1,
+      "title": "Yes Route",
+      "type": "string"
+    }
+  },
+  "required": [
+    "edge_id",
+    "role",
+    "source",
+    "source_url",
+    "decisive_text",
+    "yes_route",
+    "condition",
+    "snapshot",
+    "author_answer",
+    "author_note"
+  ],
+  "title": "CorpusEdge",
+  "type": "object"
+}

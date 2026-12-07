@@ -509,3 +509,65 @@ class PilotRecord(StrictModel):
             problems.append("token_alternatives has one list for each of the answer_tokens")
         raise_if_problems(problems)
         return self
+
+
+class EdgeRole(str, Enum):
+    """The part an edge file plays in the study."""
+
+    CORPUS = "corpus"
+    """A real judgment condition from the harvest, with a snapshot in which it is in question."""
+
+    NEGATIVE_CONTROL = "negative control"
+    """A real predicate-like condition from the harvest, with a snapshot that settles it."""
+
+
+class AuthorAnswer(str, Enum):
+    """The answer the snapshot's author wrote it for."""
+
+    YES = "yes"
+    NO = "no"
+    IN_QUESTION = "in question"
+
+
+# Snapshots stay under this length, so an edge, its question and a reasoning answer fit the serving limits.
+SNAPSHOT_MAX_CHARACTERS = 3000
+
+
+class CorpusEdge(StrictModel):
+    """One frozen edge of the study: a harvested condition, the question asked, and its snapshot."""
+
+    edge_id: str = Field(
+        pattern=r"^(corpus|control)-[a-z0-9]+(-[a-z0-9]+)*$", description="Identifier of the edge."
+    )
+    role: EdgeRole
+    source: str = Field(min_length=1, description="The routing point the condition comes from, as harvested.")
+    source_url: str = Field(min_length=1, description="Link to the deciding node in its pinned source.")
+    decisive_text: str = Field(min_length=1, description="The source's decisive text, word for word.")
+    yes_route: str = Field(min_length=1, description="The edge condition or label a yes answer takes.")
+    condition: str = Field(
+        min_length=1, description="The condition asked: the decisive text in declarative form."
+    )
+    snapshot: str = Field(
+        min_length=1, max_length=SNAPSHOT_MAX_CHARACTERS, description="The frozen pipeline state, as text."
+    )
+    author_answer: AuthorAnswer
+    author_note: str = Field(
+        min_length=1, description="The evidence in the snapshot behind the author's answer."
+    )
+
+    @model_validator(mode="after")
+    def check_role_agrees(self) -> "CorpusEdge":
+        """Check that the identifier and the author's answer fit the edge's role."""
+        problems = []
+        if self.role == EdgeRole.CORPUS:
+            if not self.edge_id.startswith("corpus-"):
+                problems.append("a corpus edge's identifier starts with corpus-")
+            if self.author_answer != AuthorAnswer.IN_QUESTION:
+                problems.append("a corpus edge's snapshot leaves its condition in question")
+        if self.role == EdgeRole.NEGATIVE_CONTROL:
+            if not self.edge_id.startswith("control-"):
+                problems.append("a negative control's identifier starts with control-")
+            if self.author_answer == AuthorAnswer.IN_QUESTION:
+                problems.append("a negative control's snapshot settles its condition")
+        raise_if_problems(problems)
+        return self
