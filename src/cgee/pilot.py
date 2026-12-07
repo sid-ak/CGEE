@@ -32,10 +32,12 @@ import re
 import threading
 import time
 import zlib
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
+from pydantic import BaseModel
 
 from cgee.replay import ask_server, edge_prompt, load_edge, new_run_id, snapshot_hash, started_entry
 from cgee.run_log import RUN_LOG_PATH, record_run
@@ -219,6 +221,71 @@ def yes_probability(token_entry: dict) -> float:
     return total
 
 
+def answer_fields(
+    response: dict,
+    answer_format: AnswerFormat,
+    latency_ms: float,
+    background_requests: int,
+    token_times_ms: list[float] | None = None,
+    background_timeline: list[BackgroundSpan] | None = None,
+    alternatives: int = 0,
+) -> dict:
+    """Return the fields every recorded answer has: the answer, its verdict, its cost and the load it met.
+
+    `alternatives` is how many of the most likely tokens to keep at each answer token; 0 keeps none.
+    """
+    entries = answer_tokens(response)
+    tokens = []
+    for entry in entries:
+        tokens.append(entry["token"])
+
+    verdict, verdict_position = find_verdict(tokens, answer_format)
+    probability = None
+    if verdict_position is not None:
+        probability = yes_probability(entries[verdict_position])
+
+    token_alternatives = None
+    if alternatives > 0:
+        token_alternatives = []
+        for entry in entries:
+            kept = []
+            # The server lists the alternatives most likely first.
+            for alternative in entry["top_logprobs"][:alternatives]:
+                kept.append({"token": alternative["token"], "logprob": alternative["logprob"]})
+            token_alternatives.append(kept)
+
+    choice = response["choices"][0]
+    usage = response["usage"]
+    return {
+        "max_tokens": MAX_TOKENS[answer_format],
+        "answer_text": choice["message"]["content"],
+        "answer_tokens": tokens,
+        "finish_reason": choice["finish_reason"],
+        "verdict": verdict,
+        "verdict_position": verdict_position,
+        "yes_probability": probability,
+        "background_requests": background_requests,
+        "prompt_tokens": usage["prompt_tokens"],
+        "completion_tokens": usage["completion_tokens"],
+        "latency_ms": latency_ms,
+        "token_times_ms": token_times_ms,
+        "background_timeline": background_timeline,
+        "token_alternatives": token_alternatives,
+    }
+
+
+def run_metadata(settings: ServerSettings, manifest_path: str) -> RunMetadata:
+    """Return what a record was made under: the model, the server manifest and the request settings."""
+    return RunMetadata(
+        model=settings.model_repository,
+        model_revision=settings.model_revision,
+        serving_manifest=manifest_path,
+        batch_size=settings.batch_size,
+        seed=settings.seed,
+        temperature=settings.request_settings["temperature"],
+    )
+
+
 def build_pilot_record(
     edge: dict,
     response: dict,
@@ -242,28 +309,6 @@ def build_pilot_record(
     """
     if recorded_at is None:
         recorded_at = datetime.now(timezone.utc)
-    entries = answer_tokens(response)
-    tokens = []
-    for entry in entries:
-        tokens.append(entry["token"])
-
-    verdict, verdict_position = find_verdict(tokens, answer_format)
-    probability = None
-    if verdict_position is not None:
-        probability = yes_probability(entries[verdict_position])
-
-    token_alternatives = None
-    if alternatives > 0:
-        token_alternatives = []
-        for entry in entries:
-            kept = []
-            # The server lists the alternatives most likely first.
-            for alternative in entry["top_logprobs"][:alternatives]:
-                kept.append({"token": alternative["token"], "logprob": alternative["logprob"]})
-            token_alternatives.append(kept)
-
-    choice = response["choices"][0]
-    usage = response["usage"]
     record = {
         "run_id": run_id,
         "edge_id": edge["edge_id"],
@@ -273,30 +318,57 @@ def build_pilot_record(
         "answer_format": answer_format,
         "condition": edge["condition"],
         "snapshot_hash": snapshot_hash(edge["snapshot"]),
-        "max_tokens": MAX_TOKENS[answer_format],
-        "answer_text": choice["message"]["content"],
-        "answer_tokens": tokens,
-        "finish_reason": choice["finish_reason"],
-        "verdict": verdict,
-        "verdict_position": verdict_position,
-        "yes_probability": probability,
-        "background_requests": background_requests,
-        "prompt_tokens": usage["prompt_tokens"],
-        "completion_tokens": usage["completion_tokens"],
-        "latency_ms": latency_ms,
-        "token_times_ms": token_times_ms,
-        "background_timeline": background_timeline,
-        "token_alternatives": token_alternatives,
-        "run": RunMetadata(
-            model=settings.model_repository,
-            model_revision=settings.model_revision,
-            serving_manifest=PILOT_MANIFEST_PATH,
-            batch_size=settings.batch_size,
-            seed=settings.seed,
-            temperature=settings.request_settings["temperature"],
-        ),
+        "run": run_metadata(settings, PILOT_MANIFEST_PATH),
     }
+    record.update(
+        answer_fields(
+            response,
+            answer_format,
+            latency_ms,
+            background_requests,
+            token_times_ms,
+            background_timeline,
+            alternatives,
+        )
+    )
     return PilotRecord.model_validate(record)
+
+
+class RecordKind:
+    """What a cell runner needs to know about the records it writes.
+
+    The pilot and the study run cells the same way, under the same loads, but they name their runs
+    differently, read their server settings from different manifests, and write different records.
+    """
+
+    def __init__(
+        self,
+        name: str,
+        tool: str,
+        manifest_path: str,
+        load_settings: Callable[[], ServerSettings],
+        build_record: Callable[..., BaseModel],
+        record_model: type[BaseModel],
+    ) -> None:
+        """Keep the run-name prefix, tool, manifest, settings loader, record builder and record model."""
+        self.name = name
+        self.tool = tool
+        self.manifest_path = manifest_path
+        self.load_settings = load_settings
+        self.build_record = build_record
+        self.record_model = record_model
+
+
+PILOT_KIND = RecordKind(
+    "pilot", "cgee.pilot", PILOT_MANIFEST_PATH, load_pilot_settings, build_pilot_record, PilotRecord
+)
+
+
+def record_verdict(record: BaseModel) -> bool | None:
+    """Return a record's verdict: a pilot record's own, or a decision record's routing decision."""
+    if isinstance(record, PilotRecord):
+        return record.verdict
+    return record.decision
 
 
 def filler_request(generator: random.Random, settings: ServerSettings) -> dict:
@@ -541,27 +613,29 @@ def count_in_flight(timings: list[FillerTiming], moment: float) -> int:
     return in_flight
 
 
-def cell_key(records: list[PilotRecord]) -> tuple[str, Load, AnswerFormat]:
+def cell_key(records: list[BaseModel]) -> tuple[str, Load, AnswerFormat]:
     """Return the cell a run's records belong to: their edge, load and answer format."""
     first = records[0]
     return first.edge_id, first.load, first.answer_format
 
 
-def completed_runs(output_dir: Path) -> dict[tuple[str, Load, AnswerFormat, int], Path]:
+def completed_runs(
+    output_dir: Path, record_model: type[BaseModel] = PilotRecord
+) -> dict[tuple[str, Load, AnswerFormat, int], Path]:
     """Return the records file of every run already in the folder, by its cell and its first replay."""
     runs = {}
     for records_path in sorted(output_dir.glob("*.jsonl")):
-        records = read_records(records_path)
+        records = read_records(records_path, record_model)
         edge_id, load, answer_format = cell_key(records)
         runs[(edge_id, load, answer_format, records[0].replay_index)] = records_path
     return runs
 
 
-def has_minority_answer(records: list[PilotRecord]) -> bool:
+def has_minority_answer(records: list[BaseModel]) -> bool:
     """Return True when the replays did not all give the same verdict, counting no verdict as one."""
     verdicts = set()
     for record in records:
-        verdicts.add(record.verdict)
+        verdicts.add(record_verdict(record))
     return len(verdicts) > 1
 
 
@@ -578,6 +652,7 @@ def run_cell(
     first_replay: int = 0,
     replay_gap: tuple[float, float] | None = None,
     alternatives: int = 0,
+    kind: RecordKind = PILOT_KIND,
 ) -> Path:
     """Replay one edge under one load and one answer format, and return the records file's path.
 
@@ -589,22 +664,23 @@ def run_cell(
     `first_replay` numbers the replays from that index, for a later stage of a cell. `replay_gap`
     is the (shortest, longest) gap in seconds before each replay under a load that runs for the
     whole cell, REPLAY_GAP_S when not given. `alternatives` is how many of the most likely tokens
-    each record keeps at every answer token.
+    each record keeps at every answer token. `kind` says which server settings to use, how to name
+    the run and which records to write: the pilot's unless given.
     """
     if replay_gap is None:
         replay_gap = REPLAY_GAP_S
-    settings = load_pilot_settings()
+    settings = kind.load_settings()
     edge = load_edge(edge_path)
     body = build_chat_request(
         pilot_prompt(edge, answer_format), settings, TOP_LOGPROBS, MAX_TOKENS[answer_format]
     )
-    run_name = f"pilot-{edge['edge_id']}-{answer_format.value}-{load.value}"
+    run_name = f"{kind.name}-{edge['edge_id']}-{answer_format.value}-{load.value}"
     if first_replay > 0:
         # A later stage of the cell is named by its first replay, so its run differs from the first stage's.
         run_name += f"-from-{first_replay}"
     run_id = new_run_id(run_name)
     output_path = output_dir / f"{run_id}.jsonl"
-    started = started_entry(run_id, "cgee.pilot", edge, edge_path, replays, output_path, PILOT_MANIFEST_PATH)
+    started = started_entry(run_id, kind.tool, edge, edge_path, replays, output_path, kind.manifest_path)
 
     def add_record(
         records: list,
@@ -616,8 +692,8 @@ def run_cell(
         background_timeline: list[BackgroundSpan] | None = None,
         recorded_at: datetime | None = None,
     ) -> None:
-        """Turn one response into a pilot record and append it."""
-        record = build_pilot_record(
+        """Turn one response into a record and append it."""
+        record = kind.build_record(
             edge,
             response,
             replay_index,
@@ -718,11 +794,11 @@ def closeness_class(probability: float) -> str | None:
     return None
 
 
-def read_records(records_path: Path) -> list[PilotRecord]:
-    """Read and validate every pilot record in one records file."""
+def read_records(records_path: Path, record_model: type[BaseModel] = PilotRecord) -> list[BaseModel]:
+    """Read and validate every record in one records file, as pilot records unless another model is given."""
     records = []
     for line in records_path.read_text(encoding="utf-8").splitlines():
-        records.append(PilotRecord.model_validate_json(line))
+        records.append(record_model.model_validate_json(line))
     return records
 
 
@@ -795,7 +871,7 @@ def check_streaming(
     return lines
 
 
-def run_pilot(
+def run_cells(
     edge_paths: list[Path],
     replays: int,
     output_dir: Path,
@@ -808,20 +884,24 @@ def run_pilot(
     replay_gap: tuple[float, float] | None = None,
     alternatives: int = 0,
     top_up: int = 0,
+    kind: RecordKind = PILOT_KIND,
+    always_top_up: tuple[str, ...] = (),
 ) -> list[Path]:
-    """Run every cell of the pilot under the given loads and formats that has no records file yet.
+    """Run every cell under the given loads and formats that has no records file yet.
 
     Returns the records files written, in order. `formats` defaults to the first pilot's two formats.
 
     With `top_up` above 0 a cell runs in two stages: `replays` replays, then `top_up` more, numbered
-    on from there, only when the first stage holds a minority answer. Each stage is its own run.
+    on from there, only when the first stage holds a minority answer or the edge is named in
+    `always_top_up`. Each stage is its own run. `kind` says which records the cells write: the
+    pilot's unless given.
 
     A stage that already has a records file is skipped, so after a failure the same command runs the
     failed stage again and continues with the rest, without running any completed stage twice.
     """
     if formats is None:
         formats = ORIGINAL_FORMATS
-    done = completed_runs(output_dir)
+    done = completed_runs(output_dir, kind.record_model)
     written = []
 
     def run_stage(edge_path: Path, load: Load, answer_format: AnswerFormat, count: int, first: int) -> Path:
@@ -840,6 +920,7 @@ def run_pilot(
             first,
             replay_gap,
             alternatives,
+            kind,
         )
         minutes = (time.perf_counter() - started) / 60
         print(f"wrote {records_path} ({minutes:.1f} min)")
@@ -860,7 +941,9 @@ def run_pilot(
                     continue
                 if (edge_id, load, answer_format, replays) in done:
                     print(f"skipping {cell} from replay {replays}: it already has a records file")
-                elif has_minority_answer(read_records(first_stage)):
+                elif edge_id in always_top_up or has_minority_answer(
+                    read_records(first_stage, kind.record_model)
+                ):
                     run_stage(edge_path, load, answer_format, top_up, replays)
                 else:
                     print(f"{cell} gave one verdict in all {replays} replays, so it stops there")
@@ -936,7 +1019,7 @@ def main() -> None:
         for line in screen(arguments.edges, SCREENING_DATA_DIR, arguments.run_log):
             print(line)
     else:
-        run_pilot(
+        run_cells(
             arguments.edges,
             arguments.replays,
             arguments.output_dir,

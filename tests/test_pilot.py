@@ -21,7 +21,6 @@ from stand_ins import (
     timed_streamed_ask,
 )
 
-import cgee.pilot
 from cgee.export_schemas import SCHEMA_DIRECTORY
 from cgee.pilot import (
     BACKGROUND_REQUESTS,
@@ -44,7 +43,7 @@ from cgee.pilot import (
     pilot_prompt,
     read_records,
     run_cell,
-    run_pilot,
+    run_cells,
     screen,
     yes_probability,
 )
@@ -299,9 +298,9 @@ def test_rerunning_the_pilot_skips_completed_cells(tmp_path: Path) -> None:
     # The run log lives elsewhere, as data/run_log.jsonl does, so the records folder holds only cells.
     run_log = tmp_path / "log" / "run_log.jsonl"
     records_dir = tmp_path / "records"
-    first = run_pilot([SMOKE_EDGE], 2, records_dir, run_log, ask=recorded_ask, send_filler=send_filler)
+    first = run_cells([SMOKE_EDGE], 2, records_dir, run_log, ask=recorded_ask, send_filler=send_filler)
     assert len(first) == 4
-    second = run_pilot([SMOKE_EDGE], 2, records_dir, run_log, ask=recorded_ask, send_filler=send_filler)
+    second = run_cells([SMOKE_EDGE], 2, records_dir, run_log, ask=recorded_ask, send_filler=send_filler)
     assert second == []
     assert len(list(records_dir.glob("*.jsonl"))) == 4
 
@@ -410,13 +409,6 @@ def recording_callback(calls: list[str]):
         calls.append("first output")
 
     return note
-
-
-@pytest.fixture
-def short_gaps(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Shorten the varied and high loads' gaps so their tests take a fraction of a second."""
-    monkeypatch.setattr(cgee.pilot, "REPLAY_GAP_S", (0.01, 0.02))
-    monkeypatch.setattr(cgee.pilot, "IDLE_GAP_S", (0.0, 0.02))
 
 
 def test_varied_cell_does_not_wait_for_the_background_traffic(tmp_path: Path, short_gaps: None) -> None:
@@ -535,7 +527,7 @@ def reasoning_ask(verdicts: list[str]) -> tuple:
 
 def run_staged(records_dir: Path, run_log: Path, ask) -> list[Path]:
     """Run the smoke edge's sequential reasoning cell in two stages: 2 replays, then 3 more."""
-    return run_pilot(
+    return run_cells(
         [SMOKE_EDGE],
         2,
         records_dir,
@@ -612,10 +604,10 @@ def test_rerunning_varied_cells_skips_completed_ones(tmp_path: Path, short_gaps:
     send_filler, _events = streaming_fillers(run_seconds=0.02)
     run_log = tmp_path / "log" / "run_log.jsonl"
     records_dir = tmp_path / "records"
-    first = run_pilot(
+    first = run_cells(
         [SMOKE_EDGE], 2, records_dir, run_log, ask=recorded_ask, send_filler=send_filler, loads=[Load.VARIED]
     )
-    second = run_pilot(
+    second = run_cells(
         [SMOKE_EDGE], 2, records_dir, run_log, ask=recorded_ask, send_filler=send_filler, loads=[Load.VARIED]
     )
     assert len(first) == 2
