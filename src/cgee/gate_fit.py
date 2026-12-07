@@ -61,7 +61,11 @@ def majority_probability(votes: int, majority_share: float) -> float:
 
 
 def wrong_settle_probability(votes: int, minority_share: float, margin: int) -> float:
-    """Return the chance that the other routes, together, lead the majority route by the margin or more."""
+    """Return the chance that the other routes, together, lead the majority route by the margin or more.
+
+    Counting every other route as one overstates the chance that any single one of them leads, so a
+    margin chosen to keep this chance small is on the safe side.
+    """
     total = 0.0
     for minority_votes in range(votes + 1):
         lead = minority_votes - (votes - minority_votes)
