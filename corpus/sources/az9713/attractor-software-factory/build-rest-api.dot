@@ -1,0 +1,20 @@
+digraph BuildRestAPI {
+    graph [goal="Build a REST API for a task management system with CRUD endpoints, SQLite persistence, input validation, and error handling"]
+
+    start     [shape=Mdiamond]
+    exit      [shape=Msquare]
+    design    [shape=box, thread_id="main",
+               prompt="Design the REST API for a task management system. Define the data model (tasks with id, title, description, status, created_at, updated_at), the endpoint routes (GET /tasks, GET /tasks/:id, POST /tasks, PUT /tasks/:id, DELETE /tasks/:id), the response formats, error codes, and the SQLite schema. Use Python with the http.server module (no external frameworks). Output a clear design document: $goal"]
+    implement [shape=box, thread_id="main",
+               prompt="Implement the REST API based on your design. Create these files: server.py (HTTP server with routing and handlers), models.py (SQLite database layer with Task model), validators.py (input validation), and a seed.py script that populates the database with sample tasks. Use only the Python standard library. Include proper HTTP status codes, JSON responses, and CORS headers.",
+               goal_gate=true]
+    test      [shape=box, thread_id="main",
+               prompt="Create test_api.py with comprehensive tests for the REST API. Test all CRUD operations, validation errors, 404 handling, malformed JSON, and edge cases. Use Python's unittest module. Run the tests and fix any failures."]
+    review    [shape=hexagon, label="Review API"]
+
+    start -> design -> implement -> test
+    test -> review    [condition="outcome=success"]
+    test -> implement [condition="outcome=fail"]
+    review -> exit    [label="[A] Approve"]
+    review -> implement [label="[F] Fix"]
+}

@@ -1,0 +1,7 @@
+digraph linear {
+  start [shape=Mdiamond];
+  build [handler=codergen, prompt="build linear"];
+  exit [shape=Msquare];
+  start -> build;
+  build -> exit [label=success, weight=1];
+}

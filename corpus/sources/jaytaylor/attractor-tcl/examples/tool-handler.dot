@@ -1,0 +1,7 @@
+digraph toolhandler {
+  start [shape=Mdiamond];
+  shellstep [handler=tool, tool_command="printf hello-tool"];
+  exit [shape=Msquare];
+  start -> shellstep;
+  shellstep -> exit;
+}

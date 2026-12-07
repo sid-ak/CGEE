@@ -338,3 +338,20 @@ Checks:
 
 - `uv run --group docs zensical build --strict`: builds. Every in-page link anchor was checked against the built site.
 - `git diff -M --stat` shows each experiment as a rename of its ADR, and each plan section's text unchanged apart from its heading level.
+
+### T07 ([#14](https://github.com/sid-ak/CGEE/issues/14))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Surveyed the public Attractor sources: the specification, the benchmark, the product page's example edges, the community implementations the product page lists, and repositories a GitHub search found. Found that edge conditions are expression checks, and that the natural-language judgment sits in the prompt of the node whose output the condition tests.
+- Wrote the selection criteria and committed them before the inventory: the sampling frame, open licenses only, routing points and their deciding nodes, four ways a route is chosen, the classes of model-decided conditions, and a draw of 12 with `random.Random(0)` covering every source. Committed two clarifications before the inventory, each stating what changed: which route is yes, when routing points are one condition, what is not a pipeline, and that a README can place a repository in the frame.
+- Copied 15 licensed sources at pinned commits, with their licenses, and listed every repository and file left out, with the reason.
+- Wrote `cgee.harvest`, which parses the DOT graphs, finds 286 routing points, checks the hand classification, draws the corpus and writes the inventory.
+- Classified the 179 model-decided routing points by hand into 144 conditions: 101 predicate-like, 35 judgments, 5 out of scope and 3 with no stated condition. Updated the Proposal Drift page with the finding.
+- Fixed the pull request review's finding that the draw ordered sources by code point while the criteria say alphabetical order. The draw now ignores case, which changed 6 of the 12 conditions, and a test fails on code-point order.
+
+Checks:
+
+- `uv run python -m cgee.harvest`: every model-decided routing point is classified once, and every quoted decisive text is found word for word in its prompt.
+- `uv run pytest`: 183 tests passed, including tests that the classification check reports a misquote, a doubled entry, a wrong yes route and an unclassified point.
+- `uv run --group docs zensical build --strict`: builds with no issues.
