@@ -17,6 +17,7 @@ from cgee.fragility import (
     report,
 )
 from cgee.pilot import VERDICT_MARKER, read_records
+from cgee.predictors import p4_flags
 from cgee.replay import load_edge
 from cgee.schemas import AnswerFormat, BranchRecord, DecisionRecord, Load
 from cgee.serving import load_server_settings
@@ -188,3 +189,35 @@ def test_first_answer_is_taken_from_the_requested_load(tmp_path: Path) -> None:
     (folder / "b-pinned.jsonl").write_text(pinned.model_dump_json() + "\n", encoding="utf-8")
     assert first_answer(folder, "smoke-tests-pass", Load.SEQUENTIAL).run_id == "study-pinned-run"
     assert first_answer(folder, "smoke-tests-pass", Load.CONSTANT).run_id == "study-busy-run"
+
+
+def test_p4_flag_reads_only_branches_of_busy_first_answers(tmp_path: Path) -> None:
+    """Branches of the pinned answer would flag the edge, but only the busy answer's branches count."""
+    pinned = first_record({1: 0.25})
+    busy = build_study_record(
+        load_edge(SMOKE_EDGE),
+        first_answer_response({3: 0.0}),
+        0,
+        "study-busy-run",
+        load_server_settings(),
+        10.0,
+        Load.CONSTANT,
+        AnswerFormat.REASONING,
+        15,
+        background_timeline=[],
+        alternatives=5,
+    )
+    records_dir = tmp_path / "records"
+    records_dir.mkdir()
+    (records_dir / "a-busy.jsonl").write_text(busy.model_dump_json() + "\n", encoding="utf-8")
+    (records_dir / "b-pinned.jsonl").write_text(pinned.model_dump_json() + "\n", encoding="utf-8")
+    ask = branching_ask({"<rival1>": "no", "<rival3>": "yes"})
+    branches_dir = tmp_path / "branches"
+    for source_load in (Load.SEQUENTIAL, Load.CONSTANT):
+        check_edge(
+            SMOKE_EDGE, records_dir, branches_dir, tmp_path / "log.jsonl", ask=ask, source_load=source_load
+        )
+    cells = {("smoke-tests-pass", Load.CONSTANT, AnswerFormat.REASONING): [busy]}
+    assert p4_flags(branches_dir, cells, ["smoke-tests-pass"], 0.5, 0, Load.SEQUENTIAL) == {
+        "smoke-tests-pass": False
+    }

@@ -207,7 +207,7 @@ def check_edge(
     else:
         settings = load_pilot_settings()
         manifest = PILOT_MANIFEST_PATH
-    run_id = new_run_id(f"fragility-{edge['edge_id']}-{load.value}")
+    run_id = new_run_id(f"fragility-{edge['edge_id']}-from-{source_load.value}-{load.value}")
     output_path = output_dir / f"{run_id}.jsonl"
     started = started_entry(run_id, "cgee.fragility", edge, edge_path, len(ties), output_path, manifest)
 
