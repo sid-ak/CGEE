@@ -401,3 +401,5 @@ Checks:
 - Checked the volume arithmetic against the replay counts: 950 and 1,050 calibration replays, 2,250 first answers in the final runs.
 - Read the run log for Experiment 5's constant-load stages: 248 seconds for 50 replays and 735 seconds for 150, the basis of the 5-second estimate.
 - `uv run --group docs zensical build --strict`: builds with no issues.
+
+After the pull request review: the positive control's pilot figures are now given once, as minority shares, since the protocol's flip rate is a different statistic, and the procedure table's cells use sentences instead of semicolons.

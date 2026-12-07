@@ -10,7 +10,7 @@ The edges and their snapshots are frozen in [`corpus/manifest.json`](../corpus/m
 
 - 12 corpus edges: real judgment conditions from public Attractor-style pipelines, each with a snapshot that leaves the condition in question ([Corpus Inventory](../corpus/inventory.md)).
 - 6 negative controls: real predicate-like conditions from the same harvest, each with a snapshot that settles it, three for yes and three for no.
-- 1 positive control: the pilot edge build-warnings, which flips 21.5% to 25.5% of the time under the constant load ([Experiment 4](experiments/04-constant-load.md), [Experiment 5](experiments/05-reasoning-under-load.md)).
+- 1 positive control: the pilot edge build-warnings, whose minority share under the constant load was 51 in 200 (25.5%) in [Experiment 4](experiments/04-constant-load.md) and 43 in 200 (21.5%) in [Experiment 5](experiments/05-reasoning-under-load.md).
 
 Results are reported per edge. The controls are reported apart from the corpus and never pooled with it.
 
@@ -29,7 +29,7 @@ Each policy decides one transition: one edge evaluated against its snapshot.
 
 | Policy | One transition | Model calls |
 | --- | --- | --- |
-| P1, single-shot | One reasoning answer; its verdict is the route | 1 |
+| P1, single-shot | One reasoning answer, whose verdict is the route | 1 |
 | P2, instability-gated | One reasoning answer. When the edge's calibration flip rate is above the threshold, k more answers are asked and the route is the majority of those k. When the majority does not lead by the settlement margin, the transition escalates | 1, or 1 + k |
 | P3, predicate-hardened | The edge's typed-predicate rewrite evaluated over the snapshot's typed state, with no model call | 0 |
 | P4, fragility-gated | One reasoning answer. At each near-tie before its verdict, up to the branch limit, the answer is completed from the other token. When any branch reaches the opposite verdict, the transition escalates | 1 + one partial completion per branch |
@@ -46,16 +46,16 @@ Details fixed here:
 | Step | What happens | Owner |
 | --- | --- | --- |
 | 1 | Freeze the corpus, the controls and their snapshot hashes | T07, T08 |
-| 2 | Turn the pilot runner into the study runner, writing study records with the fields above; add the pinned reference arm | T10 |
-| 3 | Prototype the fragility gate on the pilot edges; find its near-tie gap and branch limit; probe where branches run and whether batch-invariant kernels exist | T11.1 |
+| 2 | Turn the pilot runner into the study runner, writing study records with the fields above, and add the pinned reference arm | T10 |
+| 3 | Prototype the fragility gate on the pilot edges and find its near-tie gap and branch limit. Probe where branches run and whether batch-invariant kernels exist | T11.1 |
 | 4 | Calibration on the busy server: every corpus edge and control under P1, in two stages | T11 |
 | 5 | Pinned reference arm for every corpus edge and control | T11 |
 | 6 | Fit P2's settings and freeze both gates' settings in a tagged gate configuration | T12 |
 | 7 | Build and test the runtime gate for P2 and P4 | T13, T14 |
-| 8 | Pilot P1, P2 and P4 on a few edges; check every metric computes; re-estimate the cost of step 11; correct this protocol as version 2 | T15 |
+| 8 | Pilot P1, P2 and P4 on a few edges and check that every metric computes. Re-estimate the cost of step 11, and correct this protocol as version 2 | T15 |
 | 9 | Write the typed-predicate rewrites for P3, each with a verdict on whether it keeps the condition's meaning | T18 |
 | 10 | Freeze the final protocol, the analysis rules and the case list, and tag the study release | T21 |
-| 11 | Final runs on the busy server: every corpus edge under P1, P2 and P4, the controls alongside; P3 evaluated once per edge | T23 |
+| 11 | Final runs on the busy server: every corpus edge under P1, P2 and P4, with the controls alongside. P3 is evaluated once per edge | T23 |
 | 12 | Compute every metric and assess each success criterion | T22, T24 |
 
 ## Replay Counts
@@ -64,7 +64,7 @@ Calibration (step 4) runs each edge under P1 in two stages, as [Experiment 5](ex
 
 - Stage 1: 50 replays of every corpus edge and every control.
 - Stage 2: 150 more, to 200, for every edge whose first 50 hold any minority answer, and always for the positive control.
-- With no minority answer in 50, the 95% upper bound of the minority share is 7.1%. An edge that flips 10% of the time shows a minority answer in its first 50 with probability 99.5%.
+- With no minority answer in 50, the 95% upper bound of the minority share is 7.1%. An edge whose minority share is 10% shows a minority answer in its first 50 with probability 99.5%.
 
 The pinned reference arm (step 5) asks each corpus edge and control 3 times in the reasoning format and once with the verdict first ([Experiment 6](experiments/06-verdict-first.md)).
 
@@ -104,7 +104,7 @@ For an edge replayed N times under one policy, let n_j be the number of replays 
 1. Baseline: report P1's flip rate and minority share for every edge from calibration, as the first measurement of edge-decision repeatability on a busy server.
 2. Premise check (EQ2), with P4's flag: edges flagged fragile on the pinned arm are compared with edges flagged robust. The premise holds when the pooled P1 minority share of the fragile edges exceeds that of the robust edges, with non-overlapping 95% intervals. With fewer than 2 edges in either group, the check is reported as not decidable.
 3. Noise floor: every corpus flip rate is reported beside its noise-floor delta. A noise floor above 0 is reported as a finding.
-4. Positive control: the 95% interval of its calibration minority share must overlap the intervals of the pilot's two constant-load runs, 51 and 43 in 200. If it does not, the run is checked for a change in the serving condition before any corpus result is used.
+4. Positive control: the 95% interval of its calibration minority share must overlap the intervals of the pilot's two constant-load runs, given under [Edges](#edges). If it does not, the run is checked for a change in the serving condition before any corpus result is used.
 5. Consistency, for P2 and P4 separately: the policy's noise-floor delta is no more than 50% of P1's, across the corpus and across the edges where P1 flips in the final runs.
 6. Expressiveness: P2's and P4's coverage equals P1's.
 7. Cost: P2's and P4's calls per transition are no more than 40% of the uniform-resampling bound. P4's generated tokens per transition are reported beside its calls, because its branches are partial completions.
