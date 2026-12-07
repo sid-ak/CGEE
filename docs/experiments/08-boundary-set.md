@@ -2,7 +2,8 @@
 
 - Task: confidence gate, before T13 (#20)
 - Plan: registered in this page's commit, before any call on the boundary set.
-- Results: not yet run. They will be in `analysis/boundary/results.md`, generated from `data/raw/boundary/`.
+- Amendment, before any result was analyzed: at the researcher's direction, runs 2 and 3, the pinned arm and P4's flag, were skipped to save server time. Format disagreement and P4's flag are not computed for the boundary edges. The primary test does not use them.
+- Results: not yet analyzed. They will be in `analysis/boundary/results.md`, generated from `data/raw/boundary/`.
 
 ## Results
 
