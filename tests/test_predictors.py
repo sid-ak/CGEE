@@ -13,6 +13,7 @@ from cgee.predictors import (
     mean_entropy,
     spearman,
     verdict_log_odds,
+    verdict_probability,
 )
 from cgee.schemas import AnswerFormat, Load
 from cgee.serving import load_server_settings
@@ -53,6 +54,19 @@ def test_verdict_log_odds_follows_the_verdict_taken() -> None:
     assert verdict_log_odds(answer("yes", 0.9)) == pytest.approx(math.log(9))
     assert verdict_log_odds(answer("no", 0.9)) == pytest.approx(math.log(1 / 9))
     assert verdict_log_odds(answer(None)) == 0.0
+
+
+def test_an_old_records_no_takes_its_probability_from_the_kept_alternatives() -> None:
+    """Without a stored probability of no, a no verdict's probability is the kept alternatives' no."""
+    call = answer("no", 0.2)
+    old_record = call.model_copy(update={"no_probability": None})
+    entry = old_record.token_alternatives[old_record.verdict_position]
+    expected = 0.0
+    for alternative in entry:
+        if alternative.token.strip() == "no":
+            expected += math.exp(alternative.logprob)
+    assert verdict_probability(old_record) == pytest.approx(expected)
+    assert verdict_probability(old_record) == pytest.approx(0.8)
 
 
 def test_an_exact_tie_counts_as_a_near_tie_and_raises_the_entropy() -> None:

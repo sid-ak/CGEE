@@ -17,6 +17,7 @@ from pathlib import Path
 from cgee.calibration import busy_summary, edge_roles, read_cells, route
 from cgee.corpus import MANIFEST_PATH as CORPUS_MANIFEST_PATH
 from cgee.fragility import is_flagged, near_ties, read_branches
+from cgee.pilot import letters_only
 from cgee.pilot_analysis import clopper_pearson
 from cgee.schemas import AnswerCall, AnswerFormat, Load
 from cgee.study import CALIBRATION_DATA_DIR
@@ -41,9 +42,27 @@ SIGNALS = {
 PRIMARY = ("verdict log-odds", "near-tie count")
 
 
+def verdict_probability(answer: AnswerCall) -> float | None:
+    """Return the probability of the verdict the answer gave, summed over its spellings, or None.
+
+    Records written before the probability of no was kept store only the probability of yes. For a
+    no verdict in such a record, the probability of no is summed from the alternatives kept at the
+    verdict position, rather than taken as 1 minus the probability of yes.
+    """
+    if answer.verdict is None:
+        return None
+    if answer.verdict is True or answer.no_probability is not None:
+        return answer.deciding_probability()
+    total = 0.0
+    for alternative in answer.token_alternatives[answer.verdict_position]:
+        if letters_only(alternative.token) == "no":
+            total += math.exp(alternative.logprob)
+    return total
+
+
 def verdict_log_odds(answer: AnswerCall) -> float:
-    """Return log(p / (1 - p)) for the verdict token the answer took, or 0 when it has no verdict."""
-    probability = answer.deciding_probability()
+    """Return log(p / (1 - p)) for the verdict the answer gave, or 0 when it has no verdict."""
+    probability = verdict_probability(answer)
     if probability is None:
         return 0.0
     # Keep the logarithm finite for a probability printed as exactly 0 or 1.
@@ -77,7 +96,7 @@ def mean_entropy(answer: AnswerCall) -> float:
 
 def in_band(answer: AnswerCall) -> bool:
     """Return True when the verdict token's probability lies in the proposal's band, 0.1 to 0.9."""
-    probability = answer.deciding_probability()
+    probability = verdict_probability(answer)
     return probability is not None and BAND[0] <= probability <= BAND[1]
 
 
