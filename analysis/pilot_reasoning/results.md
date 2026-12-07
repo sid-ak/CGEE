@@ -243,4 +243,4 @@ Read from the records above, the manifests they name, and `data/run_log.jsonl`.
 | Software | Python 3.12.3, vLLM 0.34.0, PyTorch 2.14.0+cu130, Transformers 5.22.2, Triton 3.8.0 |
 | Batch size | 16 |
 | Seed and temperature | seed 0, temperature 0.0 |
-| Runs | 6 runs, 6 logged as completed. Code commits: `1ab25b3` (6). Runs with uncommitted changes: 0. |
+| Runs | 8 runs, 8 logged as completed. Code commits: `1ab25b3` (6), `5168164` (2). Runs with uncommitted changes: 0. |

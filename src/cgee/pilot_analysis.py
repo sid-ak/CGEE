@@ -280,6 +280,22 @@ def summarize_cell(records: list[PilotRecord], first_call_probability: float | N
     return summary
 
 
+def sequential_twin_key(key: tuple) -> tuple:
+    """Return the key of the sequential cell with the same edge and answer format as the given cell."""
+    edge_id, _load, answer_format = key
+    return (edge_id, Load.SEQUENTIAL, answer_format)
+
+
+def first_call_twins(cells: dict, first_call_cells: dict) -> dict:
+    """Return the cells of `first_call_cells` that give the given cells their first-call probabilities."""
+    twins = {}
+    for key in cells:
+        sequential_key = sequential_twin_key(key)
+        if sequential_key in first_call_cells:
+            twins[sequential_key] = first_call_cells[sequential_key]
+    return twins
+
+
 def summarize_cells(cells: dict, first_call_cells: dict | None = None) -> dict:
     """Return every cell's measures, with each cell's first-call probability from its sequential twin.
 
@@ -291,8 +307,7 @@ def summarize_cells(cells: dict, first_call_cells: dict | None = None) -> dict:
         first_call_cells = cells
     summaries = {}
     for key, records in cells.items():
-        edge_id, _load, answer_format = key
-        sequential_key = (edge_id, Load.SEQUENTIAL, answer_format)
+        sequential_key = sequential_twin_key(key)
         if sequential_key not in first_call_cells:
             raise ValueError(f"cell {key} has no sequential cell to take its first-call probability from")
         first_call = first_call_cells[sequential_key][0].yes_probability
@@ -1104,12 +1119,13 @@ def main() -> None:
 
     cells = read_cells(arguments.data_dir)
     classes = screening_classes(arguments.screening_dir)
-    # The records the results are computed from, which the environment section describes.
-    reported = cells
+    # The cell sets holding every record the results use, which the environment section describes.
+    reported = [cells]
     if arguments.first_call_dir is not None:
         if arguments.title is None:
             parser.error("--first-call-dir needs --title")
         first_call = read_cells(arguments.first_call_dir)
+        reported.append(first_call_twins(cells, first_call))
         summaries = summarize_cells(cells, first_call)
         pooled = summarize_cells(pool_cells([cells]), first_call)
         text = loads_together_report(
@@ -1126,15 +1142,16 @@ def main() -> None:
         summaries = summarize_cells(cells, baseline)
         # The pooled cells hold every record the results use: the analysed cells, and the other
         # folders' cells of the same edges, the sequential ones among them giving first-call probabilities.
-        reported = only_analysed_edges(pool_cells(folders), cells)
-        pooled = summarize_cells(reported, baseline)
+        analysed = only_analysed_edges(pool_cells(folders), cells)
+        reported = [analysed]
+        pooled = summarize_cells(analysed, baseline)
         text = follow_up_report(
             summaries, pooled, classes, arguments.data_dir, arguments.baseline_dir, arguments.pool_dir
         )
     extra = extra_sections(cells)
     if extra:
         text += "\n" + "\n".join(extra) + "\n"
-    text += "\n" + "\n".join(environment_section(all_records([reported]), arguments.run_log)) + "\n"
+    text += "\n" + "\n".join(environment_section(all_records(reported), arguments.run_log)) + "\n"
     arguments.results.parent.mkdir(parents=True, exist_ok=True)
     arguments.results.write_text(text, encoding="utf-8")
     print(text)

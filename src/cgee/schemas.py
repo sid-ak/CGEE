@@ -374,7 +374,10 @@ class Load(str, Enum):
     """Like varied, but 10 of the 15 background workers sent without pause, keeping 10 to 15 running."""
 
     CONSTANT = "constant"
-    """Like high, but all 15 background workers sent without pause, keeping 15 running."""
+    """Like high, but all 15 background workers sent without pause, keeping 15 on the server.
+
+    Fewer than 15 produce output while a new background request reads its prompt.
+    """
 
 
 # The loads whose replays are streamed and recorded with a timeline of the background requests.

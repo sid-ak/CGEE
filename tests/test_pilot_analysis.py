@@ -524,10 +524,16 @@ def test_verdict_probability_is_that_of_the_verdict_given() -> None:
 
 
 def run_loads_together(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, title: list[str]) -> Path:
-    """Analyse mixed and varied cells, taking first-call probabilities from another folder."""
+    """Analyse mixed and varied cells, taking first-call probabilities from another folder.
+
+    The first-call folder also holds another edge's sequential cell, which these results do not use.
+    """
     first_call_dir = tmp_path / "first-call"
     write_cell(
         first_call_dir, "close-sequential.jsonl", make_cell("close", Load.SEQUENTIAL, steady("yes", 0.55))
+    )
+    write_cell(
+        first_call_dir, "other-sequential.jsonl", make_cell("other", Load.SEQUENTIAL, steady("yes", 0.9))
     )
     data_dir = tmp_path / "data"
     write_cell(data_dir, "close-mixed.jsonl", make_cell("close", Load.MIXED, split(2, 0.5)))
@@ -553,6 +559,15 @@ def test_loads_together_pools_only_the_runs_own_cells(
     assert "| close/one_word/varied | " in text
     assert "| close/one_word/pooled | unclassified | no 6, yes 54 |" in text
     assert "first-call probabilities from the sequential cells in" in text
+
+
+def test_loads_together_environment_counts_the_first_call_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The environment counts the mixed, varied and first-call runs, but not the unused edge's run."""
+    results = run_loads_together(tmp_path, monkeypatch, ["--title", "Loads Together"])
+    runs = results.read_text(encoding="utf-8").splitlines()[-1]
+    assert runs.startswith("| Runs | 3 runs,")
 
 
 def test_loads_together_needs_a_title(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
