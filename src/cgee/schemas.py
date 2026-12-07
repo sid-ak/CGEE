@@ -120,35 +120,6 @@ class RunMetadata(ServingSetup):
     )
 
 
-class GateConfig(StrictModel):
-    """Gate settings fitted by calibration and read by the runtime gate."""
-
-    schema_version: Literal[1] = 1
-    config_id: str = Field(description="Identifier that decision records cite in run.gate_config_id.")
-    fitted_on: date = Field(description="Date the thresholds were fitted.")
-    fitted_for: ServingSetup = Field(
-        description="The setup the thresholds were fitted on; valid only for it."
-    )
-
-    band_lower: float = Field(ge=0, le=1, description="Lower band boundary on the deciding probability.")
-    band_upper: float = Field(ge=0, le=1, description="Upper band boundary on the deciding probability.")
-    resample_count: int = Field(ge=1, description="k: resampled evaluations for an in-band decision.")
-    settlement_margin: int = Field(
-        ge=1, description="Votes by which the majority must lead for the decision to settle."
-    )
-
-    @model_validator(mode="after")
-    def check_band_and_margin(self) -> "GateConfig":
-        """Check that the band is a real interval and that the margin can be reached with k votes."""
-        problems = []
-        if self.band_lower >= self.band_upper:
-            problems.append("band_lower must be below band_upper")
-        if self.settlement_margin > self.resample_count:
-            problems.append("settlement_margin cannot exceed resample_count, or no vote could ever settle")
-        raise_if_problems(problems)
-        return self
-
-
 class RunStatus(str, Enum):
     """How a run ended."""
 
@@ -604,6 +575,127 @@ class DecisionRecord(StrictModel):
             return None
         # The first call plus every resampled evaluation.
         return 1 + self.votes.holds + self.votes.fails
+
+
+class InstabilitySettings(StrictModel):
+    """The instability-gated policy's (P2) fitted settings, with the calibration flip rates it reads."""
+
+    threshold: float = Field(
+        ge=0, le=1, description="An edge whose calibration flip rate is above this is gated."
+    )
+    resample_count: int = Field(ge=1, description="k: answers asked for a gated edge's vote.")
+    settlement_margin: int = Field(
+        ge=1, description="Votes by which the majority must lead for the vote to settle."
+    )
+    edge_flip_rates: dict[str, float] = Field(description="Each corpus edge's calibration flip rate.")
+    gated_edges: list[str] = Field(description="The corpus edges whose flip rate is above the threshold.")
+
+    @model_validator(mode="after")
+    def check_settings_agree(self) -> "InstabilitySettings":
+        """Check that the margin can be reached, and that the gated edges are exactly those above the threshold."""
+        problems = []
+        if self.settlement_margin > self.resample_count:
+            problems.append("settlement_margin cannot exceed resample_count, or no vote could ever settle")
+        above = []
+        for edge_id, rate in self.edge_flip_rates.items():
+            if rate > self.threshold:
+                above.append(edge_id)
+        if sorted(above) != sorted(self.gated_edges):
+            problems.append("gated_edges are the edges whose flip rate is above the threshold")
+        raise_if_problems(problems)
+        return self
+
+
+class FragilitySettings(StrictModel):
+    """The fragility-gated policy's (P4) settings, found on the pilot edges."""
+
+    near_tie_gap: float = Field(
+        ge=0, description="Widest log-probability gap at which a position is branched."
+    )
+    branch_limit: int = Field(
+        ge=0, description="Most branches per decision, closest first; 0 for every near-tie."
+    )
+    branch_load: Load = Field(description="Where branches run: sequential on the pinned server, or constant.")
+
+
+class GateConfig(StrictModel):
+    """Gate settings fitted by calibration and read by the runtime gate.
+
+    Version 1 is the proposal's confidence band. Version 2 holds the study's two gated policies:
+    the instability-gated policy's settings, and the fragility-gated policy's, or the reason it was
+    dropped.
+    """
+
+    schema_version: Literal[1, 2] = 1
+    config_id: str = Field(description="Identifier that decision records cite in run.gate_config_id.")
+    fitted_on: date = Field(description="Date the thresholds were fitted.")
+    fitted_for: ServingSetup = Field(
+        description="The setup the thresholds were fitted on; valid only for it."
+    )
+
+    # Version 1: the proposal's confidence band.
+    band_lower: float | None = Field(
+        default=None, ge=0, le=1, description="Lower band boundary on the deciding probability. Version 1."
+    )
+    band_upper: float | None = Field(
+        default=None, ge=0, le=1, description="Upper band boundary on the deciding probability. Version 1."
+    )
+    resample_count: int | None = Field(
+        default=None, ge=1, description="k: resampled evaluations for an in-band decision. Version 1."
+    )
+    settlement_margin: int | None = Field(
+        default=None,
+        ge=1,
+        description="Votes by which the majority must lead for the decision to settle. Version 1.",
+    )
+
+    # Version 2: the study's gated policies.
+    instability: InstabilitySettings | None = Field(default=None, description="P2's settings. Version 2.")
+    fragility: FragilitySettings | None = Field(
+        default=None, description="P4's settings, unless dropped. Version 2."
+    )
+    fragility_dropped: str | None = Field(
+        default=None, description="Why P4 was dropped, if it was. Version 2."
+    )
+
+    @model_validator(mode="after")
+    def check_band_and_margin(self) -> "GateConfig":
+        """Check each version's fields: a real band and a reachable margin, or both gated policies accounted for."""
+        problems = []
+        band_fields = [self.band_lower, self.band_upper, self.resample_count, self.settlement_margin]
+        if self.schema_version == 1:
+            for value in band_fields:
+                if value is None:
+                    problems.append(
+                        "a version 1 configuration has its band, resample_count and settlement_margin"
+                    )
+                    break
+            if (
+                self.instability is not None
+                or self.fragility is not None
+                or self.fragility_dropped is not None
+            ):
+                problems.append("instability, fragility and fragility_dropped belong to version 2 only")
+            if not problems:
+                if self.band_lower >= self.band_upper:
+                    problems.append("band_lower must be below band_upper")
+                if self.settlement_margin > self.resample_count:
+                    problems.append(
+                        "settlement_margin cannot exceed resample_count, or no vote could ever settle"
+                    )
+        else:
+            for value in band_fields:
+                if value is not None:
+                    problems.append("the band, resample_count and settlement_margin belong to version 1 only")
+                    break
+            if self.instability is None:
+                problems.append("a version 2 configuration has the instability-gated settings")
+            if (self.fragility is None) == (self.fragility_dropped is None):
+                problems.append(
+                    "a version 2 configuration has either fragility settings or the reason P4 was dropped"
+                )
+        raise_if_problems(problems)
+        return self
 
 
 class EdgeRole(str, Enum):
