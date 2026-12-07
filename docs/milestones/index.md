@@ -6,7 +6,7 @@ These pages are for a reader with no background in language-model serving and no
 
 They sit alongside the other documents rather than replacing any of them:
 
-- The [overview](../../README.md) describes the study, the three routing policies it compares and the repository layout. It is the one to read first.
+- The [overview](../../README.md) describes the study, the four routing policies it compares and the repository layout. It is the one to read first.
 - [Decisions](../decisions/README.md) records single choices in isolation: what was picked, what was rejected, and why. Each is binding on the code.
 - [Experiments](../experiments/README.md) holds each measurement's plan, fixed before its calls, and its results.
 - The [GitHub issues](https://github.com/sid-ak/CGEE/issues) hold the plan: what each milestone and task is meant to deliver before it is built.
@@ -16,3 +16,4 @@ They sit alongside the other documents rather than replacing any of them:
 
 - [Milestone 1: Pinned Serving Environment](Milestone-1-Explanation.md): a language model on hardware under the project's control, returning the probability behind every answer, and the code and record formats that ask it the same question many times and keep every answer.
 - [Milestone 1.5: Reproduction Pilot](Milestone-1.5-Explanation.md): a pre-registered check of whether the model's routing decisions change from one run to the next under realistic conditions, and whether the confidence of the first answer predicts which decisions change.
+- [Milestone 2: Frozen Edge Corpus](Milestone-2-Explanation.md): the real edge conditions the study tests, harvested from public Attractor-style pipelines and drawn by a fixed rule, each with a frozen state and controls, all hashed, with the decisions and protocol the later milestones follow.

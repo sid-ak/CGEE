@@ -1,0 +1,223 @@
+"""Tests for the fragility gate prototype: near-ties, branch requests and records, flags and the fit."""
+
+import math
+from pathlib import Path
+
+import pytest
+from stand_ins import SMOKE_EDGE, reasoning_response
+
+from cgee.fragility import (
+    branch_body,
+    check_edge,
+    first_answer,
+    fitted_settings,
+    is_flagged,
+    near_ties,
+    read_branches,
+    report,
+)
+from cgee.pilot import VERDICT_MARKER, read_records
+from cgee.predictors import p4_flags
+from cgee.replay import load_edge
+from cgee.schemas import AnswerFormat, BranchRecord, DecisionRecord, Load
+from cgee.serving import load_server_settings
+from cgee.study import build_study_record
+
+FIRST_TOKENS = ["The", " build", " has", " warnings", ".", f" {VERDICT_MARKER}", " yes"]
+
+
+def first_answer_response(gaps: dict[int, float]) -> dict:
+    """Return a reasoning answer whose token at each given position leads a rival by the given gap."""
+    response = reasoning_response(FIRST_TOKENS, math.log(0.9), math.log(0.1))
+    entries = response["choices"][0]["logprobs"]["content"]
+    for position, gap in gaps.items():
+        entries[position]["logprob"] = -0.5
+        entries[position]["top_logprobs"] = [
+            {"token": FIRST_TOKENS[position], "logprob": -0.5},
+            {"token": f"<rival{position}>", "logprob": -0.5 - gap},
+        ]
+    return response
+
+
+def first_record(gaps: dict[int, float]) -> DecisionRecord:
+    """Return a pinned study record of the first answer, keeping 5 alternatives per token."""
+    return build_study_record(
+        load_edge(SMOKE_EDGE),
+        first_answer_response(gaps),
+        0,
+        "study-pinned-run",
+        load_server_settings(),
+        10.0,
+        Load.SEQUENTIAL,
+        AnswerFormat.REASONING,
+        0,
+        alternatives=5,
+    )
+
+
+def test_near_ties_are_the_close_positions_before_the_verdict() -> None:
+    """Gaps of 0, 0.125 and 0.25 count within 0.25; a gap of 0.375 does not; the verdict is never branched."""
+    record = first_record({1: 0.0, 2: 0.375, 3: 0.125, 4: 0.25})
+    ties = near_ties(record.calls[0], 0.25)
+    positions = []
+    for tie in ties:
+        positions.append(tie["position"])
+    assert positions == [1, 3, 4]
+    assert ties[0]["rival"] == "<rival1>"
+
+
+def test_branch_request_continues_the_answer_from_the_rival() -> None:
+    """The answer up to the near-tie and the rival token are sent as an unfinished assistant message."""
+    record = first_record({3: 0.0})
+    tie = near_ties(record.calls[0], 0.25)[0]
+    body = branch_body(load_edge(SMOKE_EDGE), record.calls[0], tie, load_server_settings())
+    assert body["messages"][-1] == {"role": "assistant", "content": "The build has<rival3>"}
+    assert body["continue_final_message"] is True
+    assert body["add_generation_prompt"] is False
+
+
+def branching_ask(verdicts: dict[str, str]):
+    """Return a stand-in that continues each branch to the verdict listed for its rival token."""
+
+    def ask(body: dict, endpoint: str) -> tuple[dict, float]:
+        """Answer the branch with the verdict its rival token leads to."""
+        prefix = body["messages"][-1]["content"]
+        rival = prefix[prefix.index("<rival") :]
+        tokens = [" then", ".", f" {VERDICT_MARKER}", f" {verdicts[rival]}"]
+        return reasoning_response(tokens, math.log(0.5), math.log(0.5)), 4.0
+
+    return ask
+
+
+def write_first(records_dir: Path, gaps: dict[int, float]) -> None:
+    """Write one pinned first answer to a records folder."""
+    records_dir.mkdir(parents=True)
+    (records_dir / "first.jsonl").write_text(first_record(gaps).model_dump_json() + "\n", encoding="utf-8")
+
+
+def test_check_edge_branches_closest_first_and_logs_one_run(tmp_path: Path) -> None:
+    """Every near-tie is branched, closest first, each record reading its verdict from the whole answer."""
+    write_first(tmp_path / "records", {1: 0.25, 3: 0.0})
+    ask = branching_ask({"<rival1>": "no", "<rival3>": "yes"})
+    path = check_edge(
+        SMOKE_EDGE, tmp_path / "records", tmp_path / "branches", tmp_path / "log.jsonl", ask=ask
+    )
+    records = read_records(path, BranchRecord)
+    assert [record.position for record in records] == [3, 1]
+    assert [record.verdict for record in records] == [True, False]
+    assert records[1].answer_tokens[:2] == ["The", "<rival1>"]
+    assert len((tmp_path / "log.jsonl").read_text(encoding="utf-8").splitlines()) == 2
+
+
+@pytest.mark.parametrize(
+    ("gap", "limit", "flagged"),
+    [(0.0, 0, False), (0.25, 0, True), (0.25, 1, False), (0.25, 2, True)],
+)
+def test_flag_depends_on_the_gap_and_the_branch_limit(
+    tmp_path: Path, gap: float, limit: int, flagged: bool
+) -> None:
+    """Only the branch at gap 0.25 turns the verdict, so it needs that gap and room for a second branch."""
+    write_first(tmp_path / "records", {1: 0.25, 3: 0.0})
+    ask = branching_ask({"<rival1>": "no", "<rival3>": "yes"})
+    path = check_edge(
+        SMOKE_EDGE, tmp_path / "records", tmp_path / "branches", tmp_path / "log.jsonl", ask=ask
+    )
+    branches = read_records(path, BranchRecord)
+    assert is_flagged(True, branches, gap, limit) is flagged
+
+
+def test_fitted_setting_is_the_smallest_that_separates() -> None:
+    """The fragile edge needs gap 0.25; the robust edge is never flagged; 0.25 with one branch suffices."""
+    flags = {"fragile-edge": {}, "robust-edge": {}}
+    for gap in [0.0, 0.125, 0.25, 0.375, 0.5]:
+        for limit in [1, 2, 4, 8, 0]:
+            flags["fragile-edge"][(gap, limit)] = gap >= 0.25
+            flags["robust-edge"][(gap, limit)] = False
+    assert fitted_settings(flags, ["fragile-edge"]) == (0.25, 1)
+    flags["robust-edge"][(0.25, 1)] = True
+    assert fitted_settings(flags, ["fragile-edge"]) == (0.25, 2)
+
+
+def test_report_shows_the_lock_in_points_and_the_fit(tmp_path: Path) -> None:
+    """The report finds the near-tie at a known fork and names the setting that flags the edge."""
+    write_first(tmp_path / "records", {1: 0.25, 3: 0.0})
+    ask = branching_ask({"<rival1>": "no", "<rival3>": "yes"})
+    check_edge(SMOKE_EDGE, tmp_path / "records", tmp_path / "branches", tmp_path / "log.jsonl", ask=ask)
+    assert list(read_branches(tmp_path / "branches", Load.SEQUENTIAL)) == [
+        ("smoke-tests-pass", Load.SEQUENTIAL)
+    ]
+    assert read_branches(tmp_path / "branches", Load.CONSTANT) == {}
+    text = report(
+        tmp_path / "records", tmp_path / "branches", ["smoke-tests-pass"], {"smoke-tests-pass": [1, 2]}
+    )
+    assert "| 1 | yes | 0.250 | opposite |" in text
+    assert "| 2 | no | | |" in text
+    assert "Fitted setting: gap 0.25, branch limit 2" in text
+
+
+def test_a_branch_records_both_probabilities_as_its_verdict(tmp_path: Path) -> None:
+    """A yes branch has yes 1 and no 0, a no branch yes 0 and no 1: neither keeps a measured probability."""
+    write_first(tmp_path / "records", {1: 0.25, 3: 0.0})
+    ask = branching_ask({"<rival1>": "no", "<rival3>": "yes"})
+    path = check_edge(
+        SMOKE_EDGE, tmp_path / "records", tmp_path / "branches", tmp_path / "log.jsonl", ask=ask
+    )
+    records = read_records(path, BranchRecord)
+    assert (records[0].yes_probability, records[0].no_probability) == (1.0, 0.0)
+    assert (records[1].yes_probability, records[1].no_probability) == (0.0, 1.0)
+
+
+def test_first_answer_is_taken_from_the_requested_load(tmp_path: Path) -> None:
+    """With a busy and a pinned replay 0 in one folder, each load returns its own record."""
+    pinned = first_record({3: 0.0})
+    busy = build_study_record(
+        load_edge(SMOKE_EDGE),
+        first_answer_response({1: 0.0}),
+        0,
+        "study-busy-run",
+        load_server_settings(),
+        10.0,
+        Load.CONSTANT,
+        AnswerFormat.REASONING,
+        15,
+        background_timeline=[],
+        alternatives=5,
+    )
+    folder = tmp_path / "records"
+    folder.mkdir()
+    (folder / "a-busy.jsonl").write_text(busy.model_dump_json() + "\n", encoding="utf-8")
+    (folder / "b-pinned.jsonl").write_text(pinned.model_dump_json() + "\n", encoding="utf-8")
+    assert first_answer(folder, "smoke-tests-pass", Load.SEQUENTIAL).run_id == "study-pinned-run"
+    assert first_answer(folder, "smoke-tests-pass", Load.CONSTANT).run_id == "study-busy-run"
+
+
+def test_p4_flag_reads_only_branches_of_busy_first_answers(tmp_path: Path) -> None:
+    """Branches of the pinned answer would flag the edge, but only the busy answer's branches count."""
+    pinned = first_record({1: 0.25})
+    busy = build_study_record(
+        load_edge(SMOKE_EDGE),
+        first_answer_response({3: 0.0}),
+        0,
+        "study-busy-run",
+        load_server_settings(),
+        10.0,
+        Load.CONSTANT,
+        AnswerFormat.REASONING,
+        15,
+        background_timeline=[],
+        alternatives=5,
+    )
+    records_dir = tmp_path / "records"
+    records_dir.mkdir()
+    (records_dir / "a-busy.jsonl").write_text(busy.model_dump_json() + "\n", encoding="utf-8")
+    (records_dir / "b-pinned.jsonl").write_text(pinned.model_dump_json() + "\n", encoding="utf-8")
+    ask = branching_ask({"<rival1>": "no", "<rival3>": "yes"})
+    branches_dir = tmp_path / "branches"
+    for source_load in (Load.SEQUENTIAL, Load.CONSTANT):
+        check_edge(
+            SMOKE_EDGE, records_dir, branches_dir, tmp_path / "log.jsonl", ask=ask, source_load=source_load
+        )
+    cells = {("smoke-tests-pass", Load.CONSTANT, AnswerFormat.REASONING): [busy]}
+    assert p4_flags(branches_dir, cells, ["smoke-tests-pass"], 0.5, 0, Load.SEQUENTIAL) == {
+        "smoke-tests-pass": False
+    }

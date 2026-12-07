@@ -120,35 +120,6 @@ class RunMetadata(ServingSetup):
     )
 
 
-class GateConfig(StrictModel):
-    """Gate settings fitted by calibration and read by the runtime gate."""
-
-    schema_version: Literal[1] = 1
-    config_id: str = Field(description="Identifier that decision records cite in run.gate_config_id.")
-    fitted_on: date = Field(description="Date the thresholds were fitted.")
-    fitted_for: ServingSetup = Field(
-        description="The setup the thresholds were fitted on; valid only for it."
-    )
-
-    band_lower: float = Field(ge=0, le=1, description="Lower band boundary on the deciding probability.")
-    band_upper: float = Field(ge=0, le=1, description="Upper band boundary on the deciding probability.")
-    resample_count: int = Field(ge=1, description="k: resampled evaluations for an in-band decision.")
-    settlement_margin: int = Field(
-        ge=1, description="Votes by which the majority must lead for the decision to settle."
-    )
-
-    @model_validator(mode="after")
-    def check_band_and_margin(self) -> "GateConfig":
-        """Check that the band is a real interval and that the margin can be reached with k votes."""
-        problems = []
-        if self.band_lower >= self.band_upper:
-            problems.append("band_lower must be below band_upper")
-        if self.settlement_margin > self.resample_count:
-            problems.append("settlement_margin cannot exceed resample_count, or no vote could ever settle")
-        raise_if_problems(problems)
-        return self
-
-
 class RunStatus(str, Enum):
     """How a run ended."""
 
@@ -324,6 +295,13 @@ class AnswerCall(StrictModel):
     yes_probability: float | None = Field(
         default=None, ge=0, le=1, description="Probability the model gave to yes at the verdict position."
     )
+    no_probability: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        description="Probability the model gave to no at the verdict position, summed over its spellings. "
+        "Empty when there is no verdict, and in records written before it was kept.",
+    )
 
     # Load and cost.
     background_requests: int = Field(
@@ -362,6 +340,8 @@ class AnswerCall(StrictModel):
                 filled += 1
         if filled not in (0, len(verdict_fields)):
             problems.append("verdict, verdict_position and yes_probability are all filled in or all empty")
+        if self.verdict is None and self.no_probability is not None:
+            problems.append("an answer with no verdict has no no_probability")
         if self.verdict_position is not None and self.verdict_position >= len(self.answer_tokens):
             problems.append("verdict_position must point at one of the answer_tokens")
         if self.token_times_ms is not None and len(self.token_times_ms) != len(self.answer_tokens):
@@ -372,15 +352,27 @@ class AnswerCall(StrictModel):
         return self
 
     def deciding_probability(self) -> float | None:
-        """Return the probability of the verdict token the answer took: yes's for a yes, no's for a no.
+        """Return the probability of the verdict the answer gave: of yes for a yes, of no for a no.
 
+        Each is summed over its spellings at the verdict position. Records written before the probability
+        of no was kept have only the probability of yes; for a no verdict they give 1 minus it, the
+        probability of every token other than yes, which is what those records stored.
         Empty when the answer has no verdict.
         """
         if self.yes_probability is None:
             return None
         if self.verdict is False:
+            if self.no_probability is not None:
+                return self.no_probability
             return 1 - self.yes_probability
         return self.yes_probability
+
+
+def margin_problems(resample_count: int, settlement_margin: int) -> list[str]:
+    """Return the problem with a settlement margin no vote of k answers could reach, or nothing."""
+    if settlement_margin > resample_count:
+        return ["settlement_margin cannot exceed resample_count, or no vote could ever settle"]
+    return []
 
 
 def load_problems(load: Load, answer: AnswerCall) -> list[str]:
@@ -514,8 +506,9 @@ class DecisionRecord(StrictModel):
         if self.policy == Policy.CONFIDENCE_GATED and self.run.gate_config_id is None:
             problems.append("a confidence-gated record must name its gate configuration in gate_config_id")
 
-        if branch in BRANCHES_WITH_FIRST_CALL and not no_verdict:
-            if self.first_decision is None or self.first_probability is None:
+        if branch in BRANCHES_WITH_FIRST_CALL:
+            # A version 2 first answer with no verdict leaves both empty; version_2_problems checks that.
+            if not no_verdict and (self.first_decision is None or self.first_probability is None):
                 problems.append(f"branch {branch.value} must record first_decision and first_probability")
         else:
             if self.first_decision is not None or self.first_probability is not None:
@@ -604,6 +597,162 @@ class DecisionRecord(StrictModel):
             return None
         # The first call plus every resampled evaluation.
         return 1 + self.votes.holds + self.votes.fails
+
+
+class InstabilitySettings(StrictModel):
+    """The instability-gated policy's (P2) fitted settings, with the calibration flip rates it reads."""
+
+    threshold: float = Field(
+        ge=0, le=1, description="An edge whose calibration flip rate is above this is gated."
+    )
+    resample_count: int = Field(ge=1, description="k: answers asked for a gated edge's vote.")
+    settlement_margin: int = Field(
+        ge=1, description="Votes by which the majority must lead for the vote to settle."
+    )
+    edge_flip_rates: dict[str, float] = Field(description="Each corpus edge's calibration flip rate.")
+    gated_edges: list[str] = Field(description="The corpus edges whose flip rate is above the threshold.")
+
+    @model_validator(mode="after")
+    def check_settings_agree(self) -> "InstabilitySettings":
+        """Check that the margin can be reached and the gated edges are exactly those above the threshold."""
+        problems = []
+        problems.extend(margin_problems(self.resample_count, self.settlement_margin))
+        above = []
+        for edge_id, rate in self.edge_flip_rates.items():
+            if rate > self.threshold:
+                above.append(edge_id)
+        if sorted(above) != sorted(self.gated_edges):
+            problems.append("gated_edges are the edges whose flip rate is above the threshold")
+        raise_if_problems(problems)
+        return self
+
+
+class FragilitySettings(StrictModel):
+    """The fragility-gated policy's (P4) settings, found on the pilot edges."""
+
+    near_tie_gap: float = Field(
+        ge=0, description="Widest log-probability gap at which a position is branched."
+    )
+    branch_limit: int = Field(
+        ge=0, description="Most branches per decision, closest first; 0 for every near-tie."
+    )
+    branch_load: Load = Field(description="Where branches run: sequential on the pinned server, or constant.")
+
+
+class GateConfig(StrictModel):
+    """Gate settings fitted by calibration and read by the runtime gate.
+
+    Version 1 is the proposal's confidence band. Version 2 holds the study's two gated policies:
+    the instability-gated policy's settings, and the fragility-gated policy's, or the reason it was
+    dropped.
+    """
+
+    schema_version: Literal[1, 2] = 1
+    config_id: str = Field(description="Identifier that decision records cite in run.gate_config_id.")
+    fitted_on: date = Field(description="Date the thresholds were fitted.")
+    fitted_for: ServingSetup = Field(
+        description="The setup the thresholds were fitted on; valid only for it."
+    )
+
+    # Version 1: the proposal's confidence band.
+    band_lower: float | None = Field(
+        default=None, ge=0, le=1, description="Lower band boundary on the deciding probability. Version 1."
+    )
+    band_upper: float | None = Field(
+        default=None, ge=0, le=1, description="Upper band boundary on the deciding probability. Version 1."
+    )
+    resample_count: int | None = Field(
+        default=None, ge=1, description="k: resampled evaluations for an in-band decision. Version 1."
+    )
+    settlement_margin: int | None = Field(
+        default=None,
+        ge=1,
+        description="Votes by which the majority must lead for the decision to settle. Version 1.",
+    )
+
+    # Version 2: the study's gated policies.
+    instability: InstabilitySettings | None = Field(default=None, description="P2's settings. Version 2.")
+    fragility: FragilitySettings | None = Field(
+        default=None, description="P4's settings, unless dropped. Version 2."
+    )
+    fragility_dropped: str | None = Field(
+        default=None, description="Why P4 was dropped, if it was. Version 2."
+    )
+
+    @model_validator(mode="after")
+    def check_band_and_margin(self) -> "GateConfig":
+        """Check each version's fields: a band with a reachable margin, or both gated policies covered."""
+        problems = []
+        band_fields = [self.band_lower, self.band_upper, self.resample_count, self.settlement_margin]
+        if self.schema_version == 1:
+            for value in band_fields:
+                if value is None:
+                    problems.append(
+                        "a version 1 configuration has its band, resample_count and settlement_margin"
+                    )
+                    break
+            if (
+                self.instability is not None
+                or self.fragility is not None
+                or self.fragility_dropped is not None
+            ):
+                problems.append("instability, fragility and fragility_dropped belong to version 2 only")
+            if not problems:
+                if self.band_lower >= self.band_upper:
+                    problems.append("band_lower must be below band_upper")
+                problems.extend(margin_problems(self.resample_count, self.settlement_margin))
+        else:
+            for value in band_fields:
+                if value is not None:
+                    problems.append("the band, resample_count and settlement_margin belong to version 1 only")
+                    break
+            if self.instability is None:
+                problems.append("a version 2 configuration has the instability-gated settings")
+            if (self.fragility is None) == (self.fragility_dropped is None):
+                problems.append(
+                    "a version 2 configuration has either fragility settings or the reason P4 was dropped"
+                )
+        raise_if_problems(problems)
+        return self
+
+
+class BranchRecord(AnswerCall):
+    """One branch of the fragility gate: a first answer continued from the other token at one near-tie.
+
+    The answer fields hold the whole branched answer: the first answer's tokens before the near-tie,
+    the other token, and the server's continuation. Its verdict is read from that whole answer.
+    """
+
+    schema_version: Literal[1] = 1
+
+    run_id: str = Field(description="Identifier shared by every branch of one check, which is one edge.")
+    edge_id: str = Field(description="Identifier of the edge.")
+    recorded_at: AwareDatetime = Field(description="When the branch finished, with a time zone.")
+    snapshot_hash: str = Field(pattern=SHA256_PATTERN, description="SHA-256 of the frozen snapshot.")
+    source_run_id: str = Field(description="Run of the decision record whose first answer was branched.")
+    source_replay_index: int = Field(ge=0, description="Replay index of that decision record.")
+    source_load: Load = Field(description="The load that first answer was asked under.")
+    first_verdict: bool | None = Field(description="The first answer's verdict.")
+    position: int = Field(ge=0, description="Index in the first answer's tokens of the near-tie.")
+    chosen_token: str = Field(description="The token the first answer took there.")
+    rival_token: str = Field(description="The most likely other token there, which the branch takes.")
+    gap: float = Field(description="Log-probability of the chosen token minus that of the rival.")
+    continuation_tokens: int = Field(ge=0, description="Tokens the server generated after the rival token.")
+    load: Load
+
+    run: RunMetadata
+
+    @model_validator(mode="after")
+    def check_branch_agrees(self) -> "BranchRecord":
+        """Check that the branch starts with the rival token at the near-tie and fits its load."""
+        problems = []
+        if self.position >= len(self.answer_tokens) or self.answer_tokens[self.position] != self.rival_token:
+            problems.append("the branched answer takes the rival token at the near-tie")
+        if self.chosen_token == self.rival_token:
+            problems.append("the rival token differs from the chosen token")
+        problems.extend(load_problems(self.load, self))
+        raise_if_problems(problems)
+        return self
 
 
 class EdgeRole(str, Enum):

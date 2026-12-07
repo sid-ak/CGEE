@@ -208,17 +208,30 @@ def letters_only(text: str) -> str:
     return "".join(letters)
 
 
-def yes_probability(token_entry: dict) -> float:
-    """Return the probability of "yes" at one position, summed over its spellings among the alternatives.
+def spelled_probability(options: list[tuple[str, float]], word: str) -> float:
+    """Return the probability of a word among (token, logprob) options, summed over its spellings.
 
-    An alternative counts when its letters alone spell "yes", so "yes", " Yes", ": yes" and "yes."
-    all count, and "yesterday" does not.
+    An option counts when its letters alone spell the word, so for "yes" the tokens "yes", " Yes",
+    ": yes" and "yes." all count, and "yesterday" does not.
     """
     total = 0.0
-    for option in token_entry["top_logprobs"]:
-        if letters_only(option["token"]) == "yes":
-            total += math.exp(option["logprob"])
+    for token, logprob in options:
+        if letters_only(token) == word:
+            total += math.exp(logprob)
     return total
+
+
+def word_probability(token_entry: dict, word: str) -> float:
+    """Return the probability of a word at one position of a server response, summed over its spellings."""
+    options = []
+    for option in token_entry["top_logprobs"]:
+        options.append((option["token"], option["logprob"]))
+    return spelled_probability(options, word)
+
+
+def yes_probability(token_entry: dict) -> float:
+    """Return the probability of "yes" at one position, summed over its spellings among the alternatives."""
+    return word_probability(token_entry, "yes")
 
 
 def answer_fields(
@@ -241,8 +254,10 @@ def answer_fields(
 
     verdict, verdict_position = find_verdict(tokens, answer_format)
     probability = None
+    no_probability = None
     if verdict_position is not None:
         probability = yes_probability(entries[verdict_position])
+        no_probability = word_probability(entries[verdict_position], "no")
 
     token_alternatives = None
     if alternatives > 0:
@@ -264,6 +279,7 @@ def answer_fields(
         "verdict": verdict,
         "verdict_position": verdict_position,
         "yes_probability": probability,
+        "no_probability": no_probability,
         "background_requests": background_requests,
         "prompt_tokens": usage["prompt_tokens"],
         "completion_tokens": usage["completion_tokens"],

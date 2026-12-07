@@ -41,6 +41,12 @@ MILESTONES = {
             (624, 412, 388, 64),  # pilot records and pilot results
         ],
     ),
+    "2": (
+        "Frozen edge corpus",
+        [
+            (24, 580, 232, 64),  # the edge corpus
+        ],
+    ),
 }
 
 

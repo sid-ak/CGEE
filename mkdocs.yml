@@ -67,6 +67,7 @@ nav:
       - Overview: docs/milestones/index.md
       - Milestone 1, Pinned Serving Environment: docs/milestones/Milestone-1-Explanation.md
       - Milestone 1.5, Reproduction Pilot: docs/milestones/Milestone-1.5-Explanation.md
+      - Milestone 2, Frozen Edge Corpus: docs/milestones/Milestone-2-Explanation.md
   - Experiments:
       - Overview: docs/experiments/README.md
       - Experiment 1, Reproduction Pilot: docs/experiments/01-reproduction-pilot.md
@@ -75,6 +76,7 @@ nav:
       - Experiment 4, Constant Load: docs/experiments/04-constant-load.md
       - Experiment 5, Reasoning Under Load: docs/experiments/05-reasoning-under-load.md
       - Experiment 6, Verdict First: docs/experiments/06-verdict-first.md
+      - Experiment 7, Predicting Instability: docs/experiments/07-instability-predictors.md
   - Decisions:
       - Overview: docs/decisions/README.md
       - docs/decisions/0001-record-architecture-decisions.md
