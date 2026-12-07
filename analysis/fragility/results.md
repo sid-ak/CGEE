@@ -6,7 +6,7 @@ Edges known to flip: pilot-moderate-build-warnings. Every other edge is known no
 
 ## Branches under the constant load
 
-| Edge | First verdict | Near-ties within 0.5 | Branches to the opposite verdict |
+| Edge | First verdict | Near-ties branched | Branches to the opposite verdict |
 | --- | --- | --- | --- |
 | pilot-clear-build-failed | False | 4 | 0 |
 | pilot-clear-tests-green | True | 1 | 0 |
@@ -81,7 +81,7 @@ Cost: 65 branches, 2691 generated tokens, 41 per branch.
 
 ## Branches under the sequential load
 
-| Edge | First verdict | Near-ties within 0.5 | Branches to the opposite verdict |
+| Edge | First verdict | Near-ties branched | Branches to the opposite verdict |
 | --- | --- | --- | --- |
 | pilot-clear-build-failed | False | 4 | 0 |
 | pilot-clear-tests-green | True | 1 | 0 |
