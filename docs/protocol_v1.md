@@ -33,6 +33,7 @@ Each policy decides one transition: one edge evaluated against its snapshot.
 | P2, instability-gated | One reasoning answer. When the edge's calibration flip rate is above the threshold, k more answers are asked and the route is the majority of those k. When the majority does not lead by the settlement margin, the transition escalates | 1, or 1 + k |
 | P3, predicate-hardened | The edge's typed-predicate rewrite evaluated over the snapshot's typed state, with no model call | 0 |
 | P4, fragility-gated | One reasoning answer. At each near-tie before its verdict, up to the branch limit, the answer is completed from the other token. When any branch reaches the opposite verdict, the transition escalates | 1 + one partial completion per branch |
+| P5, confidence-gated | One reasoning answer. When its verdict log-odds are below 5, k more answers are asked and the route is their majority, as in P2. Added by [ADR 0008](decisions/0008-confidence-gated-policy.md) | 1, or 1 + k |
 
 Details fixed here:
 
@@ -52,10 +53,10 @@ Details fixed here:
 | 5 | Pinned reference arm for every corpus edge and control | T11 |
 | 6 | Fit P2's settings and freeze both gates' settings in a tagged gate configuration | T12 |
 | 7 | Build and test the runtime gate for P2 and P4 | T13, T14 |
-| 8 | Pilot P1, P2 and P4 on a few edges and check that every metric computes. Re-estimate the cost of step 11, and correct this protocol as version 2 | T15 |
+| 8 | Pilot P1, P2, P4 and P5 on a few edges and check that every metric computes. Re-estimate the cost of step 11, and correct this protocol as version 2 | T15 |
 | 9 | Write the typed-predicate rewrites for P3, each with a verdict on whether it keeps the condition's meaning | T18 |
 | 10 | Freeze the final protocol, the analysis rules and the case list, and tag the study release | T21 |
-| 11 | Final runs on the busy server: every corpus edge under P1, P2 and P4, with the controls alongside. P3 is evaluated once per edge | T23 |
+| 11 | Final runs on the busy server: every corpus edge under P1, P2, P4 and P5, with the controls alongside. P3 is evaluated once per edge | T23 |
 | 12 | Compute every metric and assess each success criterion | T22, T24 |
 
 ## Replay Counts
@@ -68,15 +69,15 @@ Calibration (step 4) runs each edge under P1 in two stages, as [Experiment 5](ex
 
 The pinned reference arm (step 5) asks each corpus edge and control 3 times in the reasoning format and once with the verdict first ([Experiment 6](experiments/06-verdict-first.md)).
 
-The final runs (step 11) replay every corpus edge 50 times under each of P1, P2 and P4, so the three are compared at the same count on the same edges. The controls run alongside:
+The final runs (step 11) replay every corpus edge 50 times under each of P1, P2, P4 and P5 ([ADR 0008](decisions/0008-confidence-gated-policy.md)), so the four are compared at the same count on the same edges. The controls run alongside:
 
 - Each negative control: 50 replays under P1, for the noise floor at the time of the final runs.
-- The positive control: 50 replays under each of P1, P2 and P4, reported apart from the corpus.
+- The positive control: 50 replays under each of P1, P2, P4 and P5, reported apart from the corpus.
 
 Expected volume, before T15 re-estimates it:
 
 - Calibration: 950 replays in stage 1 and 1,050 in stage 2 if 7 edges reach it, about 2,000 on the busy server, and 76 on the pinned arm.
-- Final runs: 2,250 first answers: 600 for each of P1, P2 and P4, 300 for the negative controls and 150 for the positive control. P2 adds about 1,750 resamples with k = 5 on 6 gated corpus edges and the positive control. P4 adds about 5,200 partial completions with 8 branches per answer.
+- Final runs: 2,250 first answers: 600 for each of P1, P2 and P4, 300 for the negative controls and 150 for the positive control. P2 adds about 1,750 resamples with k = 5 on 6 gated corpus edges and the positive control. P4 adds about 5,200 partial completions with 8 branches per answer. P5, added by ADR 0008, adds 650 first answers and, at the rate its threshold gated in calibration, about 600 resamples with k = 3.
 - In [Experiment 5](experiments/05-reasoning-under-load.md), build-warnings' two constant-load stages took 248 seconds for 50 reasoning replays and 735 seconds for 150, about 5 seconds each, by the run log. At that rate, and with a partial completion taking about half as long, the runs take about 12 hours of server time.
 
 ## Metrics
@@ -92,7 +93,7 @@ For an edge replayed N times under one policy, let n_j be the number of replays 
 | Calls per transition | Mean model calls per transition, branch completions included | T24 |
 | Generated tokens per transition | Mean answer tokens generated per transition, branch completions included | T24 |
 | Escalation rate | The share of transitions that escalate | T24 |
-| Expressiveness coverage | The share of corpus edges a policy states without changing the condition's meaning: P1, P2 and P4 by construction, P3 by T18's verdicts | T18, T24 |
+| Expressiveness coverage | The share of corpus edges a policy states without changing the condition's meaning: P1, P2, P4 and P5 by construction, P3 by T18's verdicts | T18, T24 |
 | Agreement | Krippendorff's alpha per policy, edges as units and replays as coders, reported as supplementary with the caveat that replays are not independent raters | T22, T24 |
 | Fragility flag | Whether P4 flags an edge's pinned reasoning answer as fragile | T11.1, T24 |
 | Format agreement | Whether an edge's pinned reasoning answer and its verdict-first answer reach the same verdict | T11, T24 |

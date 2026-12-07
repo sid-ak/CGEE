@@ -89,6 +89,7 @@ nav:
       - docs/decisions/0005-run-log.md
       - docs/decisions/0006-gate-mechanism.md
       - docs/decisions/0007-evaluation-serving-condition.md
+      - docs/decisions/0008-confidence-gated-policy.md
       - Template: docs/decisions/template.md
   - Data and Code:
       - Schemas: schemas/README.md

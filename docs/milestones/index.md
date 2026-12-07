@@ -6,7 +6,7 @@ These pages are for a reader with no background in language-model serving and no
 
 They sit alongside the other documents rather than replacing any of them:
 
-- The [overview](../../README.md) describes the study, the four routing policies it compares and the repository layout. It is the one to read first.
+- The [overview](../../README.md) describes the study, the five routing policies it compares and the repository layout. It is the one to read first.
 - [Decisions](../decisions/README.md) records single choices in isolation: what was picked, what was rejected, and why. Each is binding on the code.
 - [Experiments](../experiments/README.md) holds each measurement's plan, fixed before its calls, and its results.
 - The [GitHub issues](https://github.com/sid-ak/CGEE/issues) hold the plan: what each milestone and task is meant to deliver before it is built.
