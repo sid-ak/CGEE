@@ -529,7 +529,7 @@ class AuthorAnswer(str, Enum):
     IN_QUESTION = "in question"
 
 
-# Snapshots stay under this length, so an edge, its question and a reasoning answer fit the serving limits.
+# Snapshots are at most this long, so an edge, its question and a reasoning answer fit the serving limits.
 SNAPSHOT_MAX_CHARACTERS = 3000
 
 

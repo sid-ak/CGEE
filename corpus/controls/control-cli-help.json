@@ -1,0 +1,12 @@
+{
+  "edge_id": "control-cli-help",
+  "role": "negative control",
+  "source": "danshapiro/kilroy/research/refactor-test-complex.dot:393:check_cli",
+  "source_url": "https://github.com/danshapiro/kilroy/blob/b55fb0f2b3d5bfc603726d8ce5c5b89de81bfa2f/research/refactor-test-complex.dot#L375",
+  "decisive_text": "outcome=success if ALL commands exist and show help, outcome=fail with details.",
+  "yes_route": "outcome=success",
+  "condition": "All commands exist and show help.",
+  "snapshot": "--- .ai/verify_cli.md ---\n$ go build ./cmd/dttf && go vet ./cmd/dttf/...\n$ ./cmd/dttf/dttf --help\nUsage: dttf <command> [flags]. Commands: build, rasterize, validate\n$ ./cmd/dttf/dttf build --help\nUsage: dttf build [flags] SRC OUT\n$ ./cmd/dttf/dttf rasterize --help\nUsage: dttf rasterize [flags] FONT TEXT OUT\n$ ./cmd/dttf/dttf validate --help\nUsage: dttf validate FONT\n$ ./cmd/dttf/dttf test --help\ndttf: unknown command \"test\"\n$ echo $?\n1\n",
+  "author_answer": "no",
+  "author_note": "The test command does not exist: dttf reports it as unknown and exits 1."
+}

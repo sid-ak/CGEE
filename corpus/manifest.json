@@ -1,138 +1,157 @@
 {
-  "set_sha256": "3681288a8a8bab99ed8756fce352c68504633867e10315ab992c41941dcd617c",
+  "set_sha256": "4f9d961745313e957b93c7639d64894fa3a5ad7da2f8ecd14322369d9a340b86",
   "edges": [
     {
       "edge_id": "corpus-changes-look-good",
       "role": "corpus",
       "file": "corpus/edges/corpus-changes-look-good.json",
       "source": "citadelgrad/pascals-discrete-attractor/docs/examples/epic-runner.dot:79:verify",
-      "snapshot_sha256": "895ea4a04fbd74814a5f870d5cbabdd5480632d49ed0c0e80ae9b0f51eaf9d50"
+      "snapshot_sha256": "895ea4a04fbd74814a5f870d5cbabdd5480632d49ed0c0e80ae9b0f51eaf9d50",
+      "file_sha256": "39a55c57983015b55fb1c4a2e37c9647404f1fbcf8f2e0a433f8c67622f303d9"
     },
     {
-      "edge_id": "corpus-committee-reject",
+      "edge_id": "corpus-complete-per-spec",
       "role": "corpus",
-      "file": "corpus/edges/corpus-committee-reject.json",
-      "source": "tgoodwin/tractor/pipelines/01-architecture-audit-fixes.dot:244:final_gate",
-      "snapshot_sha256": "0c7ac67728782a4f53f4c47077d32993c4721b5f594d8a7657889ec0df4de566"
+      "file": "corpus/edges/corpus-complete-per-spec.json",
+      "source": "danshapiro/kilroy/research/green-test-vague.dot:431:check_review",
+      "snapshot_sha256": "d1b5fdec571907b220940a3bb3d3e4faf64ecab95580b30f9058634c5df7c501",
+      "file_sha256": "6079804173370ce8461bd9317439c708258e7b1266a9c66d8d1d92f493946cfd"
     },
     {
       "edge_id": "corpus-copywriting-standards",
       "role": "corpus",
       "file": "corpus/edges/corpus-copywriting-standards.json",
       "source": "strongdm/product-page:2:Judged Branch",
-      "snapshot_sha256": "6b21e6d3ca9cdbb7a7f243ac557612aa65d130b4b1e6f971820a3d705a855d6c"
+      "snapshot_sha256": "6b21e6d3ca9cdbb7a7f243ac557612aa65d130b4b1e6f971820a3d705a855d6c",
+      "file_sha256": "390eaad86a2fb5f989818c8e17548b58cfe025ded562b80698a2a15803acff3f"
+    },
+    {
+      "edge_id": "corpus-critical-checks-pass",
+      "role": "corpus",
+      "file": "corpus/edges/corpus-critical-checks-pass.json",
+      "source": "TheFellow/fkyeah/examples/consensus_task_parity.dot:155:ReviewConsensus",
+      "snapshot_sha256": "0aedeccb3b19e3d140def321f241f774b81398ba1a93b829535d69b80e1c360c",
+      "file_sha256": "cc4eb1d31ed857530071abd3811ef9bd27a5cd631967ccc7f005489317efc8ae"
+    },
+    {
+      "edge_id": "corpus-critical-issue-found",
+      "role": "corpus",
+      "file": "corpus/edges/corpus-critical-issue-found.json",
+      "source": "jmccarthy/attractor-c/spec-dod-multimodel.dot:452:review_codex",
+      "snapshot_sha256": "ff83127a9836e7ad902d1099371515768cc22d0eec5e7898c6f69d5ef90281fa",
+      "file_sha256": "7e3f04b82875680a7a3bc16f76e28ecef6efd70077894dc9905d0dca5373ae60"
     },
     {
       "edge_id": "corpus-drift-detected",
       "role": "corpus",
       "file": "corpus/edges/corpus-drift-detected.json",
       "source": "brynary/attractor/pipelines/factory/sync.dot:11:detect",
-      "snapshot_sha256": "e63dd40c02786ec5cc50ef3d372044486e69aab3291a82745ebb628554b93d91"
+      "snapshot_sha256": "e63dd40c02786ec5cc50ef3d372044486e69aab3291a82745ebb628554b93d91",
+      "file_sha256": "80c512909e35e58e6a5b096258a1f2e5e11e517ccf766834d8954bef549f27b6"
     },
     {
       "edge_id": "corpus-frontier-material-issue",
       "role": "corpus",
       "file": "corpus/edges/corpus-frontier-material-issue.json",
       "source": "tgoodwin/tractor/pipelines/01-architecture-audit-fixes.dot:173:gate_frontier",
-      "snapshot_sha256": "3036de9ec0791d4046604cc3b96ecc9b0377f50af6e5ecbc30e78bea9cb478ae"
+      "snapshot_sha256": "3036de9ec0791d4046604cc3b96ecc9b0377f50af6e5ecbc30e78bea9cb478ae",
+      "file_sha256": "74308eb44684d8c548f25c65d8ee68a4eed33b235b396e98df8491f96c59f140"
     },
     {
       "edge_id": "corpus-game-logic-coverage",
       "role": "corpus",
       "file": "corpus/edges/corpus-game-logic-coverage.json",
       "source": "danshapiro/kilroy/research/green-test-vague.dot:162:check_game_logic",
-      "snapshot_sha256": "d0a5f1353dae87771541aa94f591fb877eb30283ffb81a49795b58cb4e3f973c"
+      "snapshot_sha256": "d0a5f1353dae87771541aa94f591fb877eb30283ffb81a49795b58cb4e3f973c",
+      "file_sha256": "d0fd7801b53d770589cf11a8e0b58f8bc1460b5949c5332e9bf11dcdc6d74472"
     },
     {
-      "edge_id": "corpus-parallel-material-issue",
+      "edge_id": "corpus-game-playable",
       "role": "corpus",
-      "file": "corpus/edges/corpus-parallel-material-issue.json",
-      "source": "tgoodwin/tractor/pipelines/01-architecture-audit-fixes.dot:193:gate_parallel",
-      "snapshot_sha256": "68addeda7c199ce69f916312e9751a148eef38761d9e3210d5ac0a2e1c61dbd9"
+      "file": "corpus/edges/corpus-game-playable.json",
+      "source": "danshapiro/kilroy/demo/solitaire/solitaire-fast.dot:320:check_review",
+      "snapshot_sha256": "bbf54861b72e05cdd4c39f57a307b2deaa1f9aae1c2115044954ee22ecc5708d",
+      "file_sha256": "ed3dba8ed9ded286bd982e4f6ba7e55a13d0c37d159bec0653334b3c28a56376"
+    },
+    {
+      "edge_id": "corpus-linkcheck-complete",
+      "role": "corpus",
+      "file": "corpus/edges/corpus-linkcheck-complete.json",
+      "source": "danshapiro/kilroy/research/refactor-test-moderate.dot:366:check_review",
+      "snapshot_sha256": "f42824af830c28720ec320cf2422eba2dc3d3adb101e767d8f6461e6b7f19824",
+      "file_sha256": "de331c0d9c559d57f9b6e5dcaeeb06149b47127ec83402ab17d5fb7933fa768f"
     },
     {
       "edge_id": "corpus-port-relevant",
       "role": "corpus",
       "file": "corpus/edges/corpus-port-relevant.json",
       "source": "danshapiro/kilroy/docs/strongdm/dot specs/semport.dot:20:AnalyzePlanSonnet",
-      "snapshot_sha256": "03426011d0e29f86faabeb33030cb2e22526a774ee5d36c2d2e41cd499655cc4"
+      "snapshot_sha256": "03426011d0e29f86faabeb33030cb2e22526a774ee5d36c2d2e41cd499655cc4",
+      "file_sha256": "a31290418f5243111d5f7e87f8e3580c272395ee27ef9c1fbd4e263efc2c25bb"
     },
     {
-      "edge_id": "corpus-previous-failures-fixed",
+      "edge_id": "corpus-semantic-fidelity",
       "role": "corpus",
-      "file": "corpus/edges/corpus-previous-failures-fixed.json",
-      "source": "jmccarthy/attractor-c/spec-dod.dot:184:final_audit",
-      "snapshot_sha256": "776c0b304f5c5e62cee0303353f68bbe37acd89b0fcbd3adc9ea0086e9cec4cb"
+      "file": "corpus/edges/corpus-semantic-fidelity.json",
+      "source": "danshapiro/kilroy/demo/rogue/rogue-fast.dot:102:verify_fidelity",
+      "snapshot_sha256": "6f122768378df944d8bfae469eb45e763368f015912a4799e9737a7b421682de",
+      "file_sha256": "192719c09a399142f228c77e128a65a241515717fe9bb87504d7eb16275e2105"
     },
     {
-      "edge_id": "corpus-review-consensus",
-      "role": "corpus",
-      "file": "corpus/edges/corpus-review-consensus.json",
-      "source": "danshapiro/kilroy/docs/strongdm/dot specs/consensus_task.dot:110:ReviewConsensus",
-      "snapshot_sha256": "939a3ce3a04d633229a74baeadbb2602649b922fa3f24480d4c331417e110c77"
-    },
-    {
-      "edge_id": "corpus-sprint-quality",
-      "role": "corpus",
-      "file": "corpus/edges/corpus-sprint-quality.json",
-      "source": "TheFellow/fkyeah/examples/megaplan_quality.dot:329:FinalQualityGate",
-      "snapshot_sha256": "df9fc68ed114cef321a4dce0bb105d756deda06d5fc69cee7f300040ef3932b4"
-    },
-    {
-      "edge_id": "corpus-toolchain-issue",
-      "role": "corpus",
-      "file": "corpus/edges/corpus-toolchain-issue.json",
-      "source": "danshapiro/kilroy/demo/substack-spec-v01.dot:177:postmortem",
-      "snapshot_sha256": "943d53c42916b7633fc3a9fea91c154a05d7db3a5365f73e5c3a0003369874a4"
-    },
-    {
-      "edge_id": "control-design-parity",
+      "edge_id": "control-audits-complete",
       "role": "negative control",
-      "file": "corpus/controls/control-design-parity.json",
-      "source": "TheFellow/fkyeah/examples/swiftui_parity_design.dot:120:Verdict",
-      "snapshot_sha256": "4915bfafd832c8b5ddcac9724fc7150ce2a617490f925fedb4fe45f7c26a9fcd"
+      "file": "corpus/controls/control-audits-complete.json",
+      "source": "jmccarthy/attractor-c/spec-dod-multimodel.dot:565:final_consensus",
+      "snapshot_sha256": "99e022c9988b6cbb03efc373e2bbe8aee6c497d9390a52533fa1ebfeeabe72e9",
+      "file_sha256": "1a1ba374312e11c5c3081aa9839be63c33a977e4b34ed8057b145ef8eb5ade93"
     },
     {
-      "edge_id": "control-more-fixes-needed",
+      "edge_id": "control-batch-done",
       "role": "negative control",
-      "file": "corpus/controls/control-more-fixes-needed.json",
-      "source": "jmccarthy/attractor-c/spec-dod.dot:120:fix_batch",
-      "snapshot_sha256": "33ac92ea7c0a6074da0f131ac42eb80632185e23d198b64b8aaefa460c4c9f5a"
+      "file": "corpus/controls/control-batch-done.json",
+      "source": "TheFellow/fkyeah/examples/swiftui_parity_full.dot:152:Verdict",
+      "snapshot_sha256": "a40c99cf5643c224f423d62e44c6ae784dce08536d09f763f3f4e69e50b6a839",
+      "file_sha256": "685edbe64402d535e2a351a56af946e5b4be5e191cc132cf62eb2725bb100213"
     },
     {
-      "edge_id": "control-setup-checks",
+      "edge_id": "control-cli-help",
       "role": "negative control",
-      "file": "corpus/controls/control-setup-checks.json",
-      "source": "danshapiro/kilroy/demo/solitaire/solitaire-fast.dot:74:check_setup",
-      "snapshot_sha256": "a21cf748df26d3d4ef7d44c7de5dffa1a58f8724aa0fd2c0df341437a6b7e0b0"
+      "file": "corpus/controls/control-cli-help.json",
+      "source": "danshapiro/kilroy/research/refactor-test-complex.dot:393:check_cli",
+      "snapshot_sha256": "5870939bc0e344966c6a83dd5fd23afe6f6fc71f7c39098f86392a610ecf6043",
+      "file_sha256": "bfb787242543c6d85e7a53608c940d02ccc29f87df9d0694cb247e84f0ffb4f6"
     },
     {
-      "edge_id": "control-test-matrix",
+      "edge_id": "control-redo-coverage",
       "role": "negative control",
-      "file": "corpus/controls/control-test-matrix.json",
-      "source": "johnnyhchen/soulcaster/dotfiles/reference-run.dot:202:validate",
-      "snapshot_sha256": "cbdc9cb197dd0f02102003ca48d2c17a144eaad1478e98a1ea0e86d85e6ae2e8"
+      "file": "corpus/controls/control-redo-coverage.json",
+      "source": "johnnyhchen/soulcaster/dotfiles/ai-manga-pipeline.dot:995:decide_draft_pages_redo_coverage",
+      "snapshot_sha256": "8d82f65418074a4953986aa29c5fd0f5e45564c38fd36c9aee4ca1c9c44e1f7f",
+      "file_sha256": "9b8fbb8b5602f2f4944893802862ab4404323834ff174bd33bdc0c7069dd9f16"
+    },
+    {
+      "edge_id": "control-table-checks",
+      "role": "negative control",
+      "file": "corpus/controls/control-table-checks.json",
+      "source": "danshapiro/kilroy/research/refactor-test-complex.dot:221:check_tables",
+      "snapshot_sha256": "f8df256687be3cdd2e82d24b44cdc1e3447afef48ae273a770ec43f883054218",
+      "file_sha256": "fede0621153188c47b271bc7be67f1defce9421a75649a000370206bae9a4dc5"
     },
     {
       "edge_id": "control-types-compile",
       "role": "negative control",
       "file": "corpus/controls/control-types-compile.json",
       "source": "citadelgrad/pascals-discrete-attractor/pipelines/phase-1-spec.dot:22:verify_types",
-      "snapshot_sha256": "51316e509173816db20ae4af64c2d3140fbd52d683bc26df9c5cfd21c9fa8cbe"
-    },
-    {
-      "edge_id": "control-writer-checks",
-      "role": "negative control",
-      "file": "corpus/controls/control-writer-checks.json",
-      "source": "danshapiro/kilroy/research/refactor-test-complex.dot:267:check_writer",
-      "snapshot_sha256": "fd6570fc584f60a93f296781672b33ef39545fa5ce9e8e0e0fba6169a482000f"
+      "snapshot_sha256": "51316e509173816db20ae4af64c2d3140fbd52d683bc26df9c5cfd21c9fa8cbe",
+      "file_sha256": "0dba62ef7af36d025dbf687101e07d9045044e4b4d130fc8ef6d341050c4c1de"
     },
     {
       "edge_id": "pilot-moderate-build-warnings",
       "role": "positive control",
       "file": "corpus/pilot/moderate-build-warnings.json",
       "source": "pilot",
-      "snapshot_sha256": "978e8b260b1524b7ce932be383575c8c7f9b06f89163fb28141c9d6b6065f174"
+      "snapshot_sha256": "978e8b260b1524b7ce932be383575c8c7f9b06f89163fb28141c9d6b6065f174",
+      "file_sha256": "e4e8f58d7d7e849f5fc9ae17f65cc412e6512a63d7316094ff88ee6932a9ce3a"
     }
   ]
 }

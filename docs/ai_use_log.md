@@ -375,3 +375,9 @@ Checks:
 - `uv run python -m cgee.corpus`: the first run reported two controls that did not match the draw. They had been written from a preview taken before the pool's last change. Both were rewritten for the conditions actually drawn, and the check then passed.
 - `uv run pytest`: 200 tests passed. Editing one committed snapshot made both the manifest test and `uv run python -m cgee.corpus --check` fail, and restoring it made them pass.
 - The positive control's hash in the manifest equals the snapshot hash in the pilot's build-warnings records.
+
+After the pull request review:
+
+- The T07 draw now follows the criteria's alphabetical order. That changed 6 corpus conditions and 5 controls. Their edge files were replaced with new snapshots written by the same rules, and no model had been called on the replaced ones.
+- The manifest now hashes every whole edge file as well as its snapshot, so rewording a question also fails the check. `--check` failed after a space was added to one condition, and passed again once it was removed.
+- The draw and the identifier map are shared with `cgee.harvest`, and the CLI and the test share one freeze path.
