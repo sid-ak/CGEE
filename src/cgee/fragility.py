@@ -102,6 +102,31 @@ def branch_body(edge: dict, call: AnswerCall, tie: dict, settings: ServerSetting
     return body
 
 
+def branched_fields(first: AnswerCall, tie: dict, fields: dict) -> dict:
+    """Return a branch's answer fields for the whole branched answer, with its verdict read from it.
+
+    The whole answer is the first answer's tokens up to the near-tie, the rival token, and the
+    continuation the server generated.
+    """
+    tokens = first.answer_tokens[: tie["position"]] + [tie["rival"]] + fields["answer_tokens"]
+    verdict, verdict_position = find_verdict(tokens, AnswerFormat.REASONING)
+    whole = dict(fields)
+    whole["answer_tokens"] = tokens
+    whole["answer_text"] = "".join(tokens)
+    whole["verdict"] = verdict
+    whole["verdict_position"] = verdict_position
+    # The branch's own probabilities are not kept: it asks for one alternative per token, too few to
+    # sum a verdict's spellings, and only its verdict decides the flag. A record with a verdict must
+    # still carry both probabilities, so they are set to the verdict itself: 1 for the verdict given,
+    # 0 for the other.
+    whole["yes_probability"] = None
+    whole["no_probability"] = None
+    if verdict is not None:
+        whole["yes_probability"] = 1.0 if verdict else 0.0
+        whole["no_probability"] = 0.0 if verdict else 1.0
+    return whole
+
+
 def build_branch_record(
     edge: dict,
     source: DecisionRecord,
@@ -120,22 +145,8 @@ def build_branch_record(
     fields = answer_fields(
         response, AnswerFormat.REASONING, latency_ms, background_requests, None, background_timeline
     )
-    continuation = fields["answer_tokens"]
-    tokens = first.answer_tokens[: tie["position"]] + [tie["rival"]] + continuation
-    verdict, verdict_position = find_verdict(tokens, AnswerFormat.REASONING)
-    fields["answer_tokens"] = tokens
-    fields["answer_text"] = "".join(tokens)
-    fields["verdict"] = verdict
-    fields["verdict_position"] = verdict_position
-    # The branch's own probabilities are not kept: it asks for one alternative per token, too few to
-    # sum a verdict's spellings, and only its verdict decides the flag. A record with a verdict must
-    # still carry both probabilities, so they are set to the verdict itself: 1 for the verdict given,
-    # 0 for the other.
-    fields["yes_probability"] = None
-    fields["no_probability"] = None
-    if verdict is not None:
-        fields["yes_probability"] = 1.0 if verdict else 0.0
-        fields["no_probability"] = 0.0 if verdict else 1.0
+    continuation_tokens = len(fields["answer_tokens"])
+    fields = branched_fields(first, tie, fields)
     manifest_path = PILOT_MANIFEST_PATH
     if load == Load.SEQUENTIAL:
         manifest_path = MANIFEST_PATH
@@ -152,7 +163,7 @@ def build_branch_record(
         "chosen_token": tie["chosen"],
         "rival_token": tie["rival"],
         "gap": tie["gap"],
-        "continuation_tokens": len(continuation),
+        "continuation_tokens": continuation_tokens,
         "load": load,
         "run": run_metadata(settings, manifest_path),
     }

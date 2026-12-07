@@ -5,6 +5,8 @@ Run from the repository root, once calibration and the fragility prototype are d
     uv run python -m cgee.gate_fit --p4-gap GAP --p4-limit LIMIT --p4-load sequential
     uv run python -m cgee.gate_fit --p4-dropped "REASON"
 
+Adding `--p5-log-odds 6` records P5's cutoff, fixed by ADR 0008, and writes configuration version 3.
+
 The rules are in docs/experiments/07-instability-predictors.md, under Gate Fitting Rules. P2's
 settings are fitted from the busy-server calibration records. Each vote is taken to follow the
 route of a replay drawn at random from the edge's calibration replays, so the number of votes that
@@ -25,6 +27,7 @@ from cgee.corpus import MANIFEST_PATH as CORPUS_MANIFEST_PATH
 from cgee.pilot import PILOT_MANIFEST_PATH, load_pilot_settings
 from cgee.schemas import (
     AnswerFormat,
+    ConfidenceSettings,
     FragilitySettings,
     GateConfig,
     InstabilitySettings,
@@ -167,6 +170,7 @@ def main() -> None:
     parser.add_argument("--p4-limit", type=int, help="P4's branch limit, 0 for every near-tie")
     parser.add_argument("--p4-load", choices=["sequential", "constant"], help="where P4's branches run")
     parser.add_argument("--p4-dropped", help="why P4 was dropped, instead of its settings")
+    parser.add_argument("--p5-log-odds", type=float, help="P5's cutoff on verdict log-odds, from ADR 0008")
     parser.add_argument("--config-id", default="calibration-1", help="identifier decision records cite")
     parser.add_argument("--config", type=Path, default=CONFIG_PATH, help="gate configuration to write")
     parser.add_argument("--results", type=Path, default=RESULTS_PATH, help="fit report to write")
@@ -188,9 +192,14 @@ def main() -> None:
             branch_limit=arguments.p4_limit,
             branch_load=Load(arguments.p4_load),
         )
+    confidence = None
+    schema_version = 2
+    if arguments.p5_log_odds is not None:
+        confidence = ConfidenceSettings(log_odds_threshold=arguments.p5_log_odds)
+        schema_version = 3
     settings = load_pilot_settings()
     config = GateConfig(
-        schema_version=2,
+        schema_version=schema_version,
         config_id=arguments.config_id,
         fitted_on=date.today(),
         fitted_for=ServingSetup(
@@ -202,6 +211,7 @@ def main() -> None:
         instability=instability,
         fragility=fragility,
         fragility_dropped=arguments.p4_dropped,
+        confidence=confidence,
     )
     arguments.config.write_text(json.dumps(config.model_dump(mode="json"), indent=2) + "\n", encoding="utf-8")
     if fragility is None:
@@ -210,6 +220,11 @@ def main() -> None:
         lines.append(
             f"- P4: near-tie gap {fragility.near_tie_gap}, branch limit {fragility.branch_limit}, "
             f"branches on the {fragility.branch_load.value} load."
+        )
+    if confidence is not None:
+        lines.append(
+            f"- P5: a first answer with verdict log-odds below {confidence.log_odds_threshold} is resampled, "
+            "with P2's k and margin (ADR 0008)."
         )
     text = (
         "\n".join(

@@ -1,6 +1,6 @@
 {
-  "schema_version": 2,
-  "config_id": "calibration-1",
+  "schema_version": 3,
+  "config_id": "calibration-2",
   "fitted_on": "2026-12-07",
   "fitted_for": {
     "model": "Qwen/Qwen3.5-9B",
@@ -36,6 +36,9 @@
     "near_tie_gap": 0.0,
     "branch_limit": 1,
     "branch_load": "sequential"
+  },
+  "confidence": {
+    "log_odds_threshold": 6.0
   },
   "fragility_dropped": null
 }
