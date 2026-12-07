@@ -112,15 +112,7 @@ The prototype branches every near-tie up to a gap of 0.5 once. A gate with any s
 
 #### Fit ([`analysis/fragility/results.md`](../../analysis/fragility/results.md))
 
-- The smallest setting that flags build-warnings, the only pilot edge known to flip, and no other is a gap of 0 with a branch limit of 1: branch only the first exact tie.
-- Wider settings also flag review-approve and smoke-tests-pass, which never flipped.
-- Build-warnings' branches were compared with the eight lock-in points of [Experiment 5](../experiments/05-reasoning-under-load.md), the tokens where the load runs' minority answers committed to the other verdict:
-    - Tokens 8, 22, 49 and 51: the branch made the same swap of words and reached the opposite verdict.
-    - Token 30: the same swap, and the same verdict.
-    - Token 63: a near-tie between other words, and the same verdict.
-    - Tokens 47 and 50: not near-ties on the pinned answer, because those lock-ins lie on answers whose earlier tokens differ from it.
-- Branches on the pinned server and on the busy server gave the same flags, so P4's branches run on the pinned server, where they repeat exactly.
-- One check costs one branch per near-tie branched, about 40 generated tokens each.
+The fitting rule takes the smallest setting that flags build-warnings, the only pilot edge known to flip, and no other pilot edge. The fitted setting branches only the first exact tie, on the pinned server. The fit, the comparison of build-warnings' branches with the lock-in points of [Experiment 5](../experiments/05-reasoning-under-load.md), and the branch-server probe are reported once, in [Experiment 7's Gate Fit section](../experiments/07-instability-predictors.md#gate-fit).
 
 ADR 0006 drops P4 if its branches do not reproduce the lock-in points. P4 is kept, on the reading in [Learnings](#learnings).
 
@@ -176,7 +168,7 @@ Six problems surfaced while building this milestone. Each changed the code, the 
 1. The probability of a no verdict was first computed as 1 minus the probability of yes. The model can produce a third token at the verdict, so the two do not sum to 1. Records now store both probabilities, and a test uses three outcomes.
 2. Review found that branch records did not say which load their first answer was asked under, so a report could mix branches of pinned and busy answers. Each branch now records its source load, and every reader filters on it.
 3. A file was moved into the checkout that calibration was running from, which would have marked later runs as run on modified code. It was removed within a minute, and long runs now run from a worktree of their own.
-4. The lock-in check was first read by position. The load runs' lock-ins lie on many different answers, and a branch from one answer can only test the points on its own path. Compared by the words swapped, the branches reproduced the lock-ins on the pinned answer's path at tokens 8, 22, 49 and 51, and not at token 30. This page records that reading as the reason P4 is kept, with the miss at token 30 stated.
+4. The lock-in check was first read by position. The load runs' lock-ins lie on many different answers, and a branch from one answer can only test the points on its own path. Compared by the words swapped, the branches reproduced every lock-in on the pinned answer's path but one. This page records that reading as the reason P4 is kept, with the one miss stated in Experiment 7.
 5. Branching each corpus edge's first answer failed on the first answer with no exact tie, because the run log refuses a run of no calls. Such an answer is now skipped, P4 passes it, and tests cover both.
 6. The VM became unreachable during the busy-server probe of the pilot branches. The interrupted check stays in the run log as it ended, and that edge was branched again once the VM was back.
 

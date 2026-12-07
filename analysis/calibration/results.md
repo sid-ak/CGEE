@@ -80,9 +80,6 @@ Read from the records above, the manifests they name, and `data/run_log.jsonl`.
 | GPU | NVIDIA A40, 46068 MiB, driver 620.70.06 |
 | Software | Python 3.12.3, vLLM 0.34.0, PyTorch 2.14.0+cu130, Transformers 5.22.2, Triton 3.8.0 |
 | Serving manifest | `configs/serving_environment.yaml` |
-| Machine | cgee-serve: Ubuntu 24.04.5 LTS, kernel 6.8.0-151-generic, 8 vCPUs, 32 GB RAM |
-| GPU | NVIDIA A40, 46068 MiB, driver 620.70.06 |
-| Software | Python 3.12.3, vLLM 0.34.0, PyTorch 2.14.0+cu130, Transformers 5.22.2, Triton 3.8.0 |
 | Batch size | 1, 16 |
 | Seed and temperature | seed 0, temperature 0.0 |
 | Runs | 58 runs, 58 logged as completed. Code commits: `5f43879` (38), `ff47e30` (20). Runs with uncommitted changes: 0. |

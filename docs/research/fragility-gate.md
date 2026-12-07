@@ -1,6 +1,6 @@
 # Per-Edge Fragility Gate
 
-The per-edge fragility gate is a proposed way for CGEE to decide which routing decisions to trust. It checks, from the first answer, whether the decision is fragile: whether a word the model was torn over, chosen the other way, would have led to the opposite verdict. A robust decision is accepted. A fragile one is not acted on blindly: it is escalated, and the word it hinges on is recorded. [ADR 0006](../decisions/0006-gate-mechanism.md) adopts it as a second gated policy, P4, alongside the instability-gated fallback. Its prototype was tested on the pilot edges in Milestone 3, with the results summarized under [Limits and Open Questions](#limits-and-open-questions). This page describes what it is and why the experiments point to it. The [Proposal Drift](proposal-drift.md#gate-mechanism) page records how it departs from the proposal.
+The per-edge fragility gate is a proposed way for CGEE to decide which routing decisions to trust. It checks, from the first answer, whether the decision is fragile: whether a word the model was torn over, chosen the other way, would have led to the opposite verdict. A robust decision is accepted. A fragile one is not acted on blindly: it is escalated, and the word it hinges on is recorded. [ADR 0006](../decisions/0006-gate-mechanism.md) adopts it as a second gated policy, P4, alongside the instability-gated fallback. Its prototype was tested on the pilot edges in Milestone 3, as [Limits and Open Questions](#limits-and-open-questions) notes. This page describes what it is and why the experiments point to it. The [Proposal Drift](proposal-drift.md#gate-mechanism) page records how it departs from the proposal.
 
 ## The Problem It Addresses
 
@@ -69,10 +69,4 @@ The proposal's instability-gated fallback measures each edge's flip rate offline
 
 - A branch changes one word. A flip that needs two near-ties to go the other way is not caught by single branches.
 - It needs more of the serving stack than repeated calls do, as the [preconditions of ADR 0006](../decisions/0006-gate-mechanism.md#preconditions) set out.
-- The prototype on the pilot edges ([results](../../analysis/fragility/results.md), [Experiment 7](../experiments/07-instability-predictors.md#gate-fit)):
-    - Branching only the first exact tie, a near-tie gap of 0 and a branch limit of 1, flags build-warnings and no other pilot edge.
-    - Wider settings also flag review-approve and smoke-tests-pass, which never flipped: each has one branch, at a gap of 0.375 or 0.5, that reaches the other verdict.
-    - Build-warnings' branches reach the opposite verdict at four of the load runs' lock-in points, tokens 8, 22, 49 and 51, and the same verdict at token 30. The other lock-ins lie on answers whose earlier tokens differ from the pinned answer.
-    - Branches on the pinned and the busy server gave the same flags.
-    - A check costs one branch per near-tie branched, about 40 generated tokens each.
-- The setting is fitted on one edge known to flip, so it is narrow. On the corpus, it flags none of the 18 edges' first busy answers, and none of them flipped in calibration, so the corpus has not yet shown whether it flags edges that do flip.
+- Its prototype was fitted on the pilot edges, where one edge is known to flip, so its setting is narrow. The fit and the comparison with the load runs' lock-in points are in [Experiment 7](../experiments/07-instability-predictors.md#gate-fit). On the corpus no edge flipped in calibration, so the corpus has not yet shown whether it flags edges that do flip.

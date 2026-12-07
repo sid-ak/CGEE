@@ -241,3 +241,27 @@ def test_p4_refuses_an_answer_with_a_near_tie_but_no_branches(tmp_path: Path) ->
     (tmp_path / "branches").mkdir()
     with pytest.raises(ValueError, match="no branches"):
         p4_flags(tmp_path / "branches", cells, ["smoke-tests-pass"], 0.0, 1, Load.SEQUENTIAL)
+
+
+def test_p4_refuses_branches_made_at_a_narrower_gap(tmp_path: Path) -> None:
+    """Branched up to gap 0 but read at 0.25: the near-tie at 0.25 has no branch, so the flag is refused."""
+    busy = busy_record({1: 0.25, 3: 0.0})
+    records_dir = tmp_path / "records"
+    records_dir.mkdir()
+    (records_dir / "busy.jsonl").write_text(busy.model_dump_json() + "\n", encoding="utf-8")
+    ask = branching_ask({"<rival1>": "no", "<rival3>": "yes"})
+    check_edge(
+        SMOKE_EDGE,
+        records_dir,
+        tmp_path / "branches",
+        tmp_path / "log.jsonl",
+        max_gap=0.0,
+        ask=ask,
+        source_load=Load.CONSTANT,
+    )
+    cells = {("smoke-tests-pass", Load.CONSTANT, AnswerFormat.REASONING): [busy]}
+    assert p4_flags(tmp_path / "branches", cells, ["smoke-tests-pass"], 0.0, 1, Load.SEQUENTIAL) == {
+        "smoke-tests-pass": False
+    }
+    with pytest.raises(ValueError, match=r"positions \[1\]"):
+        p4_flags(tmp_path / "branches", cells, ["smoke-tests-pass"], 0.25, 0, Load.SEQUENTIAL)
