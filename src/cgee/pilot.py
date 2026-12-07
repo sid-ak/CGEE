@@ -290,6 +290,13 @@ def answer_fields(
     }
 
 
+def manifest_for_load(load: Load) -> str:
+    """Return the manifest of the server a load runs on: the pinned one when sequential, else the pilot's."""
+    if load == Load.SEQUENTIAL:
+        return MANIFEST_PATH
+    return PILOT_MANIFEST_PATH
+
+
 def run_metadata(settings: ServerSettings, manifest_path: str) -> RunMetadata:
     """Return what a record was made under: the model, the server manifest and the request settings."""
     return RunMetadata(

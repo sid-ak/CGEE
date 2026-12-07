@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from typing import Callable
 
 from cgee.fragility import branch_body, branched_fields, near_ties, tie_order
-from cgee.pilot import MAX_TOKENS, PILOT_MANIFEST_PATH, answer_fields, pilot_prompt, run_metadata
+from cgee.pilot import MAX_TOKENS, answer_fields, manifest_for_load, pilot_prompt, run_metadata
 from cgee.predictors import verdict_log_odds
 from cgee.replay import ask_server, snapshot_hash
 from cgee.schemas import (
@@ -35,8 +35,9 @@ from cgee.schemas import (
     ModelCall,
     Policy,
     Votes,
+    count_votes,
 )
-from cgee.serving import MANIFEST_PATH, ServerSettings, build_chat_request
+from cgee.serving import ServerSettings, build_chat_request
 
 # Most likely tokens kept at every token of a first or resampled answer, as in calibration.
 ALTERNATIVES = 5
@@ -83,21 +84,6 @@ def ask_answers(edge: dict, settings: ServerSettings, ask_call: AskCall, role: C
         fields = ask_call(answer_body(edge, settings))
         calls.append(ModelCall(role=role, **fields))
     return calls
-
-
-def tally(resamples: list[ModelCall]) -> Votes:
-    """Return the vote of the resampled answers: how many said yes, no, and gave no verdict."""
-    holds = 0
-    fails = 0
-    no_verdict = 0
-    for call in resamples:
-        if call.verdict is True:
-            holds += 1
-        elif call.verdict is False:
-            fails += 1
-        else:
-            no_verdict += 1
-    return Votes(holds=holds, fails=fails, no_verdict=no_verdict)
 
 
 def settled_decision(votes: Votes, margin: int) -> bool | None:
@@ -188,7 +174,7 @@ def decide(
             margin = config.instability.settlement_margin
             resamples = ask_answers(edge, settings, ask_call, CallRole.RESAMPLE, k)
             calls += resamples
-            votes = tally(resamples)
+            votes = count_votes(resamples)
             decision = settled_decision(votes, margin)
             branch = GateBranch.SETTLED
             if decision is None:
@@ -218,10 +204,7 @@ def decide(
         prompt_tokens += call.prompt_tokens
         completion_tokens += call.completion_tokens
         latency_ms += call.latency_ms
-    manifest_path = PILOT_MANIFEST_PATH
-    if load == Load.SEQUENTIAL:
-        manifest_path = MANIFEST_PATH
-    run = run_metadata(settings, manifest_path)
+    run = run_metadata(settings, manifest_for_load(load))
     if config is not None:
         run = run.model_copy(update={"gate_config_id": config.config_id})
     record = {

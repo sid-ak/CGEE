@@ -122,18 +122,17 @@ The executor walks a DOT pipeline from its start node to its exit. A routing nod
 
 - The corpus edges took one route under every policy.
 - On build-warnings, P1 flipped 3 times in 10. P5 voted on every decision and flipped once. P4 escalated the 7 decisions whose first answer said yes and accepted the 3 that said no.
-- P5 costs about 4 calls per decision on the two corpus edges whose answers sit below its cutoff, with nothing to correct there.
+- P5 costs 3 to 4 calls per decision on the two corpus edges whose answers mostly sit below its cutoff, with nothing to correct there.
 - The final runs take about 6 hours of server time, half the protocol's estimate. The pilot's four corrections for protocol version 2 are in the [protocol](../protocol_v1.md#corrections-for-version-2).
 
 ## Learnings
 
-Five problems surfaced while building this milestone. Each one changed the code or a document.
+Four problems surfaced while building this milestone. Each one changed the code or a document.
 
 1. ADR 0008 first fixed P5's cutoff at 5, from shares rounded to two decimals. One build-warnings answer of 250 sits at 5.12, so the stated rule gave 6. Review caught it, and the counts in the record are now counts of exceptions.
 2. The same count put build-warnings among Experiment 9's 27 edges, which it is not: 2 of 28 edges flip.
 3. The pilot's first busy run built background timelines while background requests were still running, and the record format needs their finish times. Tests on recorded answers could not catch it, because those answers carried complete timelines. The fix waits for those requests to finish, and one live call checked it before the run.
-4. The repository requires every records file in `data/` to come from a logged run with a unique ID. The pilot's branch step reused the busy step's run ID, and the executor's first dry run wrote an unlogged trace. The branch step now takes its own ID, and the four branch runs were renamed in the log and records with a note on each entry. The executor now logs each decision as a run, and the dry run was run again.
-5. The fragility report's fit checked only edges with branches, so an edge known to flip but with nothing to branch could be left out. It now checks every edge named, and refuses an unknown one.
+4. The repository requires every records file in `data/` to come from a logged run with a unique ID. The pilot's branch step reused the busy step's run ID, and the executor's first dry run wrote an unlogged trace. The branch step now takes its own ID. The four branch runs with repeated IDs were first renamed in place, and review pointed out that raw records are never edited, so they were removed and the branch step run again. The executor now logs each decision as a run, and the dry run was run again.
 
 ## Try It Out
 

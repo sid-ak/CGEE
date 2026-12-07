@@ -25,13 +25,13 @@ from pathlib import Path
 
 from cgee.pilot import (
     MAX_TOKENS,
-    PILOT_MANIFEST_PATH,
     BackgroundLoad,
     answer_fields,
     ask_server,
     find_verdict,
     idle_gaps,
     load_pilot_settings,
+    manifest_for_load,
     pilot_prompt,
     read_records,
     run_metadata,
@@ -40,7 +40,7 @@ from cgee.pilot import (
 from cgee.replay import load_edge, new_run_id, snapshot_hash, started_entry
 from cgee.run_log import RUN_LOG_PATH, record_run
 from cgee.schemas import AnswerCall, AnswerFormat, BranchRecord, DecisionRecord, Load
-from cgee.serving import MANIFEST_PATH, ServerSettings, build_chat_request, load_server_settings
+from cgee.serving import ServerSettings, build_chat_request, load_server_settings
 
 # The widest gap branched by default: four steps of 0.125, twice the widest gap at which a locked-in
 # answer chose its token in the reproduction pilot.
@@ -147,9 +147,7 @@ def build_branch_record(
     )
     continuation_tokens = len(fields["answer_tokens"])
     fields = branched_fields(first, tie, fields)
-    manifest_path = PILOT_MANIFEST_PATH
-    if load == Load.SEQUENTIAL:
-        manifest_path = MANIFEST_PATH
+    manifest_path = manifest_for_load(load)
     record = {
         "run_id": run_id,
         "edge_id": edge["edge_id"],
@@ -217,10 +215,9 @@ def check_edge(
         return None
     if load == Load.SEQUENTIAL:
         settings = load_server_settings()
-        manifest = MANIFEST_PATH
     else:
         settings = load_pilot_settings()
-        manifest = PILOT_MANIFEST_PATH
+    manifest = manifest_for_load(load)
     run_id = new_run_id(f"fragility-{edge['edge_id']}-from-{source_load.value}-{load.value}")
     output_path = output_dir / f"{run_id}.jsonl"
     started = started_entry(run_id, "cgee.fragility", edge, edge_path, len(ties), output_path, manifest)

@@ -438,6 +438,21 @@ class PilotRecord(AnswerCall):
         return self
 
 
+def count_votes(resamples: list) -> "Votes":
+    """Return the vote of resampled answers: how many said yes, how many no, and how many gave no verdict."""
+    holds = 0
+    fails = 0
+    no_verdict = 0
+    for call in resamples:
+        if call.verdict is True:
+            holds += 1
+        elif call.verdict is False:
+            fails += 1
+        else:
+            no_verdict += 1
+    return Votes(holds=holds, fails=fails, no_verdict=no_verdict)
+
+
 class CallRole(str, Enum):
     """Why a model call was made within one routing decision."""
 
@@ -615,21 +630,11 @@ class DecisionRecord(StrictModel):
         if CallRole.RESAMPLE in later_roles and self.policy == Policy.FRAGILITY_GATED:
             problems.append("a fragility-gated decision has no resampled calls")
         if self.votes is not None:
-            resamples = 0
-            holds = 0
-            fails = 0
+            resamples = []
             for call in self.calls[1:]:
                 if call.role == CallRole.RESAMPLE:
-                    resamples += 1
-                    if call.verdict is True:
-                        holds += 1
-                    if call.verdict is False:
-                        fails += 1
-            if (holds, fails, resamples - holds - fails) != (
-                self.votes.holds,
-                self.votes.fails,
-                self.votes.no_verdict,
-            ):
+                    resamples.append(call)
+            if count_votes(resamples) != self.votes:
                 problems.append("votes count the resampled calls' verdicts")
         if self.calls:
             first = self.calls[0]
@@ -765,7 +770,9 @@ class GateConfig(StrictModel):
                 or self.fragility_dropped is not None
                 or self.confidence is not None
             ):
-                problems.append("instability, fragility and fragility_dropped belong to version 2 and later")
+                problems.append(
+                    "instability, fragility, fragility_dropped and confidence belong to version 2 and later"
+                )
             if not problems:
                 if self.band_lower >= self.band_upper:
                     problems.append("band_lower must be below band_upper")
