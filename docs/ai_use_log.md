@@ -476,7 +476,7 @@ Claude Code (Claude Opus 5.5) did the following:
 - At the researcher's direction to keep testing the proposal's confidence gate, explained why build-warnings flips: its question turns on whether a build with warnings is "clean", and the verdict is decided by tied words early in the reasoning.
 - Drafted a boundary set of 24 edges in four evidence steps. At the researcher's questions, cut it to the edges between the ends, then to one variant per condition with a 10-replay first stage. Registered it as Experiment 8, added the `boundary` edge role and `scripts/boundary_edges.py`, and ran the busy arm. At the researcher's direction, skipped the pinned arm and recorded the amendment before analysis. One of six edges flipped.
 - Registered Experiment 9, three narrower variants testing whether a single borderline item under an unsettled word makes a condition flip, and ran it. None flipped, and the hypothesis was dropped.
-- Counted the verdict log-odds of every busy answer outside the registered tests: a cutoff of 5 gates every answer of the two flipping edges and about 11% of the others. At the researcher's approval, wrote ADR 0008, which fixes P5 at that cutoff before any final run, and added P5 to the protocol and the README.
+- Counted the verdict log-odds of every busy answer outside the registered tests. At the researcher's approval, wrote ADR 0008, which fixes P5's cutoff before any final run, and added P5 to the protocol and the README. The first count rounded shares to two decimals and so missed one build-warnings answer above 5; review caught it, and the cutoff became 6, which gates all 250 answers of the two flipping edges and 10.7% of the 980 others, counted exactly.
 
 Checks:
 

@@ -14,7 +14,7 @@ The study measures how often such decisions change from one run to the next on a
 - P2: instability-gated evaluation, which resamples the edges whose decisions changed in calibration.
 - P3: predicate-hardened evaluation, with each condition rewritten as a typed predicate.
 - P4: fragility-gated evaluation, which checks whether a near-tie in an answer leads to the opposite verdict.
-- P5: confidence-gated evaluation, which resamples an answer whose verdict is less than 99.3% likely.
+- P5: confidence-gated evaluation, which resamples an answer whose verdict is less than 99.75% likely.
 
 The procedure, replay counts and metrics are in the [evaluation protocol](docs/protocol_v1.md). The measured constructs are repeatability, cost and expressiveness. Decision correctness is out of scope.
 

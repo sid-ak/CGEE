@@ -33,7 +33,7 @@ Each policy decides one transition: one edge evaluated against its snapshot.
 | P2, instability-gated | One reasoning answer. When the edge's calibration flip rate is above the threshold, k more answers are asked and the route is the majority of those k. When the majority does not lead by the settlement margin, the transition escalates | 1, or 1 + k |
 | P3, predicate-hardened | The edge's typed-predicate rewrite evaluated over the snapshot's typed state, with no model call | 0 |
 | P4, fragility-gated | One reasoning answer. At each near-tie before its verdict, up to the branch limit, the answer is completed from the other token. When any branch reaches the opposite verdict, the transition escalates | 1 + one partial completion per branch |
-| P5, confidence-gated | One reasoning answer. When its verdict log-odds are below 5, k more answers are asked and the route is their majority, as in P2. Added by [ADR 0008](decisions/0008-confidence-gated-policy.md) | 1, or 1 + k |
+| P5, confidence-gated | One reasoning answer. When its verdict log-odds are below 6, k more answers are asked and the route is their majority, as in P2. Added by [ADR 0008](decisions/0008-confidence-gated-policy.md) | 1, or 1 + k |
 
 Details fixed here:
 
@@ -77,7 +77,7 @@ The final runs (step 11) replay every corpus edge 50 times under each of P1, P2,
 Expected volume, before T15 re-estimates it:
 
 - Calibration: 950 replays in stage 1 and 1,050 in stage 2 if 7 edges reach it, about 2,000 on the busy server, and 76 on the pinned arm.
-- Final runs: 2,250 first answers: 600 for each of P1, P2 and P4, 300 for the negative controls and 150 for the positive control. P2 adds about 1,750 resamples with k = 5 on 6 gated corpus edges and the positive control. P4 adds about 5,200 partial completions with 8 branches per answer. P5, added by ADR 0008, adds 650 first answers and, at the rate its threshold gated in calibration, about 600 resamples with k = 3.
+- Final runs: 2,250 first answers: 600 for each of P1, P2 and P4, 300 for the negative controls and 150 for the positive control. P2 adds about 1,750 resamples with k = 5 on 6 gated corpus edges and the positive control. P4 adds about 5,200 partial completions with 8 branches per answer. P5, added by ADR 0008, adds 650 first answers and, at the rates its threshold gated in calibration, about 430 resamples with k = 3: 15.7% of the corpus answers and every positive-control answer.
 - In [Experiment 5](experiments/05-reasoning-under-load.md), build-warnings' two constant-load stages took 248 seconds for 50 reasoning replays and 735 seconds for 150, about 5 seconds each, by the run log. At that rate, and with a partial completion taking about half as long, the runs take about 12 hours of server time.
 
 ## Metrics
