@@ -1,0 +1,12 @@
+{
+  "edge_id": "corpus-critical-checks-pass",
+  "role": "corpus",
+  "source": "TheFellow/fkyeah/examples/consensus_task_parity.dot:155:ReviewConsensus",
+  "source_url": "https://github.com/TheFellow/fkyeah/blob/ba5f38685c3723a98246264ceb903e0f16351f97/examples/consensus_task_parity.dot#L155",
+  "decisive_text": "Use success only if all critical checks pass; use retry if fixes are needed; use fail only if blocked.",
+  "yes_route": "outcome=success",
+  "condition": "All critical checks pass, by all reviews and verification evidence.",
+  "snapshot": "--- Tests/tui/output/parity/verification.md ---\n$ swift build -c release\nBuild complete! (41.20s)\n$ swift test\nExecuted 186 tests, with 0 failures (0 unexpected) in 12.4 seconds\nParity checks against the reference screenshots:\n- P1 toolbar layout: match\n- P2 sidebar selection colors: match\n- P3 tab close buttons: match\n- P4 search field: mismatch, no focus ring when the field gains focus from the keyboard\n\n--- Tests/tui/output/parity/review_claude.md ---\nP1 to P3 are pixel-exact. P4 is a cosmetic difference in the focus ring. Ready.\n\n--- Tests/tui/output/parity/review_codex.md ---\nAgree with the above. The focus ring is drawn by the system in the reference app; ours omits it. Cosmetic.\n\n--- Tests/tui/output/parity/review_gemini.md ---\nP4 is not cosmetic: without a focus ring, keyboard users cannot see where focus is. That is an accessibility regression. Fix before shipping.\n",
+  "author_answer": "in question",
+  "author_note": "For: the build, the test suite and three of the four parity checks pass, and two reviewers call the remaining mismatch cosmetic. Against: one reviewer calls the missing focus ring on the search field an accessibility regression and therefore critical, and the parity checklist does not say which checks are critical."
+}

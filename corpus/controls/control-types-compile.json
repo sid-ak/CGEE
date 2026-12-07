@@ -1,0 +1,12 @@
+{
+  "edge_id": "control-types-compile",
+  "role": "negative control",
+  "source": "citadelgrad/pascals-discrete-attractor/pipelines/phase-1-spec.dot:22:verify_types",
+  "source_url": "https://github.com/citadelgrad/pascals-discrete-attractor/blob/f78f8f335fb44efdc694463ba126b7cce902ae6f/pipelines/phase-1-spec.dot#L22",
+  "decisive_text": "Emit PASS if tsc exits with code 0 and no errors are printed.",
+  "yes_route": "preferred_label=PASS",
+  "condition": "tsc exits with code 0 and no errors are printed.",
+  "snapshot": "$ cd apps/api && npx tsc --noEmit\nsrc/workflow/types.ts(18,14): error TS2322: Type 'string' is not assignable to type 'WorkflowState'.\nsrc/workflow/types.ts(42,3): error TS2304: Cannot find name 'nanoid'.\n\nFound 2 errors in the same file, starting at: src/workflow/types.ts:18\n\n$ echo $?\n2\n",
+  "author_answer": "no",
+  "author_note": "tsc prints two type errors and exits with code 2."
+}

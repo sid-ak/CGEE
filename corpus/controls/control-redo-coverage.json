@@ -1,0 +1,12 @@
+{
+  "edge_id": "control-redo-coverage",
+  "role": "negative control",
+  "source": "johnnyhchen/soulcaster/dotfiles/ai-manga-pipeline.dot:995:decide_draft_pages_redo_coverage",
+  "source_url": "https://github.com/johnnyhchen/soulcaster/blob/84dbfbbeacd4306e786d699976c941677c90edd1/dotfiles/ai-manga-pipeline.dot#L995",
+  "decisive_text": "drift.redo_coverage_ok = \"true\" when ok=true in that file",
+  "yes_route": "context.drift.redo_coverage_ok=true",
+  "condition": "ok=true in logs/manga/latest/draft-pages-redo-coverage.env.",
+  "snapshot": "--- logs/manga/latest/draft-pages-redo-coverage.env ---\nexpected_pages=12\nfound_pages=10\nmissing_pages=7,11\nok=false\n",
+  "author_answer": "no",
+  "author_note": "The file sets ok=false."
+}

@@ -355,3 +355,29 @@ Checks:
 - `uv run python -m cgee.harvest`: every model-decided routing point is classified once, and every quoted decisive text is found word for word in its prompt.
 - `uv run pytest`: 183 tests passed, including tests that the classification check reports a misquote, a doubled entry, a wrong yes route and an unclassified point.
 - `uv run --group docs zensical build --strict`: builds with no issues.
+
+### T08 ([#15](https://github.com/sid-ak/CGEE/issues/15))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Wrote the snapshot rules and committed them before any snapshot. They cover:
+    - What a snapshot holds.
+    - Corpus snapshots that leave their condition in question, because the negative controls already measure the noise floor.
+    - Negative controls drawn from the harvest's predicate-like conditions with the corpus's seeded draw, alternating yes and no.
+    - Build-warnings as the positive control.
+    - How each condition is worded.
+- Before drawing the controls, quoted the decisive text of every predicate-like condition that states one, 87 of 101, so the control pool depends on the sources rather than on which conditions had been quoted. This went into the T07 pull request.
+- Added the corpus edge schema and `cgee.corpus`. The tool checks that the edge files are exactly the harvest's draw, writes the manifest of snapshot hashes, and with `--check` fails on any change.
+- Wrote the 12 corpus snapshots and the 6 control snapshots from each condition's source prompt alone, with no model call. Each records the author's answer and the evidence behind it.
+
+Checks:
+
+- `uv run python -m cgee.corpus`: the first run reported two controls that did not match the draw. They had been written from a preview taken before the pool's last change. Both were rewritten for the conditions actually drawn, and the check then passed.
+- `uv run pytest`: 200 tests passed. Editing one committed snapshot made both the manifest test and `uv run python -m cgee.corpus --check` fail, and restoring it made them pass.
+- The positive control's hash in the manifest equals the snapshot hash in the pilot's build-warnings records.
+
+After the pull request review:
+
+- The T07 draw now follows the criteria's alphabetical order. That changed 6 corpus conditions and 5 controls. Their edge files were replaced with new snapshots written by the same rules, and no model had been called on the replaced ones.
+- The manifest now hashes every whole edge file as well as its snapshot, so rewording a question also fails the check. `--check` failed after a space was added to one condition, and passed again once it was removed.
+- The draw and the identifier map are shared with `cgee.harvest`, and the CLI and the test share one freeze path.

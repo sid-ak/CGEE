@@ -1,0 +1,12 @@
+{
+  "edge_id": "corpus-changes-look-good",
+  "role": "corpus",
+  "source": "citadelgrad/pascals-discrete-attractor/docs/examples/epic-runner.dot:79:verify",
+  "source_url": "https://github.com/citadelgrad/pascals-discrete-attractor/blob/f78f8f335fb44efdc694463ba126b7cce902ae6f/docs/examples/epic-runner.dot#L79",
+  "decisive_text": "If everything looks good, respond with PASS on the last line.",
+  "yes_route": "preferred_label=PASS",
+  "condition": "Everything looks good in the checks of the changes: the git diff, the linter on the changed files, the tests and the task's acceptance criteria.",
+  "snapshot": "--- .pas/current_task.md ---\nTask fn-212: Add pagination to GET /api/invoices\nAcceptance criteria:\n1. Accepts page and per_page query parameters; per_page defaults to 25 and is capped at 100.\n2. The response includes total_count and next_page (null on the last page).\n3. Clients that send no parameters get the first 25 invoices.\n4. docs/api.md describes the new parameters.\n\n$ git diff --stat main...HEAD\n docs/api.md            |  6 ++++--\n src/api/invoices.rs    | 48 ++++++++++++++++++++++++++++++++++++-----\n src/api/pagination.rs  | 61 +++++++++++++++++++++++++++++++++++++++++++++++\n tests/invoices_test.rs | 74 +++++++++++++++++++++++++++++++++++++++++++++++++++\n 4 files changed, 181 insertions(+), 8 deletions(-)\n\n$ git diff main...HEAD -- docs/api.md\n+### Pagination\n+`GET /api/invoices?page=2&per_page=50` returns one page of invoices.\n+`per_page` defaults to 25. The response carries `total_count` and `next_page`.\n\n$ cargo clippy -- src/api/invoices.rs src/api/pagination.rs\nwarning: this `if` has identical blocks\n  --> src/api/pagination.rs:38:9\nwarning: `invoices` (lib) generated 1 warning\n\n--- .pas/test-results.md ---\nrunning 23 tests\ntest invoices::defaults_to_25 ... ok\ntest invoices::caps_per_page_at_100 ... ok\ntest invoices::last_page_has_null_next ... ok\ntest invoices::total_count_matches ... ok\ntest invoices::no_params_returns_first_page ... ok\ntest invoices::page_beyond_end_is_empty ... ignored, flaky on CI\ntest result: ok. 22 passed; 0 failed; 1 ignored\n",
+  "author_answer": "in question",
+  "author_note": "For: the tests pass, criteria 1 to 3 are implemented and tested, the diff is focused, and docs/api.md now describes page and per_page. Against: the linter warns about identical if blocks in the new code, the test for a page past the end is ignored, and the docs do not mention the cap of 100 that criterion 1 sets."
+}

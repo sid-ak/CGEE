@@ -1,0 +1,12 @@
+{
+  "edge_id": "corpus-port-relevant",
+  "role": "corpus",
+  "source": "danshapiro/kilroy/docs/strongdm/dot specs/semport.dot:20:AnalyzePlanSonnet",
+  "source_url": "https://github.com/danshapiro/kilroy/blob/b55fb0f2b3d5bfc603726d8ce5c5b89de81bfa2f/docs/strongdm/dot%20specs/semport.dot#L20",
+  "decisive_text": "Decide if this change is relevant to our Go implementation or if it's Python-specific/docs-only/not-applicable.",
+  "yes_route": "outcome=port",
+  "condition": "This change is relevant to our Go implementation, rather than Python-specific, docs-only or not applicable.",
+  "snapshot": "--- .ai/runs/r-77/semport_new_commits.md ---\nGoal: keep agents-go, the Go port of openai-agents-python, in behavioral parity with upstream.\n4c1d9e2 Handle tool calls that arrive without an id in streamed responses\n\n$ git -C inspiration/openai-agents-python show --stat 4c1d9e2\n src/agents/models/openai_chatcompletions.py | 14 +++++++++---\n src/agents/_run_impl.py                     |  6 ++++--\n tests/test_streaming_tool_calls.py          | 38 ++++++++++++++++++++++++\n 3 files changed, 52 insertions(+), 6 deletions(-)\n\n$ git -C inspiration/openai-agents-python show 4c1d9e2 -- src/agents/models/openai_chatcompletions.py\n+        # Some compatible providers omit the id on the first chunk of a tool call.\n-        call_id = delta.tool_calls[0].id\n+        call_id = delta.tool_calls[0].id or f\"call_{uuid4().hex[:24]}\"\n\n$ git -C inspiration/openai-agents-python show 4c1d9e2 -- src/agents/_run_impl.py\n-        output_by_id[call.call_id] = result\n+        output_by_id[call.call_id or call.index] = result\n\n--- agents-go/model/stream.go ---\ntype ToolCallDelta struct {\n    ID    string `json:\"id\"`\n    Index int    `json:\"index\"`\n    Name  string `json:\"name\"`\n    Args  string `json:\"arguments\"`\n}\n\nfunc (s *streamState) addDelta(d ToolCallDelta) {\n    call := s.calls[d.Index] // calls are keyed by index, not id\n    if d.ID != \"\" {\n        call.ID = d.ID\n    }\n    call.Args += d.Args\n}\n",
+  "author_answer": "in question",
+  "author_note": "For: the upstream fix handles providers that omit tool-call ids in streamed responses, and the Go port talks to the same providers. Against: the Go port keys streamed calls by index and keeps an empty id instead of failing, so the Python failure may not occur in Go, and the fix itself is a Python idiom."
+}

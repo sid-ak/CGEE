@@ -1,0 +1,12 @@
+{
+  "edge_id": "corpus-semantic-fidelity",
+  "role": "corpus",
+  "source": "danshapiro/kilroy/demo/rogue/rogue-fast.dot:102:verify_fidelity",
+  "source_url": "https://github.com/danshapiro/kilroy/blob/b55fb0f2b3d5bfc603726d8ce5c5b89de81bfa2f/demo/rogue/rogue-fast.dot#L102",
+  "decisive_text": "Report outcome=success if semantic review passes; otherwise report outcome=fail with failure_reason and details.",
+  "yes_route": "outcome=success",
+  "condition": "The semantic fidelity review of the Rust port against the original C source passes.",
+  "snapshot": "--- .ai/verify_fidelity.md (work in progress) ---\n1. Compared demo/rogue/original-rogue/*.c with demo/rogue/rogue-wasm/src/*.rs.\n\n2. Dungeon generation: rooms.c and rooms.rs place rooms on the same 3x3 grid; corridor carving and stair placement use the same calls. Match.\n3. Monster table: 26 entries, stats and flags match monster.c.\n   Leprechaun (L): C steals gold when rnd(100) < 50 (fight.c:211); Rust uses rng.range(0, 100) <= 50 (combat.rs:188).\n4. Combat math: to-hit table, damage dice and armor class formula match fight.c.\n5. Item tables: all potions, scrolls, rings, wands, weapons, armor and food match.\n6. RNG: same linear congruential formula and seed handling as main.c.\n7. Player systems: experience table matches. Hunger: C decrements food_left after the turn's actions (daemon.c:98); Rust decrements before them (player.rs:77).\n8. I/O bridge: every ncurses call used maps to an exported WASM function.\n9. Save/load: all game state serialized; localStorage round trip tested.\n10. www/index.html: 80x24 grid, monospace font, dark background. Present.\n",
+  "author_answer": "in question",
+  "author_note": "For: the dungeon generation, combat math, RNG, experience table and save format match the C source, and the HTML page meets the spec. Against: one monster's special ability triggers on a different roll than in C, and the hunger counter drops one tick earlier, both small but semantic differences in a port meant to be 1:1."
+}

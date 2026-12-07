@@ -21,6 +21,19 @@ The conditions come from a harvest of public Attractor-style pipelines:
 
 `uv run python -m cgee.harvest` regenerates both generated files from the sources and the classification. It stops with a list of problems if a model-decided routing point is not classified, or if a quoted decisive text is not in its source.
 
+## Frozen Edges
+
+The edges every run uses, written by the [Snapshot Rules](snapshot-rules.md):
+
+- [`edges/`](edges/): the 12 corpus edges, one file each, for the 12 conditions the harvest drew. Each snapshot leaves its condition in question.
+- [`controls/`](controls/): the 6 negative controls, real predicate-like conditions drawn from the harvest, each with a snapshot that settles it, three for yes and three for no.
+- The positive control, [`pilot/moderate-build-warnings.json`](pilot/moderate-build-warnings.json), unchanged.
+- [`manifest.json`](manifest.json): the SHA-256 of every snapshot, and one hash over the whole set. Generated.
+
+Each edge file follows the [corpus edge schema](../schemas/corpus_edge.schema.json). Beside the condition asked and its snapshot, it keeps the source's decisive text word for word, the route a yes answer takes, a link to the source, the author's answer and the evidence behind it.
+
+`uv run python -m cgee.corpus` checks that the edge files are exactly what the harvest drew and writes the manifest. `uv run python -m cgee.corpus --check` writes nothing and fails if any snapshot differs from the manifest, and a test runs the same check, so a changed snapshot fails the build.
+
 ## Other Edges
 
 `smoke/` holds one provisional edge used to check the serving setup and the replay runner end to end. It is not part of the study corpus. An edge file is JSON with three fields: `edge_id`, `condition` (the natural-language condition) and `snapshot` (the frozen pipeline state, as text). The snapshot hash in each decision record is the SHA-256 of `snapshot`.
