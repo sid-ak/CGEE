@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from cgee.executor import run_pipeline
+from cgee.policy_pilot import policy_route, report
 from cgee.replay import load_edge
 from cgee.runtime import decide
 from cgee.schemas import (
@@ -249,3 +250,22 @@ def test_executor_routes_each_condition_and_stops_at_review_on_escalation() -> N
 
     path, records = run_pipeline(graph, bindings, escalate)
     assert path[-1] == "review" and len(records) == 1
+
+
+def test_pilot_report_counts_routes_reviews_and_cost(tmp_path: Path) -> None:
+    """Two P1 decisions, yes and no, flip; a split P2 vote is a review; calls per decision are counted."""
+    yes = run(BUILD_WARNINGS, Policy.SINGLE_SHOT, recorded("build_warnings_unsure_yes"), None)
+    no = run(BUILD_WARNINGS, Policy.SINGLE_SHOT, recorded("build_warnings_no"), None, replay_index=1)
+    names = ("build_warnings_unsure_yes", "build_warnings_unsure_yes", "build_warnings_no")
+    review = run(
+        BUILD_WARNINGS,
+        Policy.INSTABILITY_GATED,
+        recorded(*names),
+        config(["pilot-moderate-build-warnings"], k=2),
+    )
+    assert policy_route(review) == "review"
+    lines = [yes.model_dump_json(), no.model_dump_json(), review.model_dump_json()]
+    (tmp_path / "cell.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    text = report(tmp_path)
+    assert "| pilot-moderate-build-warnings | single_shot | 2 | 1 / 1 / 0 / 0 | 1 | 1.000 | 1.00 |" in text
+    assert "| pilot-moderate-build-warnings | instability_gated | 1 | 0 / 0 / 0 / 1 | 0 |  | 3.00 |" in text
