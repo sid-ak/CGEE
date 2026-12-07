@@ -4,14 +4,14 @@ Records produced by runs. Every record in this folder, pilot runs included, is r
 
 | Folder | Contents |
 | --- | --- |
-| `raw/calibration/` | Control-edge sweep and single-shot baseline replays |
+| `raw/calibration/` | Calibration replays from `cgee.study`: every corpus edge and control under the single-shot policy, on the busy server under the constant load and on the pinned server, one records file per stage of a cell, each record a version 2 decision record |
 | `pilot/` | Reproduction pilot runs, one records file per cell, and `pilot/screening/` for the calls that placed each pilot edge in its closeness class |
 | `pilot_varied/` | The varied-load follow-up to the pilot, one records file per cell |
 | `pilot_high/` | The high-load run of one pilot edge, one records file per cell, each record with a timeline of its answer |
 | `pilot_constant/` | The constant-load run of the same edge, in the same layout as `pilot_high/` |
 | `pilot_reasoning/` | Reasoning answers of review-approve and build-warnings under the high and constant loads, one records file per stage of a cell, each record with the 5 most likely tokens at every answer token |
 | `pilot_verdict_first/` | Build-warnings answered verdict first under the constant load, with its quiet-server first call in `first_call/` |
-| `raw/final/` | Final runs of all three policies, 30 replays per edge |
+| `raw/final/` | Final runs of the policies, at the replay counts of the [evaluation protocol](../docs/protocol_v1.md) |
 | `smoke/` | Replays of the provisional smoke-test edge, which check the serving setup and the replay runner |
 | `run_log.jsonl` | The run log: every run attempted, completed or failed |
 

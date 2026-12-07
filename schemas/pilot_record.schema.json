@@ -170,7 +170,7 @@
       "type": "array"
     },
     "background_requests": {
-      "description": "Background requests in flight when this replay's request was sent: their output had started and had not finished.",
+      "description": "Background requests in flight when the request was sent: their output had started and had not finished.",
       "minimum": 0,
       "title": "Background Requests",
       "type": "integer"
@@ -192,7 +192,7 @@
       "title": "Background Timeline"
     },
     "completion_tokens": {
-      "description": "Generated tokens of the replay's request.",
+      "description": "Generated tokens of the request.",
       "minimum": 0,
       "title": "Completion Tokens",
       "type": "integer"
@@ -213,7 +213,7 @@
       "type": "string"
     },
     "latency_ms": {
-      "description": "Wall-clock time of the replay's request, in milliseconds.",
+      "description": "Wall-clock time of the request, in milliseconds.",
       "minimum": 0,
       "title": "Latency Ms",
       "type": "number"
@@ -228,7 +228,7 @@
       "type": "integer"
     },
     "prompt_tokens": {
-      "description": "Prompt tokens of the replay's request.",
+      "description": "Prompt tokens of the request.",
       "minimum": 0,
       "title": "Prompt Tokens",
       "type": "integer"
@@ -343,14 +343,6 @@
     }
   },
   "required": [
-    "run_id",
-    "edge_id",
-    "replay_index",
-    "recorded_at",
-    "load",
-    "answer_format",
-    "condition",
-    "snapshot_hash",
     "max_tokens",
     "answer_text",
     "answer_tokens",
@@ -360,6 +352,14 @@
     "prompt_tokens",
     "completion_tokens",
     "latency_ms",
+    "run_id",
+    "edge_id",
+    "replay_index",
+    "recorded_at",
+    "load",
+    "answer_format",
+    "condition",
+    "snapshot_hash",
     "run"
   ],
   "title": "PilotRecord",

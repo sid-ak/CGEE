@@ -403,3 +403,17 @@ Checks:
 - `uv run --group docs zensical build --strict`: builds with no issues.
 
 After the pull request review: the positive control's pilot figures are now given once, as minority shares, since the protocol's flip rate is a different statistic, and the procedure table's cells use sentences instead of semicolons.
+
+### T10 ([#17](https://github.com/sid-ak/CGEE/issues/17))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Merged the M2 pull requests into `dev` after their reviews were clean, tagged the frozen corpus `corpus-v1`, and closed M2 and its tasks, at the researcher's request.
+- Added version 2 of the decision record. It keeps every model call of a decision with its full answer, verdict, load, timeline and most likely tokens, so P2's votes and P4's branches fit the same shape later. A reasoning answer with no verdict is recorded with no decision. The fields a pilot record and a model call share moved into one base model.
+- Turned the pilot runner into a runner for both: the cell runner and the staging loop take a record kind that names the runs and picks the server settings and the records written.
+- Added `cgee.study`. The busy arm asks the constant load in two stages and always tops up the positive control. The pinned arm asks 3 reasoning answers and 1 verdict-first answer per edge. With no edges given, it asks the frozen corpus after checking it against its manifest.
+
+Checks:
+
+- `uv run pytest`: 214 tests passed. The pilot's tests passed unchanged after the refactor, and removing the positive control's top-up made its test fail.
+- Every one of the 2,817 pilot records and 30 smoke decision records on disk still validates against the changed models.

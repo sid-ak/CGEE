@@ -4,7 +4,7 @@ Machine-checkable definitions of the data the system reads and writes:
 
 | File | Format | Defined by |
 | --- | --- | --- |
-| `decision_record.schema.json` | One line of the append-only JSON Lines trace, written for every routing decision | `DecisionRecord` in `src/cgee/schemas.py` |
+| `decision_record.schema.json` | One line of the append-only JSON Lines trace, written for every routing decision. Version 2, written by the study, adds the load, the answer format and every model call with its full answer, timeline and most likely tokens | `DecisionRecord` and `ModelCall` in `src/cgee/schemas.py` |
 | `gate_config.schema.json` | The gate settings that calibration fits and the runtime gate reads | `GateConfig` in `src/cgee/schemas.py` |
 | `run_log_entry.schema.json` | One line of the append-only run log: a run starting or finishing | `RunLogEntry` (`RunStarted`, `RunFinished`) in `src/cgee/schemas.py` |
 | `corpus_edge.schema.json` | One frozen edge of the study: a harvested condition, the question asked, and its snapshot, for the corpus and the negative controls | `CorpusEdge` in `src/cgee/schemas.py` |
