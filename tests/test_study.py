@@ -80,6 +80,14 @@ def test_version_2_rules(changes: dict, message: str) -> None:
         DecisionRecord.model_validate(fields)
 
 
+def test_no_verdict_with_a_probability_is_named_as_such() -> None:
+    """A first answer with no verdict but a first probability is refused with a message saying so."""
+    fields = reasoning_record(None).model_dump()
+    fields["first_probability"] = 0.5
+    with pytest.raises(ValidationError, match="no verdict has no first_decision or first_probability"):
+        DecisionRecord.model_validate(fields)
+
+
 def test_record_round_trips_through_json() -> None:
     """A study record written as JSON reads back as the same record."""
     record = reasoning_record("yes")

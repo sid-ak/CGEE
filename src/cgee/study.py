@@ -95,12 +95,6 @@ def build_study_record(
         alternatives,
     )
     call = ModelCall(role=CallRole.FIRST, **fields)
-    # The probability of the deciding token: the token the verdict took.
-    probability = None
-    if call.yes_probability is not None:
-        probability = call.yes_probability
-        if call.verdict is False:
-            probability = 1 - call.yes_probability
     manifest_path = PILOT_MANIFEST_PATH
     if load == Load.SEQUENTIAL:
         manifest_path = MANIFEST_PATH
@@ -114,7 +108,7 @@ def build_study_record(
         "condition": edge["condition"],
         "snapshot_hash": snapshot_hash(edge["snapshot"]),
         "first_decision": call.verdict,
-        "first_probability": probability,
+        "first_probability": call.deciding_probability(),
         "gate_branch": GateBranch.SINGLE_SHOT,
         "decision": call.verdict,
         "inference_calls": 1,

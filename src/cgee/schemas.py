@@ -371,6 +371,17 @@ class AnswerCall(StrictModel):
         raise_if_problems(problems)
         return self
 
+    def deciding_probability(self) -> float | None:
+        """Return the probability of the verdict token the answer took: yes's for a yes, no's for a no.
+
+        Empty when the answer has no verdict.
+        """
+        if self.yes_probability is None:
+            return None
+        if self.verdict is False:
+            return 1 - self.yes_probability
+        return self.yes_probability
+
 
 def load_problems(load: Load, answer: AnswerCall) -> list[str]:
     """Return every way an answer's load fields contradict the load it was asked under."""
@@ -495,6 +506,7 @@ class DecisionRecord(StrictModel):
             problems.append("load, answer_format and calls belong to version 2 records only")
         # A version 2 first answer with no verdict leaves the decision empty.
         no_verdict = self.schema_version == 2 and bool(self.calls) and self.calls[0].verdict is None
+        # Version 2 checks a no-verdict first answer's empty fields itself, with its own message.
 
         if branch not in BRANCHES_BY_POLICY[self.policy]:
             problems.append(f"policy {self.policy.value} cannot produce gate branch {branch.value}")
@@ -572,12 +584,14 @@ class DecisionRecord(StrictModel):
             first = self.calls[0]
             if self.first_decision != first.verdict:
                 problems.append("first_decision is the first call's verdict")
-            if first.yes_probability is not None and self.first_probability is not None:
-                deciding = first.yes_probability
-                if first.verdict is False:
-                    deciding = 1 - first.yes_probability
-                if abs(self.first_probability - deciding) > 1e-9:
-                    problems.append("first_probability is the probability of the first call's verdict token")
+            deciding = first.deciding_probability()
+            if deciding is None:
+                if self.first_decision is not None or self.first_probability is not None:
+                    problems.append(
+                        "a first answer with no verdict has no first_decision or first_probability"
+                    )
+            elif self.first_probability is None or abs(self.first_probability - deciding) > 1e-9:
+                problems.append("first_probability is the probability of the first call's verdict token")
         return problems
 
     def expected_inference_calls(self) -> int | None:
