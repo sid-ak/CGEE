@@ -12,6 +12,8 @@ from cgee.harvest import (
     PREDICATE_LIKE,
     STATE,
     TOOL,
+    alphabetical,
+    candidate_source,
     check_classification,
     deciding_node,
     graphs_in_file,
@@ -179,9 +181,14 @@ def sources_of(entries: list[dict]) -> set[str]:
     """Return the sources the given entries come from."""
     sources = set()
     for entry in entries:
-        location = entry["points"][0].split(":")[0]
-        sources.add("/".join(location.split("/")[:2]))
+        sources.add(candidate_source(entry))
     return sources
+
+
+def test_sources_are_drawn_in_alphabetical_order_ignoring_case() -> None:
+    """A capitalized owner sorts among the lowercase ones, not before all of them."""
+    names = ["strongdm/product-page", "TheFellow/fkyeah", "brynary/attractor"]
+    assert alphabetical(names) == ["brynary/attractor", "strongdm/product-page", "TheFellow/fkyeah"]
 
 
 def test_corpus_takes_every_candidate_when_there_are_few() -> None:

@@ -358,6 +358,14 @@ def normalize_space(text: str) -> str:
     return " ".join(text.split())
 
 
+def points_by_id(points: list[dict]) -> dict[str, dict]:
+    """Return the routing points keyed by their identifiers."""
+    by_id = {}
+    for point in points:
+        by_id[point["id"]] = point
+    return by_id
+
+
 def check_classification(points: list[dict], entries: list[dict]) -> list[str]:
     """Return every problem with the classification, or an empty list when it is complete and consistent.
 
@@ -367,9 +375,7 @@ def check_classification(points: list[dict], entries: list[dict]) -> list[str]:
     their decisive text, and judgments the route their yes answer takes, as an edge condition or label.
     """
     problems = []
-    by_id = {}
-    for point in points:
-        by_id[point["id"]] = point
+    by_id = points_by_id(points)
     seen = {}
     for number, entry in enumerate(entries, start=1):
         if entry["class"] not in CLASSES:
@@ -421,6 +427,15 @@ def candidate_key(entry: dict) -> str:
     return entry["points"][0]
 
 
+def alphabetical(names: list[str]) -> list[str]:
+    """Return names in alphabetical order, ignoring case, as the selection criteria state.
+
+    A plain sort orders by code point, which puts every capitalized name before every lowercase one.
+    `key=str.lower` compares the lowercase form of each name instead.
+    """
+    return sorted(names, key=str.lower)
+
+
 def select_corpus(candidates: list[dict], limit: int = CORPUS_LIMIT, seed: int = CORPUS_SEED) -> list[dict]:
     """Return the corpus conditions drawn from the candidates, as the selection criteria state.
 
@@ -441,7 +456,7 @@ def select_corpus(candidates: list[dict], limit: int = CORPUS_LIMIT, seed: int =
         raise ValueError(f"{len(by_source)} sources have candidates, more than the {limit} places")
     generator = random.Random(seed)
     chosen = []
-    for source in sorted(by_source):
+    for source in alphabetical(list(by_source)):
         chosen.append(generator.choice(by_source[source]))
     remaining = []
     for entry in ordered:
@@ -449,6 +464,15 @@ def select_corpus(candidates: list[dict], limit: int = CORPUS_LIMIT, seed: int =
             remaining.append(entry)
     chosen.extend(generator.sample(remaining, limit - len(chosen)))
     return sorted(chosen, key=candidate_key)
+
+
+def drawn_corpus(entries: list[dict]) -> list[dict]:
+    """Return the judgment conditions drawn for the corpus."""
+    candidates = []
+    for entry in entries:
+        if entry["class"] == JUDGMENT:
+            candidates.append(entry)
+    return select_corpus(candidates)
 
 
 def table_text(text: str) -> str:
@@ -489,9 +513,7 @@ def inventory_markdown(
     points: list[dict], entries: list[dict], sources: list[dict], selected: list[dict]
 ) -> str:
     """Return the corpus inventory: counts, sources, every model-decided condition and the corpus."""
-    by_id = {}
-    for point in points:
-        by_id[point["id"]] = point
+    by_id = points_by_id(points)
     how_counts = {}
     for how in HOW_ROUTED:
         how_counts[how] = 0
@@ -614,11 +636,7 @@ def main() -> None:
     problems = check_classification(points, entries)
     if problems:
         raise SystemExit("The classification does not match the routing points:\n" + "\n".join(problems))
-    candidates = []
-    for entry in entries:
-        if entry["class"] == JUDGMENT:
-            candidates.append(entry)
-    selected = select_corpus(candidates)
+    selected = drawn_corpus(entries)
     sources = json.loads((arguments.sources / SOURCES_LIST_NAME).read_text(encoding="utf-8"))
     text = inventory_markdown(points, entries, sources, selected)
     arguments.inventory.write_text(text, encoding="utf-8")

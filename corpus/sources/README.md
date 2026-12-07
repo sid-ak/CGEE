@@ -44,4 +44,4 @@ The search for further repositories also found [2389-research/dippin-lang](https
 
 ## Regenerating
 
-From the repository root, `uv run python -m cgee.harvest` reads these copies and [`../classification.json`](../classification.json), and rewrites [`../routing_points.json`](../routing_points.json) and [`../inventory.md`](../inventory.md). It stops with a list of problems if a model-decided routing point is not classified, or if a quoted decisive text is not in its source.
+The harvest reads these copies. How to rerun it, and what it checks, is in the [corpus README](../README.md#harvest).

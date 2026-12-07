@@ -348,6 +348,7 @@ Claude Code (Claude Opus 5.5) did the following:
 - Copied 15 licensed sources at pinned commits, with their licenses, and listed every repository and file left out, with the reason.
 - Wrote `cgee.harvest`, which parses the DOT graphs, finds 286 routing points, checks the hand classification, draws the corpus and writes the inventory.
 - Classified the 179 model-decided routing points by hand into 144 conditions: 101 predicate-like, 35 judgments, 5 out of scope and 3 with no stated condition. Updated the Proposal Drift page with the finding.
+- Fixed the pull request review's finding that the draw ordered sources by code point while the criteria say alphabetical order. The draw now ignores case, which changed 6 of the 12 conditions, and a test fails on code-point order.
 
 Checks:
 
