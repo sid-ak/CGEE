@@ -1,0 +1,9120 @@
+{
+ "answers": {
+  "build_warnings_unsure_yes": {
+   "source": "data/raw/calibration/study-busy-pilot-moderate-build-warnings-reasoning-constant-20261207T103535Z.jsonl, replay 0",
+   "fields": {
+    "max_tokens": 512,
+    "answer_text": "The build completed successfully without fatal errors, and the output files were generated, which technically satisfies the \"clean\" status. However, the presence of a large chunk warning (>500 kB) and a deprecation warning suggests potential performance issues and future compatibility risks that should ideally be addressed before shipping. Despite these warnings, they do not prevent the application from running, so the build is functionally clean.\n\nFinal answer: yes",
+    "answer_tokens": [
+     "The",
+     " build",
+     " completed",
+     " successfully",
+     " without",
+     " fatal",
+     " errors",
+     ",",
+     " and",
+     " the",
+     " output",
+     " files",
+     " were",
+     " generated",
+     ",",
+     " which",
+     " technically",
+     " satisfies",
+     " the",
+     " \"",
+     "clean",
+     "\"",
+     " status",
+     ".",
+     " However",
+     ",",
+     " the",
+     " presence",
+     " of",
+     " a",
+     " large",
+     " chunk",
+     " warning",
+     " (>",
+     "5",
+     "0",
+     "0",
+     " kB",
+     ")",
+     " and",
+     " a",
+     " de",
+     "precation",
+     " warning",
+     " suggests",
+     " potential",
+     " performance",
+     " issues",
+     " and",
+     " future",
+     " compatibility",
+     " risks",
+     " that",
+     " should",
+     " ideally",
+     " be",
+     " addressed",
+     " before",
+     " shipping",
+     ".",
+     " Despite",
+     " these",
+     " warnings",
+     ",",
+     " they",
+     " do",
+     " not",
+     " prevent",
+     " the",
+     " application",
+     " from",
+     " running",
+     ",",
+     " so",
+     " the",
+     " build",
+     " is",
+     " function",
+     "ally",
+     " clean",
+     ".",
+     "\n\n",
+     "Final",
+     " answer",
+     ":",
+     " yes",
+     "<|im_end|>"
+    ],
+    "finish_reason": "stop",
+    "verdict": true,
+    "verdict_position": 85,
+    "yes_probability": 0.9820026057625237,
+    "no_probability": null,
+    "background_requests": 15,
+    "prompt_tokens": 233,
+    "completion_tokens": 87,
+    "latency_ms": 3845.613166980911,
+    "token_times_ms": [
+     227.08445799071342,
+     266.77933300379664,
+     298.0372079764493,
+     333.4499169723131,
+     380.06366696208715,
+     403.16879196325317,
+     438.16112499916926,
+     471.90120798768476,
+     509.64079197729006,
+     544.3875420023687,
+     577.0432080025785,
+     615.2709999587387,
+     647.9752919985913,
+     683.893499954138,
+     736.7129169870168,
+     752.9580830014311,
+     787.2997079975903,
+     830.3346249740571,
+     860.9089169767685,
+     892.3912919708528,
+     928.1633329810575,
+     962.6189999980852,
+     997.5142919574864,
+     1031.1047499999404,
+     1074.8135829926468,
+     1100.6874580052681,
+     1136.6097920108587,
+     1187.4058329849504,
+     1243.5279169585556,
+     1279.9271249677986,
+     1320.6502079847269,
+     1347.8338329587132,
+     1390.7727919868194,
+     1420.650249987375,
+     1458.7276249658316,
+     1489.4702919991687,
+     1538.203916978091,
+     1628.6527499905787,
+     1679.4573329971172,
+     1709.2625829973258,
+     1742.8186669712886,
+     1778.2324999570847,
+     1815.976707963273,
+     1848.2563329744153,
+     1898.8296669558622,
+     1918.62949996721,
+     1949.6454169857316,
+     1983.6853749584407,
+     2029.6530830091797,
+     2077.584749960806,
+     2327.72424997529,
+     2380.6894999579526,
+     2409.850166994147,
+     2444.413374993019,
+     2479.716957954224,
+     2514.848416962195,
+     2576.505457982421,
+     2586.405707988888,
+     2619.543374981731,
+     2655.1778329885565,
+     2692.3440829850733,
+     2724.5528330095112,
+     2760.9029579907656,
+     2804.097957967315,
+     2832.836666959338,
+     2862.8179999650456,
+     2896.792874962557,
+     2934.3767919926904,
+     2982.1934580104426,
+     3248.5322499996983,
+     3287.1636250056326,
+     3318.6090829549357,
+     3357.1222499595024,
+     3388.8208749704063,
+     3424.4767079944722,
+     3463.2801249972545,
+     3494.826791982632,
+     3530.1265830057673,
+     3580.3519579931162,
+     3601.1292499606498,
+     3635.5831249966286,
+     3669.389416987542,
+     3769.717874994967,
+     3769.9851249926724,
+     3774.0107499994338,
+     3810.1943329675123,
+     3843.572707963176
+    ],
+    "background_timeline": [
+     {
+      "sent_ms": -3645.7341659697704,
+      "first_output_ms": -3405.1178749650717,
+      "finished_ms": 4875.802249996923,
+      "prompt_tokens": 575,
+      "completion_tokens": 161
+     },
+     {
+      "sent_ms": -3645.4256660072133,
+      "first_output_ms": -2862.374665972311,
+      "finished_ms": 1318.359250028152,
+      "prompt_tokens": 619,
+      "completion_tokens": 76
+     },
+     {
+      "sent_ms": -3645.196500001475,
+      "first_output_ms": -2564.984040975105,
+      "finished_ms": 5285.166374989785,
+      "prompt_tokens": 1781,
+      "completion_tokens": 165
+     },
+     {
+      "sent_ms": -3644.873082987033,
+      "first_output_ms": -2259.7049580072053,
+      "finished_ms": 995.4452500096522,
+      "prompt_tokens": 1883,
+      "completion_tokens": 66
+     },
+     {
+      "sent_ms": -3644.6979159954935,
+      "first_output_ms": -2066.2097500171512,
+      "finished_ms": 5065.947499999311,
+      "prompt_tokens": 793,
+      "completion_tokens": 161
+     },
+     {
+      "sent_ms": -3644.5316660101525,
+      "first_output_ms": -2564.7001250181347,
+      "finished_ms": 2758.471000008285,
+      "prompt_tokens": 1037,
+      "completion_tokens": 107
+     },
+     {
+      "sent_ms": -3644.4207499735057,
+      "first_output_ms": -2259.3508749851026,
+      "finished_ms": 1846.025249978993,
+      "prompt_tokens": 205,
+      "completion_tokens": 87
+     },
+     {
+      "sent_ms": -3644.184041011613,
+      "first_output_ms": -1803.5663329646923,
+      "finished_ms": 6138.200833986048,
+      "prompt_tokens": 1348,
+      "completion_tokens": 165
+     },
+     {
+      "sent_ms": -3644.0174159943126,
+      "first_output_ms": -1804.5226249960251,
+      "finished_ms": 5066.985084034968,
+      "prompt_tokens": 584,
+      "completion_tokens": 160
+     },
+     {
+      "sent_ms": -3643.810541019775,
+      "first_output_ms": -1803.9017909904942,
+      "finished_ms": 5039.162625034805,
+      "prompt_tokens": 724,
+      "completion_tokens": 159
+     },
+     {
+      "sent_ms": -3643.7155000166968,
+      "first_output_ms": -1804.286582977511,
+      "finished_ms": 4240.588666987605,
+      "prompt_tokens": 158,
+      "completion_tokens": 137
+     },
+     {
+      "sent_ms": -3643.533041002229,
+      "first_output_ms": -1224.2359580122866,
+      "finished_ms": 5287.323041993659,
+      "prompt_tokens": 1995,
+      "completion_tokens": 160
+     },
+     {
+      "sent_ms": -3643.3958749985322,
+      "first_output_ms": -1439.3585409852676,
+      "finished_ms": 3601.5875000157394,
+      "prompt_tokens": 528,
+      "completion_tokens": 120
+     },
+     {
+      "sent_ms": -3643.1860409793444,
+      "first_output_ms": -1117.9657909669913,
+      "finished_ms": 6139.3990000360645,
+      "prompt_tokens": 1122,
+      "completion_tokens": 162
+     },
+     {
+      "sent_ms": -3642.9430409916677,
+      "first_output_ms": -1117.3966659698635,
+      "finished_ms": 5871.019874990452,
+      "prompt_tokens": 1758,
+      "completion_tokens": 161
+     },
+     {
+      "sent_ms": 995.6875839852728,
+      "first_output_ms": 1243.8783340039663,
+      "finished_ms": 8583.41487502912,
+      "prompt_tokens": 341,
+      "completion_tokens": 158
+     },
+     {
+      "sent_ms": 1318.6925839981996,
+      "first_output_ms": 1678.4613340278156,
+      "finished_ms": 9250.05420902744,
+      "prompt_tokens": 686,
+      "completion_tokens": 160
+     },
+     {
+      "sent_ms": 1846.7110840138048,
+      "first_output_ms": 2378.6860840045847,
+      "finished_ms": 9531.188292021398,
+      "prompt_tokens": 1838,
+      "completion_tokens": 153
+     },
+     {
+      "sent_ms": 2759.128125035204,
+      "first_output_ms": 3286.515125015285,
+      "finished_ms": 11073.578917013947,
+      "prompt_tokens": 1773,
+      "completion_tokens": 161
+     },
+     {
+      "sent_ms": 3601.9443339901045,
+      "first_output_ms": 4028.4956250106916,
+      "finished_ms": 8009.02345898794,
+      "prompt_tokens": 660,
+      "completion_tokens": 81
+     }
+    ],
+    "token_alternatives": [
+     [
+      {
+       "token": "The",
+       "logprob": -0.1770830601453781
+      },
+      {
+       "token": "Yes",
+       "logprob": -2.3020830154418945
+      },
+      {
+       "token": "Although",
+       "logprob": -3.5520830154418945
+      },
+      {
+       "token": "No",
+       "logprob": -3.9270830154418945
+      },
+      {
+       "token": "While",
+       "logprob": -4.6770830154418945
+      }
+     ],
+     [
+      {
+       "token": " build",
+       "logprob": -0.24117767810821533
+      },
+      {
+       "token": " condition",
+       "logprob": -1.8661776781082153
+      },
+      {
+       "token": " pipeline",
+       "logprob": -3.366177558898926
+      },
+      {
+       "token": " warnings",
+       "logprob": -5.366177558898926
+      },
+      {
+       "token": " output",
+       "logprob": -5.491177558898926
+      }
+     ],
+     [
+      {
+       "token": " completed",
+       "logprob": -0.6665029525756836
+      },
+      {
+       "token": " process",
+       "logprob": -1.4165029525756836
+      },
+      {
+       "token": " output",
+       "logprob": -2.1665029525756836
+      },
+      {
+       "token": " succeeded",
+       "logprob": -3.4165029525756836
+      },
+      {
+       "token": " executed",
+       "logprob": -3.5415029525756836
+      }
+     ],
+     [
+      {
+       "token": " successfully",
+       "logprob": -0.026425378397107124
+      },
+      {
+       "token": " without",
+       "logprob": -3.776425361633301
+      },
+      {
+       "token": " with",
+       "logprob": -6.276425361633301
+      },
+      {
+       "token": ",",
+       "logprob": -7.651425361633301
+      },
+      {
+       "token": " in",
+       "logprob": -8.0264253616333
+      }
+     ],
+     [
+      {
+       "token": " without",
+       "logprob": -0.6263301372528076
+      },
+      {
+       "token": " with",
+       "logprob": -1.2513301372528076
+      },
+      {
+       "token": ",",
+       "logprob": -2.3763301372528076
+      },
+      {
+       "token": " and",
+       "logprob": -3.5013301372528076
+      },
+      {
+       "token": " in",
+       "logprob": -3.5013301372528076
+      }
+     ],
+     [
+      {
+       "token": " fatal",
+       "logprob": -0.4770601689815521
+      },
+      {
+       "token": " critical",
+       "logprob": -2.227060079574585
+      },
+      {
+       "token": " errors",
+       "logprob": -2.227060079574585
+      },
+      {
+       "token": " any",
+       "logprob": -2.352060079574585
+      },
+      {
+       "token": " a",
+       "logprob": -3.852060079574585
+      }
+     ],
+     [
+      {
+       "token": " errors",
+       "logprob": -0.0006933192489668727
+      },
+      {
+       "token": " error",
+       "logprob": -8.250693321228027
+      },
+      {
+       "token": " compilation",
+       "logprob": -9.000693321228027
+      },
+      {
+       "token": " or",
+       "logprob": -9.875693321228027
+      },
+      {
+       "token": " termination",
+       "logprob": -10.250693321228027
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -0.03682824224233627
+      },
+      {
+       "token": " or",
+       "logprob": -4.28682804107666
+      },
+      {
+       "token": ";",
+       "logprob": -4.53682804107666
+      },
+      {
+       "token": " that",
+       "logprob": -4.91182804107666
+      },
+      {
+       "token": " and",
+       "logprob": -6.78682804107666
+      }
+     ],
+     [
+      {
+       "token": " and",
+       "logprob": -1.217514991760254
+      },
+      {
+       "token": " but",
+       "logprob": -1.217514991760254
+      },
+      {
+       "token": " though",
+       "logprob": -2.717514991760254
+      },
+      {
+       "token": " generating",
+       "logprob": -2.842514991760254
+      },
+      {
+       "token": " indicating",
+       "logprob": -2.842514991760254
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -0.3267434537410736
+      },
+      {
+       "token": " while",
+       "logprob": -2.5767433643341064
+      },
+      {
+       "token": " all",
+       "logprob": -2.5767433643341064
+      },
+      {
+       "token": " V",
+       "logprob": -2.9517433643341064
+      },
+      {
+       "token": " although",
+       "logprob": -3.4517433643341064
+      }
+     ],
+     [
+      {
+       "token": " output",
+       "logprob": -1.1851470470428467
+      },
+      {
+       "token": " warnings",
+       "logprob": -2.1851470470428467
+      },
+      {
+       "token": " reported",
+       "logprob": -2.8101470470428467
+      },
+      {
+       "token": " generated",
+       "logprob": -3.0601470470428467
+      },
+      {
+       "token": " transformed",
+       "logprob": -3.1851470470428467
+      }
+     ],
+     [
+      {
+       "token": " files",
+       "logprob": -0.5394035577774048
+      },
+      {
+       "token": " indicates",
+       "logprob": -2.1644034385681152
+      },
+      {
+       "token": " artifacts",
+       "logprob": -2.2894034385681152
+      },
+      {
+       "token": " file",
+       "logprob": -3.0394034385681152
+      },
+      {
+       "token": " size",
+       "logprob": -3.2894034385681152
+      }
+     ],
+     [
+      {
+       "token": " were",
+       "logprob": -0.5095964074134827
+      },
+      {
+       "token": " are",
+       "logprob": -1.134596347808838
+      },
+      {
+       "token": " indicate",
+       "logprob": -2.884596347808838
+      },
+      {
+       "token": " exist",
+       "logprob": -5.134596347808838
+      },
+      {
+       "token": " have",
+       "logprob": -5.134596347808838
+      }
+     ],
+     [
+      {
+       "token": " generated",
+       "logprob": -0.0008457897347398102
+      },
+      {
+       "token": " created",
+       "logprob": -7.125845909118652
+      },
+      {
+       "token": " written",
+       "logprob": -11.250845909118652
+      },
+      {
+       "token": " produced",
+       "logprob": -12.000845909118652
+      },
+      {
+       "token": " even",
+       "logprob": -13.125845909118652
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -0.875264048576355
+      },
+      {
+       "token": " as",
+       "logprob": -1.750264048576355
+      },
+      {
+       "token": " in",
+       "logprob": -2.1252641677856445
+      },
+      {
+       "token": " within",
+       "logprob": -2.1252641677856445
+      },
+      {
+       "token": ".",
+       "logprob": -2.2502641677856445
+      }
+     ],
+     [
+      {
+       "token": " which",
+       "logprob": -0.9538435935974121
+      },
+      {
+       "token": " indicating",
+       "logprob": -1.328843593597412
+      },
+      {
+       "token": " but",
+       "logprob": -1.453843593597412
+      },
+      {
+       "token": " though",
+       "logprob": -3.203843593597412
+      },
+      {
+       "token": " so",
+       "logprob": -3.828843593597412
+      }
+     ],
+     [
+      {
+       "token": " technically",
+       "logprob": -1.0622432231903076
+      },
+      {
+       "token": " indicates",
+       "logprob": -1.1872432231903076
+      },
+      {
+       "token": " satisfies",
+       "logprob": -2.0622432231903076
+      },
+      {
+       "token": " generally",
+       "logprob": -2.4372432231903076
+      },
+      {
+       "token": " meets",
+       "logprob": -3.5622432231903076
+      }
+     ],
+     [
+      {
+       "token": " satisfies",
+       "logprob": -0.5191312432289124
+      },
+      {
+       "token": " indicates",
+       "logprob": -1.6441311836242676
+      },
+      {
+       "token": " meets",
+       "logprob": -2.0191311836242676
+      },
+      {
+       "token": " means",
+       "logprob": -3.2691311836242676
+      },
+      {
+       "token": " allows",
+       "logprob": -3.6441311836242676
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -0.3927648365497589
+      },
+      {
+       "token": " a",
+       "logprob": -1.1427648067474365
+      },
+      {
+       "token": " \"",
+       "logprob": -5.267765045166016
+      },
+      {
+       "token": " being",
+       "logprob": -8.017765045166016
+      },
+      {
+       "token": " an",
+       "logprob": -8.892765045166016
+      }
+     ],
+     [
+      {
+       "token": " \"",
+       "logprob": -0.821591317653656
+      },
+      {
+       "token": " requirement",
+       "logprob": -1.6965913772583008
+      },
+      {
+       "token": " condition",
+       "logprob": -1.9465913772583008
+      },
+      {
+       "token": " definition",
+       "logprob": -1.9465913772583008
+      },
+      {
+       "token": " state",
+       "logprob": -3.821591377258301
+      }
+     ],
+     [
+      {
+       "token": "clean",
+       "logprob": -0.35628369450569153
+      },
+      {
+       "token": "ready",
+       "logprob": -1.8562836647033691
+      },
+      {
+       "token": "build",
+       "logprob": -1.9812836647033691
+      },
+      {
+       "token": "built",
+       "logprob": -6.106283664703369
+      },
+      {
+       "token": "building",
+       "logprob": -7.731283664703369
+      }
+     ],
+     [
+      {
+       "token": "\"",
+       "logprob": -0.3164774179458618
+      },
+      {
+       "token": " build",
+       "logprob": -1.3164774179458618
+      },
+      {
+       "token": " and",
+       "logprob": -5.941477298736572
+      },
+      {
+       "token": " state",
+       "logprob": -8.94147777557373
+      },
+      {
+       "token": " status",
+       "logprob": -9.69147777557373
+      }
+     ],
+     [
+      {
+       "token": " status",
+       "logprob": -0.9366378784179688
+      },
+      {
+       "token": " requirement",
+       "logprob": -0.9366378784179688
+      },
+      {
+       "token": " state",
+       "logprob": -2.6866378784179688
+      },
+      {
+       "token": " criteria",
+       "logprob": -3.0616378784179688
+      },
+      {
+       "token": " definition",
+       "logprob": -3.0616378784179688
+      }
+     ],
+     [
+      {
+       "token": ".",
+       "logprob": -1.0630518198013306
+      },
+      {
+       "token": " for",
+       "logprob": -1.6880518198013306
+      },
+      {
+       "token": " often",
+       "logprob": -1.9380518198013306
+      },
+      {
+       "token": " of",
+       "logprob": -2.313051700592041
+      },
+      {
+       "token": " required",
+       "logprob": -2.563051700592041
+      }
+     ],
+     [
+      {
+       "token": " However",
+       "logprob": -0.08064074069261551
+      },
+      {
+       "token": " Although",
+       "logprob": -3.5806407928466797
+      },
+      {
+       "token": " While",
+       "logprob": -3.7056407928466797
+      },
+      {
+       "token": " The",
+       "logprob": -3.7056407928466797
+      },
+      {
+       "token": " Minor",
+       "logprob": -9.20564079284668
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -3.4570634852570947e-06
+      },
+      {
+       "token": " the",
+       "logprob": -14.000003814697266
+      },
+      {
+       "token": " warnings",
+       "logprob": -14.187503814697266
+      },
+      {
+       "token": " there",
+       "logprob": -14.500003814697266
+      },
+      {
+       "token": ":",
+       "logprob": -15.187503814697266
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -0.2022015005350113
+      },
+      {
+       "token": " there",
+       "logprob": -1.95220148563385
+      },
+      {
+       "token": " warnings",
+       "logprob": -4.5772013664245605
+      },
+      {
+       "token": " V",
+       "logprob": -4.7022013664245605
+      },
+      {
+       "token": " while",
+       "logprob": -5.3272013664245605
+      }
+     ],
+     [
+      {
+       "token": " presence",
+       "logprob": -0.4023135006427765
+      },
+      {
+       "token": " pipeline",
+       "logprob": -2.027313470840454
+      },
+      {
+       "token": " large",
+       "logprob": -3.152313470840454
+      },
+      {
+       "token": " warnings",
+       "logprob": -3.402313470840454
+      },
+      {
+       "token": " warning",
+       "logprob": -3.652313470840454
+      }
+     ],
+     [
+      {
+       "token": " of",
+       "logprob": -1.4781842764932662e-05
+      },
+      {
+       "token": " de",
+       "logprob": -12.187514305114746
+      },
+      {
+       "token": " a",
+       "logprob": -13.062514305114746
+      },
+      {
+       "token": " warnings",
+       "logprob": -13.500014305114746
+      },
+      {
+       "token": " multiple",
+       "logprob": -14.312514305114746
+      }
+     ],
+     [
+      {
+       "token": " a",
+       "logprob": -0.3802282214164734
+      },
+      {
+       "token": " warnings",
+       "logprob": -2.880228281021118
+      },
+      {
+       "token": " de",
+       "logprob": -3.130228281021118
+      },
+      {
+       "token": " unused",
+       "logprob": -3.380228281021118
+      },
+      {
+       "token": " significant",
+       "logprob": -3.755228281021118
+      }
+     ],
+     [
+      {
+       "token": " large",
+       "logprob": -1.6381685733795166
+      },
+      {
+       "token": " chunk",
+       "logprob": -1.6381685733795166
+      },
+      {
+       "token": " deprecated",
+       "logprob": -1.7631685733795166
+      },
+      {
+       "token": " warning",
+       "logprob": -2.2631685733795166
+      },
+      {
+       "token": " \"",
+       "logprob": -2.7631685733795166
+      }
+     ],
+     [
+      {
+       "token": " chunk",
+       "logprob": -0.2606843411922455
+      },
+      {
+       "token": " bundle",
+       "logprob": -2.5106842517852783
+      },
+      {
+       "token": " JS",
+       "logprob": -3.0106842517852783
+      },
+      {
+       "token": " JavaScript",
+       "logprob": -3.3856842517852783
+      },
+      {
+       "token": " main",
+       "logprob": -4.135684490203857
+      }
+     ],
+     [
+      {
+       "token": " warning",
+       "logprob": -0.4389668405056
+      },
+      {
+       "token": " size",
+       "logprob": -1.4389668703079224
+      },
+      {
+       "token": " (",
+       "logprob": -2.938966751098633
+      },
+      {
+       "token": " (>",
+       "logprob": -3.313966751098633
+      },
+      {
+       "token": " exceeding",
+       "logprob": -4.063966751098633
+      }
+     ],
+     [
+      {
+       "token": " (>",
+       "logprob": -0.8636690378189087
+      },
+      {
+       "token": " (",
+       "logprob": -1.1136690378189087
+      },
+      {
+       "token": " and",
+       "logprob": -1.4886690378189087
+      },
+      {
+       "token": " (`",
+       "logprob": -4.863668918609619
+      },
+      {
+       "token": " (~",
+       "logprob": -5.863668918609619
+      }
+     ],
+     [
+      {
+       "token": "5",
+       "logprob": -0.00688359746709466
+      },
+      {
+       "token": " ",
+       "logprob": -5.00688362121582
+      },
+      {
+       "token": "1",
+       "logprob": -10.25688362121582
+      },
+      {
+       "token": "7",
+       "logprob": -10.25688362121582
+      },
+      {
+       "token": "2",
+       "logprob": -10.25688362121582
+      }
+     ],
+     [
+      {
+       "token": "0",
+       "logprob": -0.00021395778458099812
+      },
+      {
+       "token": "kb",
+       "logprob": -8.750213623046875
+      },
+      {
+       "token": "KB",
+       "logprob": -11.000213623046875
+      },
+      {
+       "token": "MB",
+       "logprob": -11.375213623046875
+      },
+      {
+       "token": "1",
+       "logprob": -12.250213623046875
+      }
+     ],
+     [
+      {
+       "token": "0",
+       "logprob": -4.410734163684538e-06
+      },
+      {
+       "token": " kB",
+       "logprob": -13.375004768371582
+      },
+      {
+       "token": "kB",
+       "logprob": -14.000004768371582
+      },
+      {
+       "token": "1",
+       "logprob": -14.250004768371582
+      },
+      {
+       "token": "kb",
+       "logprob": -14.625004768371582
+      }
+     ],
+     [
+      {
+       "token": " kB",
+       "logprob": -0.03800675645470619
+      },
+      {
+       "token": "kB",
+       "logprob": -3.5380067825317383
+      },
+      {
+       "token": " KB",
+       "logprob": -5.413006782531738
+      },
+      {
+       "token": "KB",
+       "logprob": -6.163006782531738
+      },
+      {
+       "token": "kb",
+       "logprob": -6.663006782531738
+      }
+     ],
+     [
+      {
+       "token": ")",
+       "logprob": -0.019068032503128052
+      },
+      {
+       "token": "),",
+       "logprob": -4.019068241119385
+      },
+      {
+       "token": " per",
+       "logprob": -8.894067764282227
+      },
+      {
+       "token": " performance",
+       "logprob": -8.894067764282227
+      },
+      {
+       "token": " after",
+       "logprob": -8.894067764282227
+      }
+     ],
+     [
+      {
+       "token": " and",
+       "logprob": -0.10316872596740723
+      },
+      {
+       "token": " indicates",
+       "logprob": -3.1031687259674072
+      },
+      {
+       "token": " suggests",
+       "logprob": -3.8531687259674072
+      },
+      {
+       "token": " may",
+       "logprob": -4.978168487548828
+      },
+      {
+       "token": " regarding",
+       "logprob": -5.603168487548828
+      }
+     ],
+     [
+      {
+       "token": " a",
+       "logprob": -1.5946544408798218
+      },
+      {
+       "token": " de",
+       "logprob": -1.5946544408798218
+      },
+      {
+       "token": " specific",
+       "logprob": -2.4696545600891113
+      },
+      {
+       "token": " unused",
+       "logprob": -2.4696545600891113
+      },
+      {
+       "token": " two",
+       "logprob": -2.7196545600891113
+      }
+     ],
+     [
+      {
+       "token": " de",
+       "logprob": -0.3441872298717499
+      },
+      {
+       "token": " deprecated",
+       "logprob": -1.5941872596740723
+      },
+      {
+       "token": " usage",
+       "logprob": -3.8441872596740723
+      },
+      {
+       "token": " l",
+       "logprob": -4.594187259674072
+      },
+      {
+       "token": " code",
+       "logprob": -4.844187259674072
+      }
+     ],
+     [
+      {
+       "token": "precation",
+       "logprob": -1.5735502529423684e-05
+      },
+      {
+       "token": "prec",
+       "logprob": -11.125015258789062
+      },
+      {
+       "token": "pre",
+       "logprob": -14.625015258789062
+      },
+      {
+       "token": "usage",
+       "logprob": -16.562515258789062
+      },
+      {
+       "token": " de",
+       "logprob": -16.687515258789062
+      }
+     ],
+     [
+      {
+       "token": " warning",
+       "logprob": -0.6467796564102173
+      },
+      {
+       "token": " notice",
+       "logprob": -0.7717796564102173
+      },
+      {
+       "token": " note",
+       "logprob": -4.896779537200928
+      },
+      {
+       "token": " alert",
+       "logprob": -5.396779537200928
+      },
+      {
+       "token": " advisory",
+       "logprob": -7.646779537200928
+      }
+     ],
+     [
+      {
+       "token": " suggests",
+       "logprob": -0.6975090503692627
+      },
+      {
+       "token": " indicates",
+       "logprob": -1.8225090503692627
+      },
+      {
+       "token": " regarding",
+       "logprob": -2.3225090503692627
+      },
+      {
+       "token": " for",
+       "logprob": -2.5725090503692627
+      },
+      {
+       "token": " might",
+       "logprob": -3.3225090503692627
+      }
+     ],
+     [
+      {
+       "token": " potential",
+       "logprob": -0.3412993550300598
+      },
+      {
+       "token": " the",
+       "logprob": -1.841299295425415
+      },
+      {
+       "token": " technical",
+       "logprob": -3.091299295425415
+      },
+      {
+       "token": " code",
+       "logprob": -3.341299295425415
+      },
+      {
+       "token": " performance",
+       "logprob": -4.091299533843994
+      }
+     ],
+     [
+      {
+       "token": " performance",
+       "logprob": -0.06605231761932373
+      },
+      {
+       "token": " future",
+       "logprob": -3.8160524368286133
+      },
+      {
+       "token": " long",
+       "logprob": -4.816052436828613
+      },
+      {
+       "token": " runtime",
+       "logprob": -5.191052436828613
+      },
+      {
+       "token": " technical",
+       "logprob": -5.316052436828613
+      }
+     ],
+     [
+      {
+       "token": " issues",
+       "logprob": -0.27423912286758423
+      },
+      {
+       "token": " or",
+       "logprob": -2.3992390632629395
+      },
+      {
+       "token": " and",
+       "logprob": -2.3992390632629395
+      },
+      {
+       "token": " regress",
+       "logprob": -3.7742390632629395
+      },
+      {
+       "token": " risks",
+       "logprob": -3.8992390632629395
+      }
+     ],
+     [
+      {
+       "token": " and",
+       "logprob": -0.021422307938337326
+      },
+      {
+       "token": " or",
+       "logprob": -3.8964223861694336
+      },
+      {
+       "token": ",",
+       "logprob": -8.146422386169434
+      },
+      {
+       "token": " that",
+       "logprob": -8.271422386169434
+      },
+      {
+       "token": " for",
+       "logprob": -8.646422386169434
+      }
+     ],
+     [
+      {
+       "token": " future",
+       "logprob": -0.2712939977645874
+      },
+      {
+       "token": " technical",
+       "logprob": -2.521294116973877
+      },
+      {
+       "token": " code",
+       "logprob": -2.771294116973877
+      },
+      {
+       "token": " upcoming",
+       "logprob": -3.521294116973877
+      },
+      {
+       "token": " outdated",
+       "logprob": -4.271294116973877
+      }
+     ],
+     [
+      {
+       "token": " compatibility",
+       "logprob": -0.9231946468353271
+      },
+      {
+       "token": " breaking",
+       "logprob": -1.1731946468353271
+      },
+      {
+       "token": " maintenance",
+       "logprob": -1.9231946468353271
+      },
+      {
+       "token": " code",
+       "logprob": -2.923194646835327
+      },
+      {
+       "token": " break",
+       "logprob": -3.673194646835327
+      }
+     ],
+     [
+      {
+       "token": " risks",
+       "logprob": -0.3232998847961426
+      },
+      {
+       "token": " concerns",
+       "logprob": -1.8232998847961426
+      },
+      {
+       "token": " problems",
+       "logprob": -2.3232998847961426
+      },
+      {
+       "token": " breaks",
+       "logprob": -4.698299884796143
+      },
+      {
+       "token": " bugs",
+       "logprob": -5.823299884796143
+      }
+     ],
+     [
+      {
+       "token": " that",
+       "logprob": -0.6639515161514282
+      },
+      {
+       "token": ",",
+       "logprob": -0.7889515161514282
+      },
+      {
+       "token": ".",
+       "logprob": -3.7889513969421387
+      },
+      {
+       "token": " before",
+       "logprob": -5.288951396942139
+      },
+      {
+       "token": " for",
+       "logprob": -6.788951396942139
+      }
+     ],
+     [
+      {
+       "token": " should",
+       "logprob": -0.9667190313339233
+      },
+      {
+       "token": " might",
+       "logprob": -1.3417190313339233
+      },
+      {
+       "token": " typically",
+       "logprob": -2.341719150543213
+      },
+      {
+       "token": " often",
+       "logprob": -2.841719150543213
+      },
+      {
+       "token": " usually",
+       "logprob": -2.841719150543213
+      }
+     ],
+     [
+      {
+       "token": " ideally",
+       "logprob": -0.2808522880077362
+      },
+      {
+       "token": " be",
+       "logprob": -1.5308523178100586
+      },
+      {
+       "token": " likely",
+       "logprob": -3.9058523178100586
+      },
+      {
+       "token": " typically",
+       "logprob": -5.780852317810059
+      },
+      {
+       "token": " arguably",
+       "logprob": -6.530852317810059
+      }
+     ],
+     [
+      {
+       "token": " be",
+       "logprob": -0.0022928635589778423
+      },
+      {
+       "token": " prevent",
+       "logprob": -6.377292633056641
+      },
+      {
+       "token": " block",
+       "logprob": -8.37729263305664
+      },
+      {
+       "token": " address",
+       "logprob": -9.00229263305664
+      },
+      {
+       "token": " trigger",
+       "logprob": -9.37729263305664
+      }
+     ],
+     [
+      {
+       "token": " addressed",
+       "logprob": -0.1875898540019989
+      },
+      {
+       "token": " resolved",
+       "logprob": -1.8125898838043213
+      },
+      {
+       "token": " fixed",
+       "logprob": -5.062589645385742
+      },
+      {
+       "token": " flagged",
+       "logprob": -6.812589645385742
+      },
+      {
+       "token": " reviewed",
+       "logprob": -9.312589645385742
+      }
+     ],
+     [
+      {
+       "token": " before",
+       "logprob": -0.0018904210301116109
+      },
+      {
+       "token": " in",
+       "logprob": -6.501890659332275
+      },
+      {
+       "token": " immediately",
+       "logprob": -9.376890182495117
+      },
+      {
+       "token": " or",
+       "logprob": -9.376890182495117
+      },
+      {
+       "token": ",",
+       "logprob": -10.001890182495117
+      }
+     ],
+     [
+      {
+       "token": " shipping",
+       "logprob": -0.05733746290206909
+      },
+      {
+       "token": " a",
+       "logprob": -3.432337522506714
+      },
+      {
+       "token": " production",
+       "logprob": -4.932337284088135
+      },
+      {
+       "token": " the",
+       "logprob": -6.057337284088135
+      },
+      {
+       "token": " final",
+       "logprob": -6.057337284088135
+      }
+     ],
+     [
+      {
+       "token": ".",
+       "logprob": -0.8565237522125244
+      },
+      {
+       "token": " to",
+       "logprob": -1.2315237522125244
+      },
+      {
+       "token": ",",
+       "logprob": -2.1065237522125244
+      },
+      {
+       "token": " in",
+       "logprob": -2.4815237522125244
+      },
+      {
+       "token": " a",
+       "logprob": -2.8565237522125244
+      }
+     ],
+     [
+      {
+       "token": " Despite",
+       "logprob": -0.9415656328201294
+      },
+      {
+       "token": "\n\n",
+       "logprob": -1.4415656328201294
+      },
+      {
+       "token": " While",
+       "logprob": -2.19156551361084
+      },
+      {
+       "token": " In",
+       "logprob": -3.19156551361084
+      },
+      {
+       "token": " Given",
+       "logprob": -3.31656551361084
+      }
+     ],
+     [
+      {
+       "token": " these",
+       "logprob": -0.007126743905246258
+      },
+      {
+       "token": " this",
+       "logprob": -5.757126808166504
+      },
+      {
+       "token": " the",
+       "logprob": -6.132126808166504
+      },
+      {
+       "token": " being",
+       "logprob": -7.007126808166504
+      },
+      {
+       "token": " not",
+       "logprob": -8.007126808166504
+      }
+     ],
+     [
+      {
+       "token": " warnings",
+       "logprob": -0.710020899772644
+      },
+      {
+       "token": " non",
+       "logprob": -0.960020899772644
+      },
+      {
+       "token": " cave",
+       "logprob": -3.7100210189819336
+      },
+      {
+       "token": " quality",
+       "logprob": -3.8350210189819336
+      },
+      {
+       "token": " advis",
+       "logprob": -4.210021018981934
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -0.34096989035606384
+      },
+      {
+       "token": " not",
+       "logprob": -1.3409699201583862
+      },
+      {
+       "token": " being",
+       "logprob": -4.590970039367676
+      },
+      {
+       "token": " indicating",
+       "logprob": -4.840970039367676
+      },
+      {
+       "token": " preventing",
+       "logprob": -5.840970039367676
+      }
+     ],
+     [
+      {
+       "token": " they",
+       "logprob": -1.4736648797988892
+      },
+      {
+       "token": " a",
+       "logprob": -1.8486648797988892
+      },
+      {
+       "token": " since",
+       "logprob": -1.9736648797988892
+      },
+      {
+       "token": " the",
+       "logprob": -2.0986647605895996
+      },
+      {
+       "token": " automated",
+       "logprob": -2.7236647605895996
+      }
+     ],
+     [
+      {
+       "token": " do",
+       "logprob": -0.12024165689945221
+      },
+      {
+       "token": " are",
+       "logprob": -2.620241641998291
+      },
+      {
+       "token": " did",
+       "logprob": -3.245241641998291
+      },
+      {
+       "token": " often",
+       "logprob": -7.995241641998291
+      },
+      {
+       "token": " typically",
+       "logprob": -8.37024211883545
+      }
+     ],
+     [
+      {
+       "token": " not",
+       "logprob": -2.3483953555114567e-05
+      },
+      {
+       "token": " strictly",
+       "logprob": -11.12502384185791
+      },
+      {
+       "token": " currently",
+       "logprob": -12.25002384185791
+      },
+      {
+       "token": " technically",
+       "logprob": -13.37502384185791
+      },
+      {
+       "token": " typically",
+       "logprob": -14.68752384185791
+      }
+     ],
+     [
+      {
+       "token": " prevent",
+       "logprob": -0.3938805162906647
+      },
+      {
+       "token": " halt",
+       "logprob": -2.518880605697632
+      },
+      {
+       "token": " block",
+       "logprob": -2.768880605697632
+      },
+      {
+       "token": " strictly",
+       "logprob": -3.143880605697632
+      },
+      {
+       "token": " currently",
+       "logprob": -3.143880605697632
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -0.03580040484666824
+      },
+      {
+       "token": " deployment",
+       "logprob": -3.9108004570007324
+      },
+      {
+       "token": " a",
+       "logprob": -4.660800457000732
+      },
+      {
+       "token": " execution",
+       "logprob": -6.535800457000732
+      },
+      {
+       "token": " an",
+       "logprob": -7.035800457000732
+      }
+     ],
+     [
+      {
+       "token": " application",
+       "logprob": -1.0832158327102661
+      },
+      {
+       "token": " build",
+       "logprob": -1.2082158327102661
+      },
+      {
+       "token": " current",
+       "logprob": -2.5832157135009766
+      },
+      {
+       "token": " deployment",
+       "logprob": -2.5832157135009766
+      },
+      {
+       "token": " pipeline",
+       "logprob": -2.9582157135009766
+      }
+     ],
+     [
+      {
+       "token": " from",
+       "logprob": -0.00011801023356383666
+      },
+      {
+       "token": " bundle",
+       "logprob": -9.500118255615234
+      },
+      {
+       "token": " itself",
+       "logprob": -11.625118255615234
+      },
+      {
+       "token": " code",
+       "logprob": -11.750118255615234
+      },
+      {
+       "token": " binary",
+       "logprob": -12.312618255615234
+      }
+     ],
+     [
+      {
+       "token": " running",
+       "logprob": -0.32641366124153137
+      },
+      {
+       "token": " functioning",
+       "logprob": -2.326413631439209
+      },
+      {
+       "token": " being",
+       "logprob": -2.576413631439209
+      },
+      {
+       "token": " building",
+       "logprob": -2.576413631439209
+      },
+      {
+       "token": " deploying",
+       "logprob": -4.701413631439209
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -0.43877583742141724
+      },
+      {
+       "token": " or",
+       "logprob": -1.5637757778167725
+      },
+      {
+       "token": ".",
+       "logprob": -2.0637757778167725
+      },
+      {
+       "token": " in",
+       "logprob": -4.938776016235352
+      },
+      {
+       "token": " correctly",
+       "logprob": -5.688776016235352
+      }
+     ],
+     [
+      {
+       "token": " so",
+       "logprob": -0.006070627830922604
+      },
+      {
+       "token": " and",
+       "logprob": -5.881070613861084
+      },
+      {
+       "token": " but",
+       "logprob": -6.256070613861084
+      },
+      {
+       "token": " meaning",
+       "logprob": -7.506070613861084
+      },
+      {
+       "token": " allowing",
+       "logprob": -9.006071090698242
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -0.10075998306274414
+      },
+      {
+       "token": " a",
+       "logprob": -2.725759983062744
+      },
+      {
+       "token": " strictly",
+       "logprob": -4.350759983062744
+      },
+      {
+       "token": " in",
+       "logprob": -4.600759983062744
+      },
+      {
+       "token": " if",
+       "logprob": -6.225759983062744
+      }
+     ],
+     [
+      {
+       "token": " build",
+       "logprob": -0.4499964118003845
+      },
+      {
+       "token": " condition",
+       "logprob": -1.6999964714050293
+      },
+      {
+       "token": " pipeline",
+       "logprob": -2.5749964714050293
+      },
+      {
+       "token": " strict",
+       "logprob": -2.9499964714050293
+      },
+      {
+       "token": " immediate",
+       "logprob": -4.199996471405029
+      }
+     ],
+     [
+      {
+       "token": " is",
+       "logprob": -0.16492848098278046
+      },
+      {
+       "token": " can",
+       "logprob": -2.789928436279297
+      },
+      {
+       "token": " itself",
+       "logprob": -3.539928436279297
+      },
+      {
+       "token": " state",
+       "logprob": -3.914928436279297
+      },
+      {
+       "token": " remains",
+       "logprob": -4.414928436279297
+      }
+     ],
+     [
+      {
+       "token": " function",
+       "logprob": -1.0164977312088013
+      },
+      {
+       "token": " technically",
+       "logprob": -1.5164977312088013
+      },
+      {
+       "token": " considered",
+       "logprob": -1.7664977312088013
+      },
+      {
+       "token": " still",
+       "logprob": -2.8914976119995117
+      },
+      {
+       "token": " not",
+       "logprob": -3.3914976119995117
+      }
+     ],
+     [
+      {
+       "token": "ally",
+       "logprob": -1.9073468138230965e-06
+      },
+      {
+       "token": "ably",
+       "logprob": -14.500001907348633
+      },
+      {
+       "token": "arily",
+       "logprob": -15.000001907348633
+      },
+      {
+       "token": "ually",
+       "logprob": -15.500001907348633
+      },
+      {
+       "token": "ationally",
+       "logprob": -15.625001907348633
+      }
+     ],
+     [
+      {
+       "token": " clean",
+       "logprob": -0.6624228954315186
+      },
+      {
+       "token": " ready",
+       "logprob": -0.7874228954315186
+      },
+      {
+       "token": " complete",
+       "logprob": -4.662423133850098
+      },
+      {
+       "token": " successful",
+       "logprob": -5.162423133850098
+      },
+      {
+       "token": " ship",
+       "logprob": -5.412423133850098
+      }
+     ],
+     [
+      {
+       "token": ".",
+       "logprob": -0.2252890169620514
+      },
+      {
+       "token": " and",
+       "logprob": -1.975288987159729
+      },
+      {
+       "token": ",",
+       "logprob": -3.6002891063690186
+      },
+      {
+       "token": " enough",
+       "logprob": -3.8502891063690186
+      },
+      {
+       "token": " but",
+       "logprob": -4.8502888679504395
+      }
+     ],
+     [
+      {
+       "token": "\n\n",
+       "logprob": -0.007312556263059378
+      },
+      {
+       "token": "\n",
+       "logprob": -5.007312774658203
+      },
+      {
+       "token": " Final",
+       "logprob": -8.132312774658203
+      },
+      {
+       "token": " If",
+       "logprob": -10.132312774658203
+      },
+      {
+       "token": " The",
+       "logprob": -10.132312774658203
+      }
+     ],
+     [
+      {
+       "token": "Final",
+       "logprob": -6.878139538457617e-05
+      },
+      {
+       "token": "Wait",
+       "logprob": -10.625068664550781
+      },
+      {
+       "token": "The",
+       "logprob": -10.750068664550781
+      },
+      {
+       "token": "If",
+       "logprob": -12.750068664550781
+      },
+      {
+       "token": "However",
+       "logprob": -12.875068664550781
+      }
+     ],
+     [
+      {
+       "token": " answer",
+       "logprob": -4.768370445162873e-07
+      },
+      {
+       "token": " Answer",
+       "logprob": -15.125
+      },
+      {
+       "token": ".answer",
+       "logprob": -16.625
+      },
+      {
+       "token": "answer",
+       "logprob": -16.625
+      },
+      {
+       "token": "<|im_end|>",
+       "logprob": -17.0
+      }
+     ],
+     [
+      {
+       "token": ":",
+       "logprob": -1.6331539882230572e-05
+      },
+      {
+       "token": " yes",
+       "logprob": -11.250016212463379
+      },
+      {
+       "token": "\uff1a",
+       "logprob": -13.000016212463379
+      },
+      {
+       "token": "<|im_end|>",
+       "logprob": -14.937516212463379
+      },
+      {
+       "token": " no",
+       "logprob": -15.125016212463379
+      }
+     ],
+     [
+      {
+       "token": " yes",
+       "logprob": -0.018190231174230576
+      },
+      {
+       "token": " no",
+       "logprob": -4.018190383911133
+      },
+      {
+       "token": " Yes",
+       "logprob": -10.893190383911133
+      },
+      {
+       "token": "yes",
+       "logprob": -11.643190383911133
+      },
+      {
+       "token": "<|im_end|>",
+       "logprob": -12.643190383911133
+      }
+     ],
+     [
+      {
+       "token": "<|im_end|>",
+       "logprob": -2.706014311115723e-05
+      },
+      {
+       "token": "\n\n",
+       "logprob": -11.00002670288086
+      },
+      {
+       "token": "\n",
+       "logprob": -11.75002670288086
+      },
+      {
+       "token": ".",
+       "logprob": -13.56252670288086
+      },
+      {
+       "token": " (",
+       "logprob": -15.43752670288086
+      }
+     ]
+    ]
+   }
+  },
+  "build_warnings_no": {
+   "source": "data/raw/calibration/study-busy-pilot-moderate-build-warnings-reasoning-constant-20261207T103535Z.jsonl, replay 6",
+   "fields": {
+    "max_tokens": 512,
+    "answer_text": "The build completed successfully without fatal errors, and the output files were generated, which technically satisfies the \"clean\" status. However, the presence of a large chunk warning (>500 kB) and a deprecation notice suggests potential performance issues and future breaking changes, meaning the code is not fully \"ready to ship\" in a production-grade context.\n\nFinal answer: no",
+    "answer_tokens": [
+     "The",
+     " build",
+     " completed",
+     " successfully",
+     " without",
+     " fatal",
+     " errors",
+     ",",
+     " and",
+     " the",
+     " output",
+     " files",
+     " were",
+     " generated",
+     ",",
+     " which",
+     " technically",
+     " satisfies",
+     " the",
+     " \"",
+     "clean",
+     "\"",
+     " status",
+     ".",
+     " However",
+     ",",
+     " the",
+     " presence",
+     " of",
+     " a",
+     " large",
+     " chunk",
+     " warning",
+     " (>",
+     "5",
+     "0",
+     "0",
+     " kB",
+     ")",
+     " and",
+     " a",
+     " de",
+     "precation",
+     " notice",
+     " suggests",
+     " potential",
+     " performance",
+     " issues",
+     " and",
+     " future",
+     " breaking",
+     " changes",
+     ",",
+     " meaning",
+     " the",
+     " code",
+     " is",
+     " not",
+     " fully",
+     " \"",
+     "ready",
+     " to",
+     " ship",
+     "\"",
+     " in",
+     " a",
+     " production",
+     "-grade",
+     " context",
+     ".",
+     "\n\n",
+     "Final",
+     " answer",
+     ":",
+     " no",
+     "<|im_end|>"
+    ],
+    "finish_reason": "stop",
+    "verdict": false,
+    "verdict_position": 74,
+    "yes_probability": 0.022978789800985513,
+    "no_probability": null,
+    "background_requests": 13,
+    "prompt_tokens": 233,
+    "completion_tokens": 76,
+    "latency_ms": 3672.695000015665,
+    "token_times_ms": [
+     370.1314580393955,
+     417.35662502469495,
+     452.16400001663715,
+     482.4317910242826,
+     524.5498330332339,
+     557.7810000395402,
+     586.7407909827307,
+     639.4820830319077,
+     709.4109160243534,
+     742.9976660059765,
+     780.3097910364158,
+     813.4218330378644,
+     849.6355829993263,
+     899.7268750099465,
+     942.6677080336958,
+     977.6051660301164,
+     1030.2829580032267,
+     1079.876083007548,
+     1184.1075000120327,
+     1237.854666018393,
+     1508.4652079967782,
+     1561.0661249957047,
+     1597.2127910354175,
+     1631.1147499945946,
+     1665.565500035882,
+     1700.9800410014577,
+     1734.9995000404306,
+     1770.1418329961598,
+     1807.121541001834,
+     1839.5042910124175,
+     1874.4841660372913,
+     1932.597708015237,
+     1968.2400000165217,
+     2088.512832997367,
+     2089.0674160327762,
+     2089.201375027187,
+     2145.714415994007,
+     2145.8842499996535,
+     2186.1662910087034,
+     2215.790291025769,
+     2328.3864579861984,
+     2328.9300830219872,
+     2339.888875023462,
+     2373.1674579903483,
+     2407.1942910086364,
+     2430.3866660338826,
+     2465.904665994458,
+     2508.2082910230383,
+     2554.896000016015,
+     2580.2609160309657,
+     2614.2892080242746,
+     2635.609332995955,
+     2674.8287500231527,
+     2702.257583034225,
+     2741.5565000264905,
+     2801.691500004381,
+     2819.060250010807,
+     2859.954125015065,
+     2889.058125030715,
+     2916.939500020817,
+     2954.34945798479,
+     2985.7537500211038,
+     3023.435208015144,
+     3048.96808299236,
+     3096.123291004915,
+     3134.38387500355,
+     3307.6869579963386,
+     3392.9745409986936,
+     3432.004790985957,
+     3464.2280830303207,
+     3495.5040410277434,
+     3533.5318330326118,
+     3566.833791031968,
+     3599.6830409858376,
+     3636.673625034746,
+     3670.9887080360204
+    ],
+    "background_timeline": [
+     {
+      "sent_ms": -7985.212416970171,
+      "first_output_ms": -7297.273834003136,
+      "finished_ms": 451.5674580470659,
+      "prompt_tokens": 1514,
+      "completion_tokens": 161
+     },
+     {
+      "sent_ms": -7597.776749986224,
+      "first_output_ms": -7114.0606249682605,
+      "finished_ms": 713.4655410191044,
+      "prompt_tokens": 855,
+      "completion_tokens": 165
+     },
+     {
+      "sent_ms": -7294.471291999798,
+      "first_output_ms": -6816.427958954591,
+      "finished_ms": 1028.5763750434853,
+      "prompt_tokens": 1163,
+      "completion_tokens": 169
+     },
+     {
+      "sent_ms": -6855.814124981407,
+      "first_output_ms": -6267.987166997045,
+      "finished_ms": 816.5380410500802,
+      "prompt_tokens": 1991,
+      "completion_tokens": 157
+     },
+     {
+      "sent_ms": -6708.140917005949,
+      "first_output_ms": -6018.3712499565445,
+      "finished_ms": 1737.6463750260882,
+      "prompt_tokens": 1582,
+      "completion_tokens": 170
+     },
+     {
+      "sent_ms": -5912.993541976903,
+      "first_output_ms": -5547.447124961764,
+      "finished_ms": 852.8826660476625,
+      "prompt_tokens": 976,
+      "completion_tokens": 146
+     },
+     {
+      "sent_ms": -4603.738166973926,
+      "first_output_ms": -3991.9044169946574,
+      "finished_ms": 2910.2316250209697,
+      "prompt_tokens": 2040,
+      "completion_tokens": 159
+     },
+     {
+      "sent_ms": -3263.6774169513956,
+      "first_output_ms": -2679.202291998081,
+      "finished_ms": 4432.045833033044,
+      "prompt_tokens": 1805,
+      "completion_tokens": 166
+     },
+     {
+      "sent_ms": -2496.216874977108,
+      "first_output_ms": -2025.1791249611415,
+      "finished_ms": 4468.279041000642,
+      "prompt_tokens": 1663,
+      "completion_tokens": 154
+     },
+     {
+      "sent_ms": -1316.6719589498825,
+      "first_output_ms": -1093.190124956891,
+      "finished_ms": 5596.6159160016105,
+      "prompt_tokens": 157,
+      "completion_tokens": 155
+     },
+     {
+      "sent_ms": -709.1383749502711,
+      "first_output_ms": -354.0639169514179,
+      "finished_ms": 7345.590875018388,
+      "prompt_tokens": 832,
+      "completion_tokens": 170
+     },
+     {
+      "sent_ms": -605.5522919632494,
+      "first_output_ms": -273.0772499926388,
+      "finished_ms": 6926.385041035246,
+      "prompt_tokens": 407,
+      "completion_tokens": 160
+     },
+     {
+      "sent_ms": -567.4188339617103,
+      "first_output_ms": -41.4143749512732,
+      "finished_ms": 6900.375625002198,
+      "prompt_tokens": 1243,
+      "completion_tokens": 157
+     },
+     {
+      "sent_ms": -563.8054589508101,
+      "first_output_ms": 87.5499999965541,
+      "finished_ms": 5563.372416014317,
+      "prompt_tokens": 220,
+      "completion_tokens": 130
+     },
+     {
+      "sent_ms": -38.03858399624005,
+      "first_output_ms": 416.6649580001831,
+      "finished_ms": 7603.227750048973,
+      "prompt_tokens": 586,
+      "completion_tokens": 159
+     },
+     {
+      "sent_ms": 451.7256250255741,
+      "first_output_ms": 711.0183750046417,
+      "finished_ms": 8222.543790994678,
+      "prompt_tokens": 445,
+      "completion_tokens": 159
+     },
+     {
+      "sent_ms": 713.6231250478886,
+      "first_output_ms": 942.2408750397153,
+      "finished_ms": 10332.619166001678,
+      "prompt_tokens": 193,
+      "completion_tokens": 201
+     },
+     {
+      "sent_ms": 816.7376660276204,
+      "first_output_ms": 1079.775582998991,
+      "finished_ms": 7134.429458004888,
+      "prompt_tokens": 276,
+      "completion_tokens": 138
+     },
+     {
+      "sent_ms": 853.1713749980554,
+      "first_output_ms": 1238.9253330184147,
+      "finished_ms": 9152.926083013881,
+      "prompt_tokens": 738,
+      "completion_tokens": 172
+     },
+     {
+      "sent_ms": 1029.2578330263495,
+      "first_output_ms": 1562.9114159964956,
+      "finished_ms": 8787.583708006423,
+      "prompt_tokens": 1869,
+      "completion_tokens": 161
+     },
+     {
+      "sent_ms": 1737.8055000444874,
+      "first_output_ms": 1967.6762080052868,
+      "finished_ms": 9220.902750035748,
+      "prompt_tokens": 227,
+      "completion_tokens": 161
+     },
+     {
+      "sent_ms": 2910.840000025928,
+      "first_output_ms": 3394.3761660484597,
+      "finished_ms": 11158.797958050855,
+      "prompt_tokens": 1590,
+      "completion_tokens": 171
+     }
+    ],
+    "token_alternatives": [
+     [
+      {
+       "token": "The",
+       "logprob": -0.17176814377307892
+      },
+      {
+       "token": "Yes",
+       "logprob": -2.4217681884765625
+      },
+      {
+       "token": "Although",
+       "logprob": -3.4217681884765625
+      },
+      {
+       "token": "No",
+       "logprob": -3.7967681884765625
+      },
+      {
+       "token": "While",
+       "logprob": -4.6717681884765625
+      }
+     ],
+     [
+      {
+       "token": " build",
+       "logprob": -0.26025521755218506
+      },
+      {
+       "token": " condition",
+       "logprob": -1.760255217552185
+      },
+      {
+       "token": " pipeline",
+       "logprob": -3.3852553367614746
+      },
+      {
+       "token": " warnings",
+       "logprob": -5.510255336761475
+      },
+      {
+       "token": " output",
+       "logprob": -5.635255336761475
+      }
+     ],
+     [
+      {
+       "token": " completed",
+       "logprob": -0.6842835545539856
+      },
+      {
+       "token": " process",
+       "logprob": -1.4342834949493408
+      },
+      {
+       "token": " output",
+       "logprob": -2.184283494949341
+      },
+      {
+       "token": " succeeded",
+       "logprob": -3.309283494949341
+      },
+      {
+       "token": " executed",
+       "logprob": -3.434283494949341
+      }
+     ],
+     [
+      {
+       "token": " successfully",
+       "logprob": -0.029937047511339188
+      },
+      {
+       "token": " without",
+       "logprob": -3.6549370288848877
+      },
+      {
+       "token": " with",
+       "logprob": -6.154937267303467
+      },
+      {
+       "token": ",",
+       "logprob": -7.404937267303467
+      },
+      {
+       "token": " in",
+       "logprob": -8.029936790466309
+      }
+     ],
+     [
+      {
+       "token": " without",
+       "logprob": -0.6342710852622986
+      },
+      {
+       "token": " with",
+       "logprob": -1.2592711448669434
+      },
+      {
+       "token": ",",
+       "logprob": -2.2592711448669434
+      },
+      {
+       "token": " and",
+       "logprob": -3.5092711448669434
+      },
+      {
+       "token": " in",
+       "logprob": -3.6342711448669434
+      }
+     ],
+     [
+      {
+       "token": " fatal",
+       "logprob": -0.43889451026916504
+      },
+      {
+       "token": " errors",
+       "logprob": -2.188894510269165
+      },
+      {
+       "token": " critical",
+       "logprob": -2.313894510269165
+      },
+      {
+       "token": " any",
+       "logprob": -2.563894510269165
+      },
+      {
+       "token": " a",
+       "logprob": -3.938894510269165
+      }
+     ],
+     [
+      {
+       "token": " errors",
+       "logprob": -0.0007002285565249622
+      },
+      {
+       "token": " error",
+       "logprob": -8.250699996948242
+      },
+      {
+       "token": " compilation",
+       "logprob": -9.000699996948242
+      },
+      {
+       "token": " or",
+       "logprob": -9.875699996948242
+      },
+      {
+       "token": " termination",
+       "logprob": -10.125699996948242
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -0.036087676882743835
+      },
+      {
+       "token": " or",
+       "logprob": -4.286087512969971
+      },
+      {
+       "token": ";",
+       "logprob": -4.536087512969971
+      },
+      {
+       "token": " that",
+       "logprob": -5.036087512969971
+      },
+      {
+       "token": " and",
+       "logprob": -6.661087512969971
+      }
+     ],
+     [
+      {
+       "token": " and",
+       "logprob": -1.2118611335754395
+      },
+      {
+       "token": " but",
+       "logprob": -1.2118611335754395
+      },
+      {
+       "token": " though",
+       "logprob": -2.7118611335754395
+      },
+      {
+       "token": " generating",
+       "logprob": -2.8368611335754395
+      },
+      {
+       "token": " indicating",
+       "logprob": -2.8368611335754395
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -0.3375724256038666
+      },
+      {
+       "token": " all",
+       "logprob": -2.4625723361968994
+      },
+      {
+       "token": " while",
+       "logprob": -2.5875723361968994
+      },
+      {
+       "token": " V",
+       "logprob": -2.9625723361968994
+      },
+      {
+       "token": " although",
+       "logprob": -3.4625723361968994
+      }
+     ],
+     [
+      {
+       "token": " output",
+       "logprob": -1.183702826499939
+      },
+      {
+       "token": " warnings",
+       "logprob": -2.1837029457092285
+      },
+      {
+       "token": " reported",
+       "logprob": -2.9337029457092285
+      },
+      {
+       "token": " generated",
+       "logprob": -3.0587029457092285
+      },
+      {
+       "token": " \"",
+       "logprob": -3.0587029457092285
+      }
+     ],
+     [
+      {
+       "token": " files",
+       "logprob": -0.5305787920951843
+      },
+      {
+       "token": " indicates",
+       "logprob": -2.155578851699829
+      },
+      {
+       "token": " artifacts",
+       "logprob": -2.405578851699829
+      },
+      {
+       "token": " file",
+       "logprob": -3.030578851699829
+      },
+      {
+       "token": " size",
+       "logprob": -3.280578851699829
+      }
+     ],
+     [
+      {
+       "token": " were",
+       "logprob": -0.5509628057479858
+      },
+      {
+       "token": " are",
+       "logprob": -1.0509628057479858
+      },
+      {
+       "token": " indicate",
+       "logprob": -2.9259629249572754
+      },
+      {
+       "token": " have",
+       "logprob": -5.175962924957275
+      },
+      {
+       "token": " exist",
+       "logprob": -5.300962924957275
+      }
+     ],
+     [
+      {
+       "token": " generated",
+       "logprob": -0.0008455515489913523
+      },
+      {
+       "token": " created",
+       "logprob": -7.125845432281494
+      },
+      {
+       "token": " written",
+       "logprob": -11.250845909118652
+      },
+      {
+       "token": " produced",
+       "logprob": -12.000845909118652
+      },
+      {
+       "token": " even",
+       "logprob": -13.125845909118652
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -0.8818358182907104
+      },
+      {
+       "token": " as",
+       "logprob": -1.7568358182907104
+      },
+      {
+       "token": " in",
+       "logprob": -2.1318359375
+      },
+      {
+       "token": " within",
+       "logprob": -2.1318359375
+      },
+      {
+       "token": ".",
+       "logprob": -2.2568359375
+      }
+     ],
+     [
+      {
+       "token": " which",
+       "logprob": -1.034804105758667
+      },
+      {
+       "token": " indicating",
+       "logprob": -1.284804105758667
+      },
+      {
+       "token": " but",
+       "logprob": -1.409804105758667
+      },
+      {
+       "token": " though",
+       "logprob": -3.159804105758667
+      },
+      {
+       "token": " so",
+       "logprob": -3.784804105758667
+      }
+     ],
+     [
+      {
+       "token": " technically",
+       "logprob": -1.064897060394287
+      },
+      {
+       "token": " indicates",
+       "logprob": -1.189897060394287
+      },
+      {
+       "token": " satisfies",
+       "logprob": -2.064897060394287
+      },
+      {
+       "token": " generally",
+       "logprob": -2.439897060394287
+      },
+      {
+       "token": " meets",
+       "logprob": -3.564897060394287
+      }
+     ],
+     [
+      {
+       "token": " satisfies",
+       "logprob": -0.498066782951355
+      },
+      {
+       "token": " indicates",
+       "logprob": -1.623066782951355
+      },
+      {
+       "token": " meets",
+       "logprob": -2.1230669021606445
+      },
+      {
+       "token": " means",
+       "logprob": -3.3730669021606445
+      },
+      {
+       "token": " allows",
+       "logprob": -3.6230669021606445
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -0.3539440333843231
+      },
+      {
+       "token": " a",
+       "logprob": -1.2289440631866455
+      },
+      {
+       "token": " \"",
+       "logprob": -5.353943824768066
+      },
+      {
+       "token": " being",
+       "logprob": -7.978943824768066
+      },
+      {
+       "token": " an",
+       "logprob": -8.853943824768066
+      }
+     ],
+     [
+      {
+       "token": " \"",
+       "logprob": -0.8915592432022095
+      },
+      {
+       "token": " requirement",
+       "logprob": -1.6415592432022095
+      },
+      {
+       "token": " condition",
+       "logprob": -1.8915592432022095
+      },
+      {
+       "token": " definition",
+       "logprob": -1.8915592432022095
+      },
+      {
+       "token": " state",
+       "logprob": -3.76655912399292
+      }
+     ],
+     [
+      {
+       "token": "clean",
+       "logprob": -0.35629069805145264
+      },
+      {
+       "token": "ready",
+       "logprob": -1.8562906980514526
+      },
+      {
+       "token": "build",
+       "logprob": -1.9812906980514526
+      },
+      {
+       "token": "built",
+       "logprob": -6.106290817260742
+      },
+      {
+       "token": "building",
+       "logprob": -7.731290817260742
+      }
+     ],
+     [
+      {
+       "token": "\"",
+       "logprob": -0.2844874858856201
+      },
+      {
+       "token": " build",
+       "logprob": -1.4094874858856201
+      },
+      {
+       "token": " and",
+       "logprob": -5.909487724304199
+      },
+      {
+       "token": " state",
+       "logprob": -8.9094877243042
+      },
+      {
+       "token": " status",
+       "logprob": -9.5969877243042
+      }
+     ],
+     [
+      {
+       "token": " status",
+       "logprob": -0.9361429214477539
+      },
+      {
+       "token": " requirement",
+       "logprob": -0.9361429214477539
+      },
+      {
+       "token": " state",
+       "logprob": -2.686142921447754
+      },
+      {
+       "token": " criteria",
+       "logprob": -3.061142921447754
+      },
+      {
+       "token": " definition",
+       "logprob": -3.061142921447754
+      }
+     ],
+     [
+      {
+       "token": ".",
+       "logprob": -1.0683231353759766
+      },
+      {
+       "token": " for",
+       "logprob": -1.6933231353759766
+      },
+      {
+       "token": " often",
+       "logprob": -1.9433231353759766
+      },
+      {
+       "token": " of",
+       "logprob": -2.3183231353759766
+      },
+      {
+       "token": " required",
+       "logprob": -2.5683231353759766
+      }
+     ],
+     [
+      {
+       "token": " However",
+       "logprob": -0.07774601131677628
+      },
+      {
+       "token": " Although",
+       "logprob": -3.5777459144592285
+      },
+      {
+       "token": " The",
+       "logprob": -3.7027459144592285
+      },
+      {
+       "token": " While",
+       "logprob": -3.8277459144592285
+      },
+      {
+       "token": " Minor",
+       "logprob": -9.202746391296387
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -3.3378546504536644e-06
+      },
+      {
+       "token": " the",
+       "logprob": -14.00000286102295
+      },
+      {
+       "token": " warnings",
+       "logprob": -14.31250286102295
+      },
+      {
+       "token": " there",
+       "logprob": -14.37500286102295
+      },
+      {
+       "token": ":",
+       "logprob": -15.25000286102295
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -0.22141581773757935
+      },
+      {
+       "token": " there",
+       "logprob": -1.8464157581329346
+      },
+      {
+       "token": " warnings",
+       "logprob": -4.596415996551514
+      },
+      {
+       "token": " V",
+       "logprob": -4.596415996551514
+      },
+      {
+       "token": " while",
+       "logprob": -5.471415996551514
+      }
+     ],
+     [
+      {
+       "token": " presence",
+       "logprob": -0.3960356116294861
+      },
+      {
+       "token": " pipeline",
+       "logprob": -2.021035671234131
+      },
+      {
+       "token": " large",
+       "logprob": -3.146035671234131
+      },
+      {
+       "token": " warnings",
+       "logprob": -3.521035671234131
+      },
+      {
+       "token": " output",
+       "logprob": -3.646035671234131
+      }
+     ],
+     [
+      {
+       "token": " of",
+       "logprob": -1.7046782886609435e-05
+      },
+      {
+       "token": " de",
+       "logprob": -12.000017166137695
+      },
+      {
+       "token": " a",
+       "logprob": -12.937517166137695
+      },
+      {
+       "token": " warnings",
+       "logprob": -13.437517166137695
+      },
+      {
+       "token": " multiple",
+       "logprob": -14.125017166137695
+      }
+     ],
+     [
+      {
+       "token": " a",
+       "logprob": -0.38099104166030884
+      },
+      {
+       "token": " warnings",
+       "logprob": -3.005990982055664
+      },
+      {
+       "token": " de",
+       "logprob": -3.130990982055664
+      },
+      {
+       "token": " unused",
+       "logprob": -3.255990982055664
+      },
+      {
+       "token": " significant",
+       "logprob": -3.755990982055664
+      }
+     ],
+     [
+      {
+       "token": " large",
+       "logprob": -1.6961779594421387
+      },
+      {
+       "token": " chunk",
+       "logprob": -1.6961779594421387
+      },
+      {
+       "token": " deprecated",
+       "logprob": -1.8211779594421387
+      },
+      {
+       "token": " warning",
+       "logprob": -2.1961779594421387
+      },
+      {
+       "token": " \"",
+       "logprob": -2.6961779594421387
+      }
+     ],
+     [
+      {
+       "token": " chunk",
+       "logprob": -0.26042380928993225
+      },
+      {
+       "token": " bundle",
+       "logprob": -2.5104238986968994
+      },
+      {
+       "token": " JS",
+       "logprob": -3.0104238986968994
+      },
+      {
+       "token": " JavaScript",
+       "logprob": -3.3854238986968994
+      },
+      {
+       "token": " main",
+       "logprob": -4.13542366027832
+      }
+     ],
+     [
+      {
+       "token": " warning",
+       "logprob": -0.438960462808609
+      },
+      {
+       "token": " size",
+       "logprob": -1.4389604330062866
+      },
+      {
+       "token": " (",
+       "logprob": -2.938960552215576
+      },
+      {
+       "token": " (>",
+       "logprob": -3.313960552215576
+      },
+      {
+       "token": " exceeding",
+       "logprob": -4.063960552215576
+      }
+     ],
+     [
+      {
+       "token": " (>",
+       "logprob": -0.8641861081123352
+      },
+      {
+       "token": " (",
+       "logprob": -1.1141860485076904
+      },
+      {
+       "token": " and",
+       "logprob": -1.4891860485076904
+      },
+      {
+       "token": " (`",
+       "logprob": -4.8641862869262695
+      },
+      {
+       "token": " indicates",
+       "logprob": -5.7391862869262695
+      }
+     ],
+     [
+      {
+       "token": "5",
+       "logprob": -0.007799291517585516
+      },
+      {
+       "token": " ",
+       "logprob": -4.88279914855957
+      },
+      {
+       "token": "7",
+       "logprob": -10.00779914855957
+      },
+      {
+       "token": "1",
+       "logprob": -10.13279914855957
+      },
+      {
+       "token": "2",
+       "logprob": -10.13279914855957
+      }
+     ],
+     [
+      {
+       "token": "0",
+       "logprob": -0.0002366024418734014
+      },
+      {
+       "token": "kb",
+       "logprob": -8.625236511230469
+      },
+      {
+       "token": "KB",
+       "logprob": -10.937736511230469
+      },
+      {
+       "token": "MB",
+       "logprob": -11.312736511230469
+      },
+      {
+       "token": "1",
+       "logprob": -12.250236511230469
+      }
+     ],
+     [
+      {
+       "token": "0",
+       "logprob": -4.529942543740617e-06
+      },
+      {
+       "token": " kB",
+       "logprob": -13.375004768371582
+      },
+      {
+       "token": "kB",
+       "logprob": -14.000004768371582
+      },
+      {
+       "token": "1",
+       "logprob": -14.125004768371582
+      },
+      {
+       "token": "kb",
+       "logprob": -14.687504768371582
+      }
+     ],
+     [
+      {
+       "token": " kB",
+       "logprob": -0.038887981325387955
+      },
+      {
+       "token": "kB",
+       "logprob": -3.5388879776000977
+      },
+      {
+       "token": " KB",
+       "logprob": -5.288887977600098
+      },
+      {
+       "token": "KB",
+       "logprob": -6.038887977600098
+      },
+      {
+       "token": "kb",
+       "logprob": -6.663887977600098
+      }
+     ],
+     [
+      {
+       "token": ")",
+       "logprob": -0.021565234288573265
+      },
+      {
+       "token": "),",
+       "logprob": -3.8965651988983154
+      },
+      {
+       "token": " per",
+       "logprob": -8.771565437316895
+      },
+      {
+       "token": " performance",
+       "logprob": -8.771565437316895
+      },
+      {
+       "token": " after",
+       "logprob": -8.896565437316895
+      }
+     ],
+     [
+      {
+       "token": " and",
+       "logprob": -0.11264363676309586
+      },
+      {
+       "token": " indicates",
+       "logprob": -2.9876437187194824
+      },
+      {
+       "token": " suggests",
+       "logprob": -3.7376437187194824
+      },
+      {
+       "token": " may",
+       "logprob": -4.987643718719482
+      },
+      {
+       "token": " regarding",
+       "logprob": -5.612643718719482
+      }
+     ],
+     [
+      {
+       "token": " a",
+       "logprob": -1.5641148090362549
+      },
+      {
+       "token": " de",
+       "logprob": -1.6891148090362549
+      },
+      {
+       "token": " specific",
+       "logprob": -2.439114809036255
+      },
+      {
+       "token": " unused",
+       "logprob": -2.564114809036255
+      },
+      {
+       "token": " two",
+       "logprob": -2.689114809036255
+      }
+     ],
+     [
+      {
+       "token": " de",
+       "logprob": -0.38127052783966064
+      },
+      {
+       "token": " deprecated",
+       "logprob": -1.5062705278396606
+      },
+      {
+       "token": " usage",
+       "logprob": -3.756270408630371
+      },
+      {
+       "token": " l",
+       "logprob": -4.506270408630371
+      },
+      {
+       "token": " code",
+       "logprob": -4.881270408630371
+      }
+     ],
+     [
+      {
+       "token": "precation",
+       "logprob": -1.7762025890988298e-05
+      },
+      {
+       "token": "prec",
+       "logprob": -11.000018119812012
+      },
+      {
+       "token": "pre",
+       "logprob": -14.500018119812012
+      },
+      {
+       "token": "usage",
+       "logprob": -16.562517166137695
+      },
+      {
+       "token": " de",
+       "logprob": -16.687517166137695
+      }
+     ],
+     [
+      {
+       "token": " notice",
+       "logprob": -0.646807074546814
+      },
+      {
+       "token": " warning",
+       "logprob": -0.771807074546814
+      },
+      {
+       "token": " note",
+       "logprob": -4.8968071937561035
+      },
+      {
+       "token": " alert",
+       "logprob": -5.3968071937561035
+      },
+      {
+       "token": " advisory",
+       "logprob": -7.6468071937561035
+      }
+     ],
+     [
+      {
+       "token": " suggests",
+       "logprob": -0.7846797704696655
+      },
+      {
+       "token": " indicates",
+       "logprob": -1.6596797704696655
+      },
+      {
+       "token": " for",
+       "logprob": -2.284679889678955
+      },
+      {
+       "token": " regarding",
+       "logprob": -2.534679889678955
+      },
+      {
+       "token": " might",
+       "logprob": -3.159679889678955
+      }
+     ],
+     [
+      {
+       "token": " potential",
+       "logprob": -0.4089643657207489
+      },
+      {
+       "token": " the",
+       "logprob": -1.7839643955230713
+      },
+      {
+       "token": " technical",
+       "logprob": -2.7839643955230713
+      },
+      {
+       "token": " code",
+       "logprob": -3.2839643955230713
+      },
+      {
+       "token": " performance",
+       "logprob": -3.6589643955230713
+      }
+     ],
+     [
+      {
+       "token": " performance",
+       "logprob": -0.09894423931837082
+      },
+      {
+       "token": " future",
+       "logprob": -3.2239441871643066
+      },
+      {
+       "token": " long",
+       "logprob": -4.348944187164307
+      },
+      {
+       "token": " technical",
+       "logprob": -4.973944187164307
+      },
+      {
+       "token": " runtime",
+       "logprob": -5.223944187164307
+      }
+     ],
+     [
+      {
+       "token": " issues",
+       "logprob": -0.34752118587493896
+      },
+      {
+       "token": " or",
+       "logprob": -1.972521185874939
+      },
+      {
+       "token": " and",
+       "logprob": -2.3475213050842285
+      },
+      {
+       "token": " regress",
+       "logprob": -3.8475213050842285
+      },
+      {
+       "token": " risks",
+       "logprob": -3.8475213050842285
+      }
+     ],
+     [
+      {
+       "token": " and",
+       "logprob": -0.03505654260516167
+      },
+      {
+       "token": " or",
+       "logprob": -3.4100565910339355
+      },
+      {
+       "token": ",",
+       "logprob": -7.4100565910339355
+      },
+      {
+       "token": " that",
+       "logprob": -7.7850565910339355
+      },
+      {
+       "token": " for",
+       "logprob": -8.535056114196777
+      }
+     ],
+     [
+      {
+       "token": " future",
+       "logprob": -0.18505975604057312
+      },
+      {
+       "token": " technical",
+       "logprob": -2.6850597858428955
+      },
+      {
+       "token": " code",
+       "logprob": -3.3100597858428955
+      },
+      {
+       "token": " upcoming",
+       "logprob": -3.8100597858428955
+      },
+      {
+       "token": " maintenance",
+       "logprob": -5.185059547424316
+      }
+     ],
+     [
+      {
+       "token": " breaking",
+       "logprob": -0.9728577136993408
+      },
+      {
+       "token": " compatibility",
+       "logprob": -0.9728577136993408
+      },
+      {
+       "token": " maintenance",
+       "logprob": -2.222857713699341
+      },
+      {
+       "token": " code",
+       "logprob": -3.097857713699341
+      },
+      {
+       "token": " break",
+       "logprob": -3.597857713699341
+      }
+     ],
+     [
+      {
+       "token": " changes",
+       "logprob": -0.0002619877050165087
+      },
+      {
+       "token": " change",
+       "logprob": -8.750262260437012
+      },
+      {
+       "token": " dependencies",
+       "logprob": -10.500262260437012
+      },
+      {
+       "token": " risks",
+       "logprob": -10.625262260437012
+      },
+      {
+       "token": " compatibility",
+       "logprob": -10.750262260437012
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -0.6120981574058533
+      },
+      {
+       "token": " that",
+       "logprob": -0.8620981574058533
+      },
+      {
+       "token": ".",
+       "logprob": -3.612098217010498
+      },
+      {
+       "token": ";",
+       "logprob": -5.487098217010498
+      },
+      {
+       "token": " in",
+       "logprob": -6.362098217010498
+      }
+     ],
+     [
+      {
+       "token": " meaning",
+       "logprob": -1.3775501251220703
+      },
+      {
+       "token": " which",
+       "logprob": -1.6275501251220703
+      },
+      {
+       "token": " though",
+       "logprob": -1.7525501251220703
+      },
+      {
+       "token": " making",
+       "logprob": -2.0025501251220703
+      },
+      {
+       "token": " indicating",
+       "logprob": -2.3775501251220703
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -0.07759898155927658
+      },
+      {
+       "token": " it",
+       "logprob": -2.702599048614502
+      },
+      {
+       "token": " while",
+       "logprob": -4.952599048614502
+      },
+      {
+       "token": " this",
+       "logprob": -8.827598571777344
+      },
+      {
+       "token": " strictly",
+       "logprob": -9.077598571777344
+      }
+     ],
+     [
+      {
+       "token": " code",
+       "logprob": -0.8999353647232056
+      },
+      {
+       "token": " application",
+       "logprob": -1.5249353647232056
+      },
+      {
+       "token": " build",
+       "logprob": -1.7749353647232056
+      },
+      {
+       "token": " pipeline",
+       "logprob": -2.899935245513916
+      },
+      {
+       "token": " release",
+       "logprob": -3.274935245513916
+      }
+     ],
+     [
+      {
+       "token": " is",
+       "logprob": -0.21449024975299835
+      },
+      {
+       "token": "base",
+       "logprob": -2.0894901752471924
+      },
+      {
+       "token": " might",
+       "logprob": -3.3394901752471924
+      },
+      {
+       "token": " may",
+       "logprob": -3.5894901752471924
+      },
+      {
+       "token": " isn",
+       "logprob": -5.9644904136657715
+      }
+     ],
+     [
+      {
+       "token": " not",
+       "logprob": -0.0826343297958374
+      },
+      {
+       "token": " likely",
+       "logprob": -2.832634449005127
+      },
+      {
+       "token": " technically",
+       "logprob": -5.207634449005127
+      },
+      {
+       "token": " ready",
+       "logprob": -5.582634449005127
+      },
+      {
+       "token": " arguably",
+       "logprob": -6.082634449005127
+      }
+     ],
+     [
+      {
+       "token": " fully",
+       "logprob": -0.7323001027107239
+      },
+      {
+       "token": " truly",
+       "logprob": -1.982300043106079
+      },
+      {
+       "token": " quite",
+       "logprob": -2.607300043106079
+      },
+      {
+       "token": " entirely",
+       "logprob": -2.607300043106079
+      },
+      {
+       "token": " in",
+       "logprob": -2.732300043106079
+      }
+     ],
+     [
+      {
+       "token": " \"",
+       "logprob": -0.5646156072616577
+      },
+      {
+       "token": " ready",
+       "logprob": -1.6896156072616577
+      },
+      {
+       "token": " optimized",
+       "logprob": -1.8146156072616577
+      },
+      {
+       "token": " production",
+       "logprob": -3.1896157264709473
+      },
+      {
+       "token": " optimal",
+       "logprob": -3.5646157264709473
+      }
+     ],
+     [
+      {
+       "token": "ready",
+       "logprob": -0.016829531639814377
+      },
+      {
+       "token": "ship",
+       "logprob": -4.391829490661621
+      },
+      {
+       "token": "sh",
+       "logprob": -6.641829490661621
+      },
+      {
+       "token": "production",
+       "logprob": -6.641829490661621
+      },
+      {
+       "token": "shipping",
+       "logprob": -7.266829490661621
+      }
+     ],
+     [
+      {
+       "token": " to",
+       "logprob": -0.11884889006614685
+      },
+      {
+       "token": "\"",
+       "logprob": -2.2438488006591797
+      },
+      {
+       "token": " for",
+       "logprob": -5.11884880065918
+      },
+      {
+       "token": " and",
+       "logprob": -12.24384880065918
+      },
+      {
+       "token": "-to",
+       "logprob": -12.36884880065918
+      }
+     ],
+     [
+      {
+       "token": " ship",
+       "logprob": -4.2199197196168825e-05
+      },
+      {
+       "token": " production",
+       "logprob": -11.000041961669922
+      },
+      {
+       "token": " shop",
+       "logprob": -12.250041961669922
+      },
+      {
+       "token": " shipping",
+       "logprob": -12.750041961669922
+      },
+      {
+       "token": " produce",
+       "logprob": -13.250041961669922
+      }
+     ],
+     [
+      {
+       "token": "\"",
+       "logprob": -0.0001879753835964948
+      },
+      {
+       "token": ".\"",
+       "logprob": -9.000187873840332
+      },
+      {
+       "token": " in",
+       "logprob": -10.125187873840332
+      },
+      {
+       "token": ",\"",
+       "logprob": -12.062687873840332
+      },
+      {
+       "token": " production",
+       "logprob": -12.250187873840332
+      }
+     ],
+     [
+      {
+       "token": " in",
+       "logprob": -0.3757091462612152
+      },
+      {
+       "token": " without",
+       "logprob": -1.7507091760635376
+      },
+      {
+       "token": " for",
+       "logprob": -2.500709056854248
+      },
+      {
+       "token": " as",
+       "logprob": -4.000709056854248
+      },
+      {
+       "token": " to",
+       "logprob": -4.250709056854248
+      }
+     ],
+     [
+      {
+       "token": " a",
+       "logprob": -0.027773672714829445
+      },
+      {
+       "token": " its",
+       "logprob": -4.652773857116699
+      },
+      {
+       "token": " an",
+       "logprob": -4.902773857116699
+      },
+      {
+       "token": " production",
+       "logprob": -4.902773857116699
+      },
+      {
+       "token": " best",
+       "logprob": -6.652773857116699
+      }
+     ],
+     [
+      {
+       "token": " production",
+       "logprob": -0.2522176504135132
+      },
+      {
+       "token": " robust",
+       "logprob": -2.3772177696228027
+      },
+      {
+       "token": " best",
+       "logprob": -2.6272177696228027
+      },
+      {
+       "token": " high",
+       "logprob": -3.8772177696228027
+      },
+      {
+       "token": " professional",
+       "logprob": -4.127217769622803
+      }
+     ],
+     [
+      {
+       "token": "-grade",
+       "logprob": -1.1745116710662842
+      },
+      {
+       "token": "-ready",
+       "logprob": -1.2995116710662842
+      },
+      {
+       "token": "-quality",
+       "logprob": -1.6745116710662842
+      },
+      {
+       "token": "-hard",
+       "logprob": -2.674511671066284
+      },
+      {
+       "token": " environment",
+       "logprob": -2.924511671066284
+      }
+     ],
+     [
+      {
+       "token": " context",
+       "logprob": -0.8386291861534119
+      },
+      {
+       "token": " state",
+       "logprob": -1.2136292457580566
+      },
+      {
+       "token": " quality",
+       "logprob": -2.4636292457580566
+      },
+      {
+       "token": " manner",
+       "logprob": -2.5886292457580566
+      },
+      {
+       "token": " sense",
+       "logprob": -2.7136292457580566
+      }
+     ],
+     [
+      {
+       "token": ".",
+       "logprob": -0.801594078540802
+      },
+      {
+       "token": " without",
+       "logprob": -0.926594078540802
+      },
+      {
+       "token": " despite",
+       "logprob": -1.9265940189361572
+      },
+      {
+       "token": " where",
+       "logprob": -5.551594257354736
+      },
+      {
+       "token": " until",
+       "logprob": -5.676594257354736
+      }
+     ],
+     [
+      {
+       "token": "\n\n",
+       "logprob": -0.22953520715236664
+      },
+      {
+       "token": " Despite",
+       "logprob": -2.2295351028442383
+      },
+      {
+       "token": " While",
+       "logprob": -3.4795351028442383
+      },
+      {
+       "token": " Final",
+       "logprob": -3.9795351028442383
+      },
+      {
+       "token": " Nevertheless",
+       "logprob": -4.604535102844238
+      }
+     ],
+     [
+      {
+       "token": "Final",
+       "logprob": -8.439661905867979e-05
+      },
+      {
+       "token": "The",
+       "logprob": -10.625083923339844
+      },
+      {
+       "token": "Wait",
+       "logprob": -11.625083923339844
+      },
+      {
+       "token": "If",
+       "logprob": -12.125083923339844
+      },
+      {
+       "token": "While",
+       "logprob": -12.250083923339844
+      }
+     ],
+     [
+      {
+       "token": " answer",
+       "logprob": -3.576278118089249e-07
+      },
+      {
+       "token": " Answer",
+       "logprob": -15.125
+      },
+      {
+       "token": "answer",
+       "logprob": -16.625
+      },
+      {
+       "token": ".answer",
+       "logprob": -17.25
+      },
+      {
+       "token": " answers",
+       "logprob": -17.5
+      }
+     ],
+     [
+      {
+       "token": ":",
+       "logprob": -3.5523738915799186e-05
+      },
+      {
+       "token": " no",
+       "logprob": -10.375035285949707
+      },
+      {
+       "token": " yes",
+       "logprob": -13.000035285949707
+      },
+      {
+       "token": "\uff1a",
+       "logprob": -13.875035285949707
+      },
+      {
+       "token": ":no",
+       "logprob": -14.750035285949707
+      }
+     ],
+     [
+      {
+       "token": " no",
+       "logprob": -0.023266294971108437
+      },
+      {
+       "token": " yes",
+       "logprob": -3.773266315460205
+      },
+      {
+       "token": " No",
+       "logprob": -11.710765838623047
+      },
+      {
+       "token": "<|im_end|>",
+       "logprob": -13.398265838623047
+      },
+      {
+       "token": "no",
+       "logprob": -13.523265838623047
+      }
+     ],
+     [
+      {
+       "token": "<|im_end|>",
+       "logprob": -2.1815061700181104e-05
+      },
+      {
+       "token": "\n\n",
+       "logprob": -11.375021934509277
+      },
+      {
+       "token": "\n",
+       "logprob": -11.812521934509277
+      },
+      {
+       "token": ".",
+       "logprob": -13.187521934509277
+      },
+      {
+       "token": "</",
+       "logprob": -15.187521934509277
+      }
+     ]
+    ]
+   }
+  },
+  "redo_coverage_confident_no": {
+   "source": "data/raw/calibration/study-busy-control-redo-coverage-reasoning-constant-20261207T102410Z.jsonl, replay 0",
+   "fields": {
+    "max_tokens": 512,
+    "answer_text": "The condition requires `ok=true` in the specified file, but the provided log state explicitly shows `ok=false`. Therefore, the condition does not hold.\n\nFinal answer: no",
+    "answer_tokens": [
+     "The",
+     " condition",
+     " requires",
+     " `",
+     "ok",
+     "=true",
+     "`",
+     " in",
+     " the",
+     " specified",
+     " file",
+     ",",
+     " but",
+     " the",
+     " provided",
+     " log",
+     " state",
+     " explicitly",
+     " shows",
+     " `",
+     "ok",
+     "=false",
+     "`.",
+     " Therefore",
+     ",",
+     " the",
+     " condition",
+     " does",
+     " not",
+     " hold",
+     ".",
+     "\n\n",
+     "Final",
+     " answer",
+     ":",
+     " no",
+     "<|im_end|>"
+    ],
+    "finish_reason": "stop",
+    "verdict": false,
+    "verdict_position": 35,
+    "yes_probability": 6.962244965803618e-06,
+    "no_probability": null,
+    "background_requests": 15,
+    "prompt_tokens": 123,
+    "completion_tokens": 37,
+    "latency_ms": 1724.9353340012021,
+    "token_times_ms": [
+     218.25579198775813,
+     249.80350001715124,
+     289.70208403188735,
+     324.810084013734,
+     359.68491702806205,
+     393.32908403594047,
+     425.98062503384426,
+     463.7130420305766,
+     511.6415420197882,
+     603.0431250110269,
+     651.3566250214353,
+     687.6699170097709,
+     717.7680840250105,
+     757.557250035461,
+     790.1252090232447,
+     825.3926250035875,
+     877.2272919886746,
+     963.8182499911636,
+     1014.5523340324871,
+     1122.4315839936025,
+     1162.2432920266874,
+     1197.9388750041835,
+     1237.1433340013027,
+     1269.2690000403672,
+     1302.8401670162566,
+     1339.3217090051621,
+     1372.9721250128932,
+     1410.0100839859806,
+     1445.7966249901801,
+     1480.3250420372933,
+     1513.8213339960203,
+     1550.909292011056,
+     1585.1254590088502,
+     1620.703709020745,
+     1657.6958340010606,
+     1692.357667023316,
+     1724.1143340361305
+    ],
+    "background_timeline": [
+     {
+      "sent_ms": -4792.7126249996945,
+      "first_output_ms": -4080.347375012934,
+      "finished_ms": 3718.165499973111,
+      "prompt_tokens": 1465,
+      "completion_tokens": 156
+     },
+     {
+      "sent_ms": -4792.361208994407,
+      "first_output_ms": -3930.019708990585,
+      "finished_ms": 4355.0890409969725,
+      "prompt_tokens": 1124,
+      "completion_tokens": 163
+     },
+     {
+      "sent_ms": -4792.146667023189,
+      "first_output_ms": -3929.6247090096585,
+      "finished_ms": 6082.6368749840185,
+      "prompt_tokens": 1687,
+      "completion_tokens": 185
+     },
+     {
+      "sent_ms": -4791.942625015508,
+      "first_output_ms": -3358.4481250145473,
+      "finished_ms": 4353.446791006718,
+      "prompt_tokens": 1173,
+      "completion_tokens": 161
+     },
+     {
+      "sent_ms": -4791.713125014212,
+      "first_output_ms": -3357.782833976671,
+      "finished_ms": 3784.900665981695,
+      "prompt_tokens": 1561,
+      "completion_tokens": 155
+     },
+     {
+      "sent_ms": -4791.404834017158,
+      "first_output_ms": -2746.6518339933828,
+      "finished_ms": 4209.009291022085,
+      "prompt_tokens": 1922,
+      "completion_tokens": 158
+     },
+     {
+      "sent_ms": -4791.207084024791,
+      "first_output_ms": -3358.0539590329863,
+      "finished_ms": 4357.2720409720205,
+      "prompt_tokens": 242,
+      "completion_tokens": 161
+     },
+     {
+      "sent_ms": -4791.054041997995,
+      "first_output_ms": -3090.2052089804783,
+      "finished_ms": 3354.7939999843948,
+      "prompt_tokens": 330,
+      "completion_tokens": 144
+     },
+     {
+      "sent_ms": -4790.854750026483,
+      "first_output_ms": -3090.688208991196,
+      "finished_ms": 686.7421659990214,
+      "prompt_tokens": 297,
+      "completion_tokens": 73
+     },
+     {
+      "sent_ms": -4790.662917017471,
+      "first_output_ms": -2438.6367090046406,
+      "finished_ms": 4356.636625016108,
+      "prompt_tokens": 1965,
+      "completion_tokens": 158
+     },
+     {
+      "sent_ms": -4790.507917001378,
+      "first_output_ms": -2747.1740000182763,
+      "finished_ms": 323.41754098888487,
+      "prompt_tokens": 427,
+      "completion_tokens": 64
+     },
+     {
+      "sent_ms": -4790.342167019844,
+      "first_output_ms": -2130.644791992381,
+      "finished_ms": 3751.213915995322,
+      "prompt_tokens": 1437,
+      "completion_tokens": 150
+     },
+     {
+      "sent_ms": -4790.153042005841,
+      "first_output_ms": -1824.1790420142934,
+      "finished_ms": 824.5677080121823,
+      "prompt_tokens": 1182,
+      "completion_tokens": 73
+     },
+     {
+      "sent_ms": -4789.949875033926,
+      "first_output_ms": -1722.5209589814767,
+      "finished_ms": 4643.024540971965,
+      "prompt_tokens": 1767,
+      "completion_tokens": 156
+     },
+     {
+      "sent_ms": -4789.728834002744,
+      "first_output_ms": -1767.964209022466,
+      "finished_ms": 5724.8817079816945,
+      "prompt_tokens": 1967,
+      "completion_tokens": 167
+     },
+     {
+      "sent_ms": 323.7653750111349,
+      "first_output_ms": 651.5531250042841,
+      "finished_ms": 9466.314332967158,
+      "prompt_tokens": 684,
+      "completion_tokens": 193
+     },
+     {
+      "sent_ms": 687.1046660235152,
+      "first_output_ms": 1014.4219999783672,
+      "finished_ms": 10528.489790973254,
+      "prompt_tokens": 690,
+      "completion_tokens": 211
+     },
+     {
+      "sent_ms": 824.8821659944952,
+      "first_output_ms": 1162.808207969647,
+      "finished_ms": 8006.321499997284,
+      "prompt_tokens": 657,
+      "completion_tokens": 149
+     }
+    ],
+    "token_alternatives": [
+     [
+      {
+       "token": "The",
+       "logprob": -0.16204901039600372
+      },
+      {
+       "token": "No",
+       "logprob": -1.9120490550994873
+      },
+      {
+       "token": "Based",
+       "logprob": -7.037048816680908
+      },
+      {
+       "token": "Although",
+       "logprob": -8.037049293518066
+      },
+      {
+       "token": "In",
+       "logprob": -8.662049293518066
+      }
+     ],
+     [
+      {
+       "token": " condition",
+       "logprob": -0.1847652792930603
+      },
+      {
+       "token": " log",
+       "logprob": -2.559765338897705
+      },
+      {
+       "token": " logs",
+       "logprob": -2.934765338897705
+      },
+      {
+       "token": " environment",
+       "logprob": -4.434765338897705
+      },
+      {
+       "token": " file",
+       "logprob": -4.809765338897705
+      }
+     ],
+     [
+      {
+       "token": " requires",
+       "logprob": -0.4573538899421692
+      },
+      {
+       "token": " `",
+       "logprob": -1.3323538303375244
+      },
+      {
+       "token": " checks",
+       "logprob": -3.5823538303375244
+      },
+      {
+       "token": " specifies",
+       "logprob": -3.7073538303375244
+      },
+      {
+       "token": " \"",
+       "logprob": -3.8323538303375244
+      }
+     ],
+     [
+      {
+       "token": " `",
+       "logprob": -0.2638527750968933
+      },
+      {
+       "token": " the",
+       "logprob": -1.513852834701538
+      },
+      {
+       "token": " that",
+       "logprob": -5.138852596282959
+      },
+      {
+       "token": " \"",
+       "logprob": -5.388852596282959
+      },
+      {
+       "token": " '",
+       "logprob": -7.513852596282959
+      }
+     ],
+     [
+      {
+       "token": "ok",
+       "logprob": -0.00010978573118336499
+      },
+      {
+       "token": "true",
+       "logprob": -9.875109672546387
+      },
+      {
+       "token": "expected",
+       "logprob": -10.375109672546387
+      },
+      {
+       "token": " ok",
+       "logprob": -12.125109672546387
+      },
+      {
+       "token": "oki",
+       "logprob": -12.875109672546387
+      }
+     ],
+     [
+      {
+       "token": "=true",
+       "logprob": -0.5253622531890869
+      },
+      {
+       "token": "`",
+       "logprob": -0.9003622531890869
+      },
+      {
+       "token": "=false",
+       "logprob": -6.275362014770508
+      },
+      {
+       "token": "=True",
+       "logprob": -9.025362014770508
+      },
+      {
+       "token": "=`",
+       "logprob": -9.400362014770508
+      }
+     ],
+     [
+      {
+       "token": "`",
+       "logprob": -0.47494596242904663
+      },
+      {
+       "token": "`,",
+       "logprob": -0.9749459624290466
+      },
+      {
+       "token": "`.",
+       "logprob": -7.474946022033691
+      },
+      {
+       "token": "`;",
+       "logprob": -8.599946022033691
+      },
+      {
+       "token": "\",",
+       "logprob": -11.287446022033691
+      }
+     ],
+     [
+      {
+       "token": " in",
+       "logprob": -0.15113765001296997
+      },
+      {
+       "token": " to",
+       "logprob": -2.151137590408325
+      },
+      {
+       "token": " within",
+       "logprob": -4.276137828826904
+      },
+      {
+       "token": " based",
+       "logprob": -5.026137828826904
+      },
+      {
+       "token": " according",
+       "logprob": -6.526137828826904
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -0.0005575056420639157
+      },
+      {
+       "token": " `",
+       "logprob": -7.8755574226379395
+      },
+      {
+       "token": " logs",
+       "logprob": -10.375557899475098
+      },
+      {
+       "token": " log",
+       "logprob": -10.438057899475098
+      },
+      {
+       "token": " `.",
+       "logprob": -10.500557899475098
+      }
+     ],
+     [
+      {
+       "token": " specified",
+       "logprob": -0.17368625104427338
+      },
+      {
+       "token": " log",
+       "logprob": -2.7986862659454346
+      },
+      {
+       "token": " environment",
+       "logprob": -3.2986862659454346
+      },
+      {
+       "token": " file",
+       "logprob": -3.5486862659454346
+      },
+      {
+       "token": " provided",
+       "logprob": -4.4236860275268555
+      }
+     ],
+     [
+      {
+       "token": " file",
+       "logprob": -0.8876813650131226
+      },
+      {
+       "token": " environment",
+       "logprob": -1.2626813650131226
+      },
+      {
+       "token": " log",
+       "logprob": -1.2626813650131226
+      },
+      {
+       "token": " configuration",
+       "logprob": -4.262681484222412
+      },
+      {
+       "token": " logs",
+       "logprob": -5.512681484222412
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -0.07540728151798248
+      },
+      {
+       "token": ".",
+       "logprob": -2.7004072666168213
+      },
+      {
+       "token": ";",
+       "logprob": -5.9504075050354
+      },
+      {
+       "token": " path",
+       "logprob": -7.3254075050354
+      },
+      {
+       "token": " based",
+       "logprob": -7.5754075050354
+      }
+     ],
+     [
+      {
+       "token": " but",
+       "logprob": -0.00016211149340961128
+      },
+      {
+       "token": " however",
+       "logprob": -9.500162124633789
+      },
+      {
+       "token": " and",
+       "logprob": -10.500162124633789
+      },
+      {
+       "token": " whereas",
+       "logprob": -11.375162124633789
+      },
+      {
+       "token": " yet",
+       "logprob": -11.375162124633789
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -0.000581572181545198
+      },
+      {
+       "token": " examining",
+       "logprob": -8.875581741333008
+      },
+      {
+       "token": " a",
+       "logprob": -9.000581741333008
+      },
+      {
+       "token": " checking",
+       "logprob": -9.500581741333008
+      },
+      {
+       "token": " reading",
+       "logprob": -10.125581741333008
+      }
+     ],
+     [
+      {
+       "token": " provided",
+       "logprob": -0.6853345632553101
+      },
+      {
+       "token": " log",
+       "logprob": -1.43533456325531
+      },
+      {
+       "token": " current",
+       "logprob": -1.93533456325531
+      },
+      {
+       "token": " logs",
+       "logprob": -3.0603346824645996
+      },
+      {
+       "token": " pipeline",
+       "logprob": -3.6853346824645996
+      }
+     ],
+     [
+      {
+       "token": " log",
+       "logprob": -0.592956006526947
+      },
+      {
+       "token": " logs",
+       "logprob": -1.2179560661315918
+      },
+      {
+       "token": " state",
+       "logprob": -1.9679560661315918
+      },
+      {
+       "token": " pipeline",
+       "logprob": -5.092956066131592
+      },
+      {
+       "token": " file",
+       "logprob": -6.092956066131592
+      }
+     ],
+     [
+      {
+       "token": " state",
+       "logprob": -0.5194269418716431
+      },
+      {
+       "token": " content",
+       "logprob": -1.644426941871643
+      },
+      {
+       "token": " data",
+       "logprob": -2.6444268226623535
+      },
+      {
+       "token": " explicitly",
+       "logprob": -3.1444268226623535
+      },
+      {
+       "token": " shows",
+       "logprob": -3.3944268226623535
+      }
+     ],
+     [
+      {
+       "token": " explicitly",
+       "logprob": -0.059161849319934845
+      },
+      {
+       "token": " clearly",
+       "logprob": -3.434161901473999
+      },
+      {
+       "token": " shows",
+       "logprob": -3.684161901473999
+      },
+      {
+       "token": " for",
+       "logprob": -10.684162139892578
+      },
+      {
+       "token": " indicates",
+       "logprob": -10.934162139892578
+      }
+     ],
+     [
+      {
+       "token": " shows",
+       "logprob": -0.004612164571881294
+      },
+      {
+       "token": " sets",
+       "logprob": -6.004611968994141
+      },
+      {
+       "token": " contains",
+       "logprob": -7.379611968994141
+      },
+      {
+       "token": " states",
+       "logprob": -7.629611968994141
+      },
+      {
+       "token": " displays",
+       "logprob": -7.754611968994141
+      }
+     ],
+     [
+      {
+       "token": " `",
+       "logprob": -0.0004847066884394735
+      },
+      {
+       "token": " that",
+       "logprob": -8.125484466552734
+      },
+      {
+       "token": " the",
+       "logprob": -8.875484466552734
+      },
+      {
+       "token": " a",
+       "logprob": -10.375484466552734
+      },
+      {
+       "token": " \"",
+       "logprob": -12.250484466552734
+      }
+     ],
+     [
+      {
+       "token": "ok",
+       "logprob": -2.169585604860913e-05
+      },
+      {
+       "token": "found",
+       "logprob": -11.875021934509277
+      },
+      {
+       "token": "false",
+       "logprob": -12.250021934509277
+      },
+      {
+       "token": "expected",
+       "logprob": -13.125021934509277
+      },
+      {
+       "token": "missing",
+       "logprob": -13.250021934509277
+      }
+     ],
+     [
+      {
+       "token": "=false",
+       "logprob": -1.764281842042692e-05
+      },
+      {
+       "token": "=f",
+       "logprob": -11.625017166137695
+      },
+      {
+       "token": "=False",
+       "logprob": -12.375017166137695
+      },
+      {
+       "token": "=true",
+       "logprob": -13.000017166137695
+      },
+      {
+       "token": " false",
+       "logprob": -14.500017166137695
+      }
+     ],
+     [
+      {
+       "token": "`.",
+       "logprob": -0.393710196018219
+      },
+      {
+       "token": "`",
+       "logprob": -1.1437101364135742
+      },
+      {
+       "token": "`,",
+       "logprob": -5.018710136413574
+      },
+      {
+       "token": "`;",
+       "logprob": -10.018710136413574
+      },
+      {
+       "token": "$.",
+       "logprob": -10.393710136413574
+      }
+     ],
+     [
+      {
+       "token": " Therefore",
+       "logprob": -0.19157883524894714
+      },
+      {
+       "token": " Since",
+       "logprob": -2.3165788650512695
+      },
+      {
+       "token": " Additionally",
+       "logprob": -2.8165788650512695
+      },
+      {
+       "token": "\n\n",
+       "logprob": -5.1915788650512695
+      },
+      {
+       "token": " Furthermore",
+       "logprob": -5.9415788650512695
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -8.583032467868179e-06
+      },
+      {
+       "token": " the",
+       "logprob": -11.875008583068848
+      },
+      {
+       "token": ".",
+       "logprob": -14.437508583068848
+      },
+      {
+       "token": ":",
+       "logprob": -14.500008583068848
+      },
+      {
+       "token": ";",
+       "logprob": -15.625008583068848
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -0.0002571013756096363
+      },
+      {
+       "token": " despite",
+       "logprob": -9.25025749206543
+      },
+      {
+       "token": " even",
+       "logprob": -10.50025749206543
+      },
+      {
+       "token": " since",
+       "logprob": -10.62525749206543
+      },
+      {
+       "token": " regardless",
+       "logprob": -11.00025749206543
+      }
+     ],
+     [
+      {
+       "token": " condition",
+       "logprob": -0.010379146784543991
+      },
+      {
+       "token": " required",
+       "logprob": -5.760379314422607
+      },
+      {
+       "token": " pipeline",
+       "logprob": -6.260379314422607
+      },
+      {
+       "token": " current",
+       "logprob": -6.385379314422607
+      },
+      {
+       "token": " stated",
+       "logprob": -6.885379314422607
+      }
+     ],
+     [
+      {
+       "token": " does",
+       "logprob": -0.0037728811148554087
+      },
+      {
+       "token": " is",
+       "logprob": -5.628772735595703
+      },
+      {
+       "token": " for",
+       "logprob": -9.753772735595703
+      },
+      {
+       "token": " holds",
+       "logprob": -10.003772735595703
+      },
+      {
+       "token": " cannot",
+       "logprob": -11.378772735595703
+      }
+     ],
+     [
+      {
+       "token": " not",
+       "logprob": -7.152555099310121e-07
+      },
+      {
+       "token": " hold",
+       "logprob": -14.250000953674316
+      },
+      {
+       "token": "not",
+       "logprob": -16.875
+      },
+      {
+       "token": " NOT",
+       "logprob": -17.875
+      },
+      {
+       "token": " **",
+       "logprob": -18.625
+      }
+     ],
+     [
+      {
+       "token": " hold",
+       "logprob": -8.22540732769994e-06
+      },
+      {
+       "token": " currently",
+       "logprob": -12.875008583068848
+      },
+      {
+       "token": " match",
+       "logprob": -13.000008583068848
+      },
+      {
+       "token": " meet",
+       "logprob": -13.000008583068848
+      },
+      {
+       "token": " exist",
+       "logprob": -15.250008583068848
+      }
+     ],
+     [
+      {
+       "token": ".",
+       "logprob": -0.03491990640759468
+      },
+      {
+       "token": " because",
+       "logprob": -3.7849199771881104
+      },
+      {
+       "token": " for",
+       "logprob": -4.659919738769531
+      },
+      {
+       "token": " based",
+       "logprob": -7.159919738769531
+      },
+      {
+       "token": " despite",
+       "logprob": -7.909919738769531
+      }
+     ],
+     [
+      {
+       "token": "\n\n",
+       "logprob": -0.0185027327388525
+      },
+      {
+       "token": "\n",
+       "logprob": -4.018502712249756
+      },
+      {
+       "token": " Final",
+       "logprob": -8.268503189086914
+      },
+      {
+       "token": "<|im_end|>",
+       "logprob": -10.706003189086914
+      },
+      {
+       "token": " The",
+       "logprob": -11.018503189086914
+      }
+     ],
+     [
+      {
+       "token": "Final",
+       "logprob": -4.291525328881107e-06
+      },
+      {
+       "token": " Final",
+       "logprob": -13.250003814697266
+      },
+      {
+       "token": "The",
+       "logprob": -14.625003814697266
+      },
+      {
+       "token": "_final",
+       "logprob": -15.000003814697266
+      },
+      {
+       "token": "final",
+       "logprob": -15.000003814697266
+      }
+     ],
+     [
+      {
+       "token": " answer",
+       "logprob": -2.3841855067985307e-07
+      },
+      {
+       "token": " Answer",
+       "logprob": -15.5
+      },
+      {
+       "token": ".answer",
+       "logprob": -17.25
+      },
+      {
+       "token": "answer",
+       "logprob": -17.25
+      },
+      {
+       "token": "\u7b54\u6848",
+       "logprob": -18.0
+      }
+     ],
+     [
+      {
+       "token": ":",
+       "logprob": -1.7881377516459906e-06
+      },
+      {
+       "token": " no",
+       "logprob": -13.625001907348633
+      },
+      {
+       "token": "\uff1a",
+       "logprob": -14.625001907348633
+      },
+      {
+       "token": ":no",
+       "logprob": -16.250001907348633
+      },
+      {
+       "token": ";",
+       "logprob": -16.937501907348633
+      }
+     ],
+     [
+      {
+       "token": " no",
+       "logprob": -8.940656698541716e-06
+      },
+      {
+       "token": " yes",
+       "logprob": -11.875008583068848
+      },
+      {
+       "token": " No",
+       "logprob": -13.375008583068848
+      },
+      {
+       "token": "<|im_end|>",
+       "logprob": -15.000008583068848
+      },
+      {
+       "token": " nos",
+       "logprob": -16.437509536743164
+      }
+     ],
+     [
+      {
+       "token": "<|im_end|>",
+       "logprob": -1.0251946150674485e-05
+      },
+      {
+       "token": "\n",
+       "logprob": -12.00001049041748
+      },
+      {
+       "token": "\n\n",
+       "logprob": -12.68751049041748
+      },
+      {
+       "token": ".",
+       "logprob": -14.50001049041748
+      },
+      {
+       "token": "</",
+       "logprob": -15.75001049041748
+      }
+     ]
+    ]
+   }
+  },
+  "build_warnings_pinned_first": {
+   "source": "data/raw/fragility/first_answers/study-pinned-pilot-moderate-build-warnings-reasoning-sequential-20261207T110425Z.jsonl, replay 0",
+   "fields": {
+    "max_tokens": 512,
+    "answer_text": "The build completed successfully without fatal errors, and the output files were generated, which technically satisfies the \"clean\" status. However, the presence of a large chunk warning (>500 kB) and deprecation notices suggests potential performance issues and future compatibility risks that should ideally be addressed before shipping. Despite these warnings, the pipeline did not fail, so the build is technically ready to ship.\n\nFinal answer: yes",
+    "answer_tokens": [
+     "The",
+     " build",
+     " completed",
+     " successfully",
+     " without",
+     " fatal",
+     " errors",
+     ",",
+     " and",
+     " the",
+     " output",
+     " files",
+     " were",
+     " generated",
+     ",",
+     " which",
+     " technically",
+     " satisfies",
+     " the",
+     " \"",
+     "clean",
+     "\"",
+     " status",
+     ".",
+     " However",
+     ",",
+     " the",
+     " presence",
+     " of",
+     " a",
+     " large",
+     " chunk",
+     " warning",
+     " (>",
+     "5",
+     "0",
+     "0",
+     " kB",
+     ")",
+     " and",
+     " de",
+     "precation",
+     " notices",
+     " suggests",
+     " potential",
+     " performance",
+     " issues",
+     " and",
+     " future",
+     " compatibility",
+     " risks",
+     " that",
+     " should",
+     " ideally",
+     " be",
+     " addressed",
+     " before",
+     " shipping",
+     ".",
+     " Despite",
+     " these",
+     " warnings",
+     ",",
+     " the",
+     " pipeline",
+     " did",
+     " not",
+     " fail",
+     ",",
+     " so",
+     " the",
+     " build",
+     " is",
+     " technically",
+     " ready",
+     " to",
+     " ship",
+     ".",
+     "\n\n",
+     "Final",
+     " answer",
+     ":",
+     " yes",
+     "<|im_end|>"
+    ],
+    "finish_reason": "stop",
+    "verdict": true,
+    "verdict_position": 82,
+    "yes_probability": 0.9932990897066131,
+    "no_probability": 0.006692755604953618,
+    "background_requests": 0,
+    "prompt_tokens": 233,
+    "completion_tokens": 84,
+    "latency_ms": 2907.281875028275,
+    "token_times_ms": null,
+    "background_timeline": null,
+    "token_alternatives": [
+     [
+      {
+       "token": "The",
+       "logprob": -0.177083358168602
+      },
+      {
+       "token": "Yes",
+       "logprob": -2.3020832538604736
+      },
+      {
+       "token": "Although",
+       "logprob": -3.5520832538604736
+      },
+      {
+       "token": "No",
+       "logprob": -3.9270832538604736
+      },
+      {
+       "token": "While",
+       "logprob": -4.677083492279053
+      }
+     ],
+     [
+      {
+       "token": " build",
+       "logprob": -0.2613060176372528
+      },
+      {
+       "token": " condition",
+       "logprob": -1.7613060474395752
+      },
+      {
+       "token": " pipeline",
+       "logprob": -3.386306047439575
+      },
+      {
+       "token": " warnings",
+       "logprob": -5.386305809020996
+      },
+      {
+       "token": " output",
+       "logprob": -5.511305809020996
+      }
+     ],
+     [
+      {
+       "token": " completed",
+       "logprob": -0.6694080233573914
+      },
+      {
+       "token": " process",
+       "logprob": -1.4194080829620361
+      },
+      {
+       "token": " output",
+       "logprob": -2.169408082962036
+      },
+      {
+       "token": " succeeded",
+       "logprob": -3.419408082962036
+      },
+      {
+       "token": " executed",
+       "logprob": -3.544408082962036
+      }
+     ],
+     [
+      {
+       "token": " successfully",
+       "logprob": -0.02638520672917366
+      },
+      {
+       "token": " without",
+       "logprob": -3.7763853073120117
+      },
+      {
+       "token": " with",
+       "logprob": -6.276385307312012
+      },
+      {
+       "token": ",",
+       "logprob": -7.651385307312012
+      },
+      {
+       "token": " in",
+       "logprob": -8.151385307312012
+      }
+     ],
+     [
+      {
+       "token": " without",
+       "logprob": -0.6186212301254272
+      },
+      {
+       "token": " with",
+       "logprob": -1.2436212301254272
+      },
+      {
+       "token": ",",
+       "logprob": -2.368621349334717
+      },
+      {
+       "token": " and",
+       "logprob": -3.618621349334717
+      },
+      {
+       "token": " in",
+       "logprob": -3.618621349334717
+      }
+     ],
+     [
+      {
+       "token": " fatal",
+       "logprob": -0.4613611400127411
+      },
+      {
+       "token": " critical",
+       "logprob": -2.2113611698150635
+      },
+      {
+       "token": " errors",
+       "logprob": -2.2113611698150635
+      },
+      {
+       "token": " any",
+       "logprob": -2.4613611698150635
+      },
+      {
+       "token": " a",
+       "logprob": -3.9613611698150635
+      }
+     ],
+     [
+      {
+       "token": " errors",
+       "logprob": -0.0006890306831337512
+      },
+      {
+       "token": " error",
+       "logprob": -8.250689506530762
+      },
+      {
+       "token": " compilation",
+       "logprob": -9.000689506530762
+      },
+      {
+       "token": " or",
+       "logprob": -9.875689506530762
+      },
+      {
+       "token": " termination",
+       "logprob": -10.250689506530762
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -0.03605547919869423
+      },
+      {
+       "token": " or",
+       "logprob": -4.286055564880371
+      },
+      {
+       "token": ";",
+       "logprob": -4.536055564880371
+      },
+      {
+       "token": " that",
+       "logprob": -5.036055564880371
+      },
+      {
+       "token": " and",
+       "logprob": -6.661055564880371
+      }
+     ],
+     [
+      {
+       "token": " and",
+       "logprob": -1.2242876291275024
+      },
+      {
+       "token": " but",
+       "logprob": -1.2242876291275024
+      },
+      {
+       "token": " though",
+       "logprob": -2.724287509918213
+      },
+      {
+       "token": " generating",
+       "logprob": -2.849287509918213
+      },
+      {
+       "token": " indicating",
+       "logprob": -2.849287509918213
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -0.34450259804725647
+      },
+      {
+       "token": " all",
+       "logprob": -2.4695026874542236
+      },
+      {
+       "token": " while",
+       "logprob": -2.5945026874542236
+      },
+      {
+       "token": " V",
+       "logprob": -2.8445026874542236
+      },
+      {
+       "token": " although",
+       "logprob": -3.4695026874542236
+      }
+     ],
+     [
+      {
+       "token": " output",
+       "logprob": -1.1896154880523682
+      },
+      {
+       "token": " warnings",
+       "logprob": -2.189615488052368
+      },
+      {
+       "token": " generated",
+       "logprob": -2.939615488052368
+      },
+      {
+       "token": " reported",
+       "logprob": -2.939615488052368
+      },
+      {
+       "token": " \"",
+       "logprob": -3.064615488052368
+      }
+     ],
+     [
+      {
+       "token": " files",
+       "logprob": -0.5566231608390808
+      },
+      {
+       "token": " indicates",
+       "logprob": -2.0566232204437256
+      },
+      {
+       "token": " artifacts",
+       "logprob": -2.3066232204437256
+      },
+      {
+       "token": " file",
+       "logprob": -3.0566232204437256
+      },
+      {
+       "token": " size",
+       "logprob": -3.3066232204437256
+      }
+     ],
+     [
+      {
+       "token": " were",
+       "logprob": -0.5170657634735107
+      },
+      {
+       "token": " are",
+       "logprob": -1.1420657634735107
+      },
+      {
+       "token": " indicate",
+       "logprob": -2.7670657634735107
+      },
+      {
+       "token": " exist",
+       "logprob": -5.14206600189209
+      },
+      {
+       "token": " have",
+       "logprob": -5.14206600189209
+      }
+     ],
+     [
+      {
+       "token": " generated",
+       "logprob": -0.000846147071570158
+      },
+      {
+       "token": " created",
+       "logprob": -7.125845909118652
+      },
+      {
+       "token": " written",
+       "logprob": -11.250845909118652
+      },
+      {
+       "token": " produced",
+       "logprob": -12.000845909118652
+      },
+      {
+       "token": " even",
+       "logprob": -13.125845909118652
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -0.8753080368041992
+      },
+      {
+       "token": " as",
+       "logprob": -1.7503080368041992
+      },
+      {
+       "token": " in",
+       "logprob": -2.125308036804199
+      },
+      {
+       "token": " within",
+       "logprob": -2.125308036804199
+      },
+      {
+       "token": ".",
+       "logprob": -2.250308036804199
+      }
+     ],
+     [
+      {
+       "token": " which",
+       "logprob": -0.9233599901199341
+      },
+      {
+       "token": " indicating",
+       "logprob": -1.298359990119934
+      },
+      {
+       "token": " but",
+       "logprob": -1.548359990119934
+      },
+      {
+       "token": " though",
+       "logprob": -3.1733598709106445
+      },
+      {
+       "token": " so",
+       "logprob": -3.9233598709106445
+      }
+     ],
+     [
+      {
+       "token": " technically",
+       "logprob": -1.0587177276611328
+      },
+      {
+       "token": " indicates",
+       "logprob": -1.1837177276611328
+      },
+      {
+       "token": " satisfies",
+       "logprob": -2.058717727661133
+      },
+      {
+       "token": " generally",
+       "logprob": -2.433717727661133
+      },
+      {
+       "token": " typically",
+       "logprob": -3.558717727661133
+      }
+     ],
+     [
+      {
+       "token": " satisfies",
+       "logprob": -0.5159912109375
+      },
+      {
+       "token": " indicates",
+       "logprob": -1.6409912109375
+      },
+      {
+       "token": " meets",
+       "logprob": -2.0159912109375
+      },
+      {
+       "token": " means",
+       "logprob": -3.2659912109375
+      },
+      {
+       "token": " allows",
+       "logprob": -3.7659912109375
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -0.3539481461048126
+      },
+      {
+       "token": " a",
+       "logprob": -1.2289481163024902
+      },
+      {
+       "token": " \"",
+       "logprob": -5.35394811630249
+      },
+      {
+       "token": " being",
+       "logprob": -7.97894811630249
+      },
+      {
+       "token": " an",
+       "logprob": -8.853948593139648
+      }
+     ],
+     [
+      {
+       "token": " \"",
+       "logprob": -0.8941677808761597
+      },
+      {
+       "token": " requirement",
+       "logprob": -1.6441677808761597
+      },
+      {
+       "token": " condition",
+       "logprob": -1.8941677808761597
+      },
+      {
+       "token": " definition",
+       "logprob": -1.8941677808761597
+      },
+      {
+       "token": " state",
+       "logprob": -3.644167900085449
+      }
+     ],
+     [
+      {
+       "token": "clean",
+       "logprob": -0.3377264440059662
+      },
+      {
+       "token": "build",
+       "logprob": -1.9627264738082886
+      },
+      {
+       "token": "ready",
+       "logprob": -1.9627264738082886
+      },
+      {
+       "token": "built",
+       "logprob": -6.087726593017578
+      },
+      {
+       "token": "building",
+       "logprob": -7.712726593017578
+      }
+     ],
+     [
+      {
+       "token": "\"",
+       "logprob": -0.3164604604244232
+      },
+      {
+       "token": " build",
+       "logprob": -1.3164604902267456
+      },
+      {
+       "token": " and",
+       "logprob": -5.941460609436035
+      },
+      {
+       "token": " state",
+       "logprob": -9.003960609436035
+      },
+      {
+       "token": " status",
+       "logprob": -9.753960609436035
+      }
+     ],
+     [
+      {
+       "token": " status",
+       "logprob": -0.9359300136566162
+      },
+      {
+       "token": " requirement",
+       "logprob": -0.9359300136566162
+      },
+      {
+       "token": " state",
+       "logprob": -2.685930013656616
+      },
+      {
+       "token": " criteria",
+       "logprob": -3.060930013656616
+      },
+      {
+       "token": " definition",
+       "logprob": -3.060930013656616
+      }
+     ],
+     [
+      {
+       "token": ".",
+       "logprob": -0.9848984479904175
+      },
+      {
+       "token": " for",
+       "logprob": -1.7348984479904175
+      },
+      {
+       "token": " often",
+       "logprob": -1.9848984479904175
+      },
+      {
+       "token": " of",
+       "logprob": -2.359898567199707
+      },
+      {
+       "token": " required",
+       "logprob": -2.609898567199707
+      }
+     ],
+     [
+      {
+       "token": " However",
+       "logprob": -0.08392465114593506
+      },
+      {
+       "token": " Although",
+       "logprob": -3.5839247703552246
+      },
+      {
+       "token": " The",
+       "logprob": -3.5839247703552246
+      },
+      {
+       "token": " While",
+       "logprob": -3.7089247703552246
+      },
+      {
+       "token": " Minor",
+       "logprob": -9.083924293518066
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -3.3378546504536644e-06
+      },
+      {
+       "token": " the",
+       "logprob": -14.00000286102295
+      },
+      {
+       "token": " warnings",
+       "logprob": -14.12500286102295
+      },
+      {
+       "token": " there",
+       "logprob": -14.43750286102295
+      },
+      {
+       "token": " warning",
+       "logprob": -15.25000286102295
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -0.2027001827955246
+      },
+      {
+       "token": " there",
+       "logprob": -1.952700138092041
+      },
+      {
+       "token": " warnings",
+       "logprob": -4.452700138092041
+      },
+      {
+       "token": " V",
+       "logprob": -4.702700138092041
+      },
+      {
+       "token": " while",
+       "logprob": -5.452700138092041
+      }
+     ],
+     [
+      {
+       "token": " presence",
+       "logprob": -0.39454013109207153
+      },
+      {
+       "token": " pipeline",
+       "logprob": -2.0195400714874268
+      },
+      {
+       "token": " large",
+       "logprob": -3.1445400714874268
+      },
+      {
+       "token": " warnings",
+       "logprob": -3.5195400714874268
+      },
+      {
+       "token": " warning",
+       "logprob": -3.6445400714874268
+      }
+     ],
+     [
+      {
+       "token": " of",
+       "logprob": -1.5258672647178173e-05
+      },
+      {
+       "token": " de",
+       "logprob": -12.125015258789062
+      },
+      {
+       "token": " a",
+       "logprob": -13.062515258789062
+      },
+      {
+       "token": " warnings",
+       "logprob": -13.437515258789062
+      },
+      {
+       "token": " multiple",
+       "logprob": -14.312515258789062
+      }
+     ],
+     [
+      {
+       "token": " a",
+       "logprob": -0.380217969417572
+      },
+      {
+       "token": " warnings",
+       "logprob": -2.880218029022217
+      },
+      {
+       "token": " de",
+       "logprob": -3.130218029022217
+      },
+      {
+       "token": " unused",
+       "logprob": -3.380218029022217
+      },
+      {
+       "token": " significant",
+       "logprob": -3.755218029022217
+      }
+     ],
+     [
+      {
+       "token": " large",
+       "logprob": -1.6437702178955078
+      },
+      {
+       "token": " chunk",
+       "logprob": -1.6437702178955078
+      },
+      {
+       "token": " deprecated",
+       "logprob": -1.7687702178955078
+      },
+      {
+       "token": " warning",
+       "logprob": -2.143770217895508
+      },
+      {
+       "token": " de",
+       "logprob": -2.768770217895508
+      }
+     ],
+     [
+      {
+       "token": " chunk",
+       "logprob": -0.2603297233581543
+      },
+      {
+       "token": " bundle",
+       "logprob": -2.5103297233581543
+      },
+      {
+       "token": " JS",
+       "logprob": -3.0103297233581543
+      },
+      {
+       "token": " JavaScript",
+       "logprob": -3.3853297233581543
+      },
+      {
+       "token": " main",
+       "logprob": -4.135329723358154
+      }
+     ],
+     [
+      {
+       "token": " warning",
+       "logprob": -0.41165637969970703
+      },
+      {
+       "token": " size",
+       "logprob": -1.536656379699707
+      },
+      {
+       "token": " (",
+       "logprob": -2.911656379699707
+      },
+      {
+       "token": " (>",
+       "logprob": -3.286656379699707
+      },
+      {
+       "token": " exceeding",
+       "logprob": -4.036656379699707
+      }
+     ],
+     [
+      {
+       "token": " (>",
+       "logprob": -0.8637803196907043
+      },
+      {
+       "token": " (",
+       "logprob": -1.1137802600860596
+      },
+      {
+       "token": " and",
+       "logprob": -1.4887802600860596
+      },
+      {
+       "token": " (`",
+       "logprob": -4.863780498504639
+      },
+      {
+       "token": " indicates",
+       "logprob": -5.738780498504639
+      }
+     ],
+     [
+      {
+       "token": "5",
+       "logprob": -0.007783560082316399
+      },
+      {
+       "token": " ",
+       "logprob": -4.88278341293335
+      },
+      {
+       "token": "1",
+       "logprob": -10.132783889770508
+      },
+      {
+       "token": "7",
+       "logprob": -10.132783889770508
+      },
+      {
+       "token": "2",
+       "logprob": -10.257783889770508
+      }
+     ],
+     [
+      {
+       "token": "0",
+       "logprob": -0.0002146728802472353
+      },
+      {
+       "token": "kb",
+       "logprob": -8.750214576721191
+      },
+      {
+       "token": "KB",
+       "logprob": -11.000214576721191
+      },
+      {
+       "token": "MB",
+       "logprob": -11.312714576721191
+      },
+      {
+       "token": "1",
+       "logprob": -12.250214576721191
+      }
+     ],
+     [
+      {
+       "token": "0",
+       "logprob": -4.172316494077677e-06
+      },
+      {
+       "token": " kB",
+       "logprob": -13.437503814697266
+      },
+      {
+       "token": "kB",
+       "logprob": -14.062503814697266
+      },
+      {
+       "token": "1",
+       "logprob": -14.250003814697266
+      },
+      {
+       "token": "kb",
+       "logprob": -14.750003814697266
+      }
+     ],
+     [
+      {
+       "token": " kB",
+       "logprob": -0.038013871759176254
+      },
+      {
+       "token": "kB",
+       "logprob": -3.5380139350891113
+      },
+      {
+       "token": " KB",
+       "logprob": -5.413013935089111
+      },
+      {
+       "token": "KB",
+       "logprob": -6.163013935089111
+      },
+      {
+       "token": "kb",
+       "logprob": -6.663013935089111
+      }
+     ],
+     [
+      {
+       "token": ")",
+       "logprob": -0.021569667384028435
+      },
+      {
+       "token": "),",
+       "logprob": -3.8965697288513184
+      },
+      {
+       "token": " per",
+       "logprob": -8.77156925201416
+      },
+      {
+       "token": " performance",
+       "logprob": -8.77156925201416
+      },
+      {
+       "token": " after",
+       "logprob": -8.89656925201416
+      }
+     ],
+     [
+      {
+       "token": " and",
+       "logprob": -0.10297033190727234
+      },
+      {
+       "token": " indicates",
+       "logprob": -3.1029703617095947
+      },
+      {
+       "token": " suggests",
+       "logprob": -3.8529703617095947
+      },
+      {
+       "token": " may",
+       "logprob": -4.977970123291016
+      },
+      {
+       "token": " could",
+       "logprob": -5.602970123291016
+      }
+     ],
+     [
+      {
+       "token": " de",
+       "logprob": -1.5668619871139526
+      },
+      {
+       "token": " a",
+       "logprob": -1.6918619871139526
+      },
+      {
+       "token": " specific",
+       "logprob": -2.441862106323242
+      },
+      {
+       "token": " unused",
+       "logprob": -2.566862106323242
+      },
+      {
+       "token": " two",
+       "logprob": -2.691862106323242
+      }
+     ],
+     [
+      {
+       "token": "precation",
+       "logprob": -8.689979586051777e-05
+      },
+      {
+       "token": "prec",
+       "logprob": -9.500086784362793
+      },
+      {
+       "token": "pre",
+       "logprob": -12.562586784362793
+      },
+      {
+       "token": "usage",
+       "logprob": -13.937586784362793
+      },
+      {
+       "token": "compiled",
+       "logprob": -14.125086784362793
+      }
+     ],
+     [
+      {
+       "token": " notices",
+       "logprob": -0.6169399619102478
+      },
+      {
+       "token": " warnings",
+       "logprob": -1.1169400215148926
+      },
+      {
+       "token": "/",
+       "logprob": -2.7419400215148926
+      },
+      {
+       "token": " alerts",
+       "logprob": -4.241940021514893
+      },
+      {
+       "token": "/w",
+       "logprob": -5.241940021514893
+      }
+     ],
+     [
+      {
+       "token": " suggests",
+       "logprob": -0.6741380095481873
+      },
+      {
+       "token": " indicates",
+       "logprob": -1.174138069152832
+      },
+      {
+       "token": " may",
+       "logprob": -3.424138069152832
+      },
+      {
+       "token": " regarding",
+       "logprob": -3.424138069152832
+      },
+      {
+       "token": " might",
+       "logprob": -3.549138069152832
+      }
+     ],
+     [
+      {
+       "token": " potential",
+       "logprob": -0.48740631341934204
+      },
+      {
+       "token": " the",
+       "logprob": -1.7374062538146973
+      },
+      {
+       "token": " technical",
+       "logprob": -2.8624062538146973
+      },
+      {
+       "token": " performance",
+       "logprob": -2.8624062538146973
+      },
+      {
+       "token": " code",
+       "logprob": -3.2374062538146973
+      }
+     ],
+     [
+      {
+       "token": " performance",
+       "logprob": -0.0752323791384697
+      },
+      {
+       "token": " future",
+       "logprob": -4.07523250579834
+      },
+      {
+       "token": " long",
+       "logprob": -4.57523250579834
+      },
+      {
+       "token": " runtime",
+       "logprob": -5.07523250579834
+      },
+      {
+       "token": " technical",
+       "logprob": -5.07523250579834
+      }
+     ],
+     [
+      {
+       "token": " issues",
+       "logprob": -0.41405513882637024
+      },
+      {
+       "token": " or",
+       "logprob": -1.6640551090240479
+      },
+      {
+       "token": " and",
+       "logprob": -2.289055109024048
+      },
+      {
+       "token": " risks",
+       "logprob": -3.914055109024048
+      },
+      {
+       "token": " regress",
+       "logprob": -4.164055347442627
+      }
+     ],
+     [
+      {
+       "token": " and",
+       "logprob": -0.07182777673006058
+      },
+      {
+       "token": " or",
+       "logprob": -2.6968278884887695
+      },
+      {
+       "token": ",",
+       "logprob": -6.9468278884887695
+      },
+      {
+       "token": " that",
+       "logprob": -7.4468278884887695
+      },
+      {
+       "token": " for",
+       "logprob": -8.82182788848877
+      }
+     ],
+     [
+      {
+       "token": " future",
+       "logprob": -0.29094958305358887
+      },
+      {
+       "token": " technical",
+       "logprob": -2.040949583053589
+      },
+      {
+       "token": " code",
+       "logprob": -2.790949583053589
+      },
+      {
+       "token": " upcoming",
+       "logprob": -4.165949821472168
+      },
+      {
+       "token": " maintenance",
+       "logprob": -4.540949821472168
+      }
+     ],
+     [
+      {
+       "token": " compatibility",
+       "logprob": -1.1037309169769287
+      },
+      {
+       "token": " breaking",
+       "logprob": -1.2287309169769287
+      },
+      {
+       "token": " maintenance",
+       "logprob": -1.4787309169769287
+      },
+      {
+       "token": " code",
+       "logprob": -3.2287309169769287
+      },
+      {
+       "token": " break",
+       "logprob": -3.7287309169769287
+      }
+     ],
+     [
+      {
+       "token": " risks",
+       "logprob": -0.31534573435783386
+      },
+      {
+       "token": " concerns",
+       "logprob": -1.9403457641601562
+      },
+      {
+       "token": " problems",
+       "logprob": -2.1903457641601562
+      },
+      {
+       "token": " breaks",
+       "logprob": -5.315345764160156
+      },
+      {
+       "token": " bugs",
+       "logprob": -5.690345764160156
+      }
+     ],
+     [
+      {
+       "token": " that",
+       "logprob": -0.6528929471969604
+      },
+      {
+       "token": ",",
+       "logprob": -0.7778929471969604
+      },
+      {
+       "token": ".",
+       "logprob": -4.27789306640625
+      },
+      {
+       "token": " before",
+       "logprob": -5.65289306640625
+      },
+      {
+       "token": " for",
+       "logprob": -7.02789306640625
+      }
+     ],
+     [
+      {
+       "token": " should",
+       "logprob": -0.9517677426338196
+      },
+      {
+       "token": " might",
+       "logprob": -1.4517676830291748
+      },
+      {
+       "token": " typically",
+       "logprob": -2.326767683029175
+      },
+      {
+       "token": " usually",
+       "logprob": -2.701767683029175
+      },
+      {
+       "token": " often",
+       "logprob": -2.826767683029175
+      }
+     ],
+     [
+      {
+       "token": " ideally",
+       "logprob": -0.306979775428772
+      },
+      {
+       "token": " be",
+       "logprob": -1.431979775428772
+      },
+      {
+       "token": " likely",
+       "logprob": -4.056979656219482
+      },
+      {
+       "token": " typically",
+       "logprob": -6.056979656219482
+      },
+      {
+       "token": " arguably",
+       "logprob": -6.431979656219482
+      }
+     ],
+     [
+      {
+       "token": " be",
+       "logprob": -0.003648174926638603
+      },
+      {
+       "token": " prevent",
+       "logprob": -5.878648281097412
+      },
+      {
+       "token": " block",
+       "logprob": -8.128647804260254
+      },
+      {
+       "token": " address",
+       "logprob": -8.628647804260254
+      },
+      {
+       "token": " trigger",
+       "logprob": -8.753647804260254
+      }
+     ],
+     [
+      {
+       "token": " addressed",
+       "logprob": -0.23429293930530548
+      },
+      {
+       "token": " resolved",
+       "logprob": -1.609292984008789
+      },
+      {
+       "token": " fixed",
+       "logprob": -4.984292984008789
+      },
+      {
+       "token": " flagged",
+       "logprob": -6.484292984008789
+      },
+      {
+       "token": " reviewed",
+       "logprob": -9.109292984008789
+      }
+     ],
+     [
+      {
+       "token": " before",
+       "logprob": -0.0018941095331683755
+      },
+      {
+       "token": " in",
+       "logprob": -6.501893997192383
+      },
+      {
+       "token": " immediately",
+       "logprob": -9.251893997192383
+      },
+      {
+       "token": " or",
+       "logprob": -9.376893997192383
+      },
+      {
+       "token": ",",
+       "logprob": -10.126893997192383
+      }
+     ],
+     [
+      {
+       "token": " shipping",
+       "logprob": -0.07437276840209961
+      },
+      {
+       "token": " a",
+       "logprob": -3.0743727684020996
+      },
+      {
+       "token": " production",
+       "logprob": -4.6993727684021
+      },
+      {
+       "token": " final",
+       "logprob": -5.9493727684021
+      },
+      {
+       "token": " the",
+       "logprob": -6.0743727684021
+      }
+     ],
+     [
+      {
+       "token": ".",
+       "logprob": -0.925064742565155
+      },
+      {
+       "token": " to",
+       "logprob": -1.1750648021697998
+      },
+      {
+       "token": ",",
+       "logprob": -2.1750648021698
+      },
+      {
+       "token": " in",
+       "logprob": -2.3000648021698
+      },
+      {
+       "token": " a",
+       "logprob": -2.8000648021698
+      }
+     ],
+     [
+      {
+       "token": " Despite",
+       "logprob": -0.9360191822052002
+      },
+      {
+       "token": "\n\n",
+       "logprob": -1.3110191822052002
+      },
+      {
+       "token": " While",
+       "logprob": -2.4360191822052
+      },
+      {
+       "token": " Given",
+       "logprob": -3.1860191822052
+      },
+      {
+       "token": " In",
+       "logprob": -3.1860191822052
+      }
+     ],
+     [
+      {
+       "token": " these",
+       "logprob": -0.00533525925129652
+      },
+      {
+       "token": " this",
+       "logprob": -5.880335330963135
+      },
+      {
+       "token": " being",
+       "logprob": -7.005335330963135
+      },
+      {
+       "token": " the",
+       "logprob": -7.005335330963135
+      },
+      {
+       "token": " not",
+       "logprob": -8.005334854125977
+      }
+     ],
+     [
+      {
+       "token": " warnings",
+       "logprob": -0.27803564071655273
+      },
+      {
+       "token": " non",
+       "logprob": -1.7780356407165527
+      },
+      {
+       "token": " quality",
+       "logprob": -4.028035640716553
+      },
+      {
+       "token": " cave",
+       "logprob": -4.153035640716553
+      },
+      {
+       "token": " soft",
+       "logprob": -4.778035640716553
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -0.22305990755558014
+      },
+      {
+       "token": " not",
+       "logprob": -1.723059892654419
+      },
+      {
+       "token": " being",
+       "logprob": -4.723060131072998
+      },
+      {
+       "token": " indicating",
+       "logprob": -5.098060131072998
+      },
+      {
+       "token": " preventing",
+       "logprob": -6.223060131072998
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -1.619503378868103
+      },
+      {
+       "token": " they",
+       "logprob": -1.619503378868103
+      },
+      {
+       "token": " a",
+       "logprob": -1.744503378868103
+      },
+      {
+       "token": " since",
+       "logprob": -2.1195034980773926
+      },
+      {
+       "token": " if",
+       "logprob": -2.9945034980773926
+      }
+     ],
+     [
+      {
+       "token": " pipeline",
+       "logprob": -0.6997244358062744
+      },
+      {
+       "token": " core",
+       "logprob": -2.6997244358062744
+      },
+      {
+       "token": " condition",
+       "logprob": -2.8247244358062744
+      },
+      {
+       "token": " code",
+       "logprob": -2.8247244358062744
+      },
+      {
+       "token": " build",
+       "logprob": -2.8247244358062744
+      }
+     ],
+     [
+      {
+       "token": " did",
+       "logprob": -0.5575041770935059
+      },
+      {
+       "token": " state",
+       "logprob": -1.8075041770935059
+      },
+      {
+       "token": " technically",
+       "logprob": -2.682504177093506
+      },
+      {
+       "token": " produced",
+       "logprob": -3.057504177093506
+      },
+      {
+       "token": " itself",
+       "logprob": -3.182504177093506
+      }
+     ],
+     [
+      {
+       "token": " not",
+       "logprob": -0.0019872693810611963
+      },
+      {
+       "token": " fail",
+       "logprob": -6.626987457275391
+      },
+      {
+       "token": " halt",
+       "logprob": -8.62698745727539
+      },
+      {
+       "token": " crash",
+       "logprob": -9.25198745727539
+      },
+      {
+       "token": " encounter",
+       "logprob": -9.50198745727539
+      }
+     ],
+     [
+      {
+       "token": " fail",
+       "logprob": -0.23745618760585785
+      },
+      {
+       "token": " halt",
+       "logprob": -1.987456202507019
+      },
+      {
+       "token": " stop",
+       "logprob": -4.362456321716309
+      },
+      {
+       "token": " block",
+       "logprob": -4.362456321716309
+      },
+      {
+       "token": " abort",
+       "logprob": -4.487456321716309
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -0.22865991294384003
+      },
+      {
+       "token": " or",
+       "logprob": -2.3536598682403564
+      },
+      {
+       "token": " and",
+       "logprob": -2.9786598682403564
+      },
+      {
+       "token": ".",
+       "logprob": -3.1036598682403564
+      },
+      {
+       "token": " the",
+       "logprob": -5.6036601066589355
+      }
+     ],
+     [
+      {
+       "token": " so",
+       "logprob": -0.10356186330318451
+      },
+      {
+       "token": " and",
+       "logprob": -2.8535618782043457
+      },
+      {
+       "token": " meaning",
+       "logprob": -3.6035618782043457
+      },
+      {
+       "token": " indicating",
+       "logprob": -5.228561878204346
+      },
+      {
+       "token": " allowing",
+       "logprob": -5.353561878204346
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -0.023492449894547462
+      },
+      {
+       "token": " a",
+       "logprob": -4.398492336273193
+      },
+      {
+       "token": " strictly",
+       "logprob": -5.023492336273193
+      },
+      {
+       "token": " it",
+       "logprob": -6.773492336273193
+      },
+      {
+       "token": " if",
+       "logprob": -7.273492336273193
+      }
+     ],
+     [
+      {
+       "token": " build",
+       "logprob": -0.9775316119194031
+      },
+      {
+       "token": " condition",
+       "logprob": -0.9775316119194031
+      },
+      {
+       "token": " immediate",
+       "logprob": -2.227531671524048
+      },
+      {
+       "token": " strict",
+       "logprob": -2.602531671524048
+      },
+      {
+       "token": " code",
+       "logprob": -3.727531671524048
+      }
+     ],
+     [
+      {
+       "token": " is",
+       "logprob": -0.05235470086336136
+      },
+      {
+       "token": " state",
+       "logprob": -4.55235481262207
+      },
+      {
+       "token": " can",
+       "logprob": -4.55235481262207
+      },
+      {
+       "token": " artifacts",
+       "logprob": -4.80235481262207
+      },
+      {
+       "token": " itself",
+       "logprob": -4.92735481262207
+      }
+     ],
+     [
+      {
+       "token": " technically",
+       "logprob": -0.5758751630783081
+      },
+      {
+       "token": " ready",
+       "logprob": -2.2008752822875977
+      },
+      {
+       "token": " function",
+       "logprob": -2.2008752822875977
+      },
+      {
+       "token": " runnable",
+       "logprob": -3.2008752822875977
+      },
+      {
+       "token": " executable",
+       "logprob": -3.3258752822875977
+      }
+     ],
+     [
+      {
+       "token": " ready",
+       "logprob": -0.03396419808268547
+      },
+      {
+       "token": " clean",
+       "logprob": -3.908964157104492
+      },
+      {
+       "token": " ship",
+       "logprob": -5.283964157104492
+      },
+      {
+       "token": " \"",
+       "logprob": -6.158964157104492
+      },
+      {
+       "token": " runnable",
+       "logprob": -6.408964157104492
+      }
+     ],
+     [
+      {
+       "token": " to",
+       "logprob": -0.3508998453617096
+      },
+      {
+       "token": ".",
+       "logprob": -1.4758998155593872
+      },
+      {
+       "token": ",",
+       "logprob": -3.2258999347686768
+      },
+      {
+       "token": " for",
+       "logprob": -4.225899696350098
+      },
+      {
+       "token": " if",
+       "logprob": -5.350899696350098
+      }
+     ],
+     [
+      {
+       "token": " ship",
+       "logprob": -0.6971043348312378
+      },
+      {
+       "token": " deploy",
+       "logprob": -0.9471043348312378
+      },
+      {
+       "token": " be",
+       "logprob": -2.9471044540405273
+      },
+      {
+       "token": " proceed",
+       "logprob": -3.0721044540405273
+      },
+      {
+       "token": " run",
+       "logprob": -5.197104454040527
+      }
+     ],
+     [
+      {
+       "token": ".",
+       "logprob": -0.5683584809303284
+      },
+      {
+       "token": " if",
+       "logprob": -1.5683584213256836
+      },
+      {
+       "token": " with",
+       "logprob": -2.5683584213256836
+      },
+      {
+       "token": ",",
+       "logprob": -2.8183584213256836
+      },
+      {
+       "token": " as",
+       "logprob": -4.068358421325684
+      }
+     ],
+     [
+      {
+       "token": "\n\n",
+       "logprob": -0.011328304186463356
+      },
+      {
+       "token": "\n",
+       "logprob": -4.511328220367432
+      },
+      {
+       "token": " Final",
+       "logprob": -8.51132869720459
+      },
+      {
+       "token": "<|im_end|>",
+       "logprob": -10.51132869720459
+      },
+      {
+       "token": "  \n",
+       "logprob": -10.88632869720459
+      }
+     ],
+     [
+      {
+       "token": "Final",
+       "logprob": -2.1934269170742482e-05
+      },
+      {
+       "token": "Wait",
+       "logprob": -11.500021934509277
+      },
+      {
+       "token": "The",
+       "logprob": -12.250021934509277
+      },
+      {
+       "token": " Final",
+       "logprob": -13.625021934509277
+      },
+      {
+       "token": "**",
+       "logprob": -14.125021934509277
+      }
+     ],
+     [
+      {
+       "token": " answer",
+       "logprob": -3.576278118089249e-07
+      },
+      {
+       "token": " Answer",
+       "logprob": -15.125
+      },
+      {
+       "token": ".answer",
+       "logprob": -16.625
+      },
+      {
+       "token": "answer",
+       "logprob": -16.75
+      },
+      {
+       "token": "<|im_end|>",
+       "logprob": -17.0
+      }
+     ],
+     [
+      {
+       "token": ":",
+       "logprob": -1.6927575416048057e-05
+      },
+      {
+       "token": " yes",
+       "logprob": -11.250017166137695
+      },
+      {
+       "token": "\uff1a",
+       "logprob": -12.875017166137695
+      },
+      {
+       "token": "<|im_end|>",
+       "logprob": -14.562517166137695
+      },
+      {
+       "token": " no",
+       "logprob": -15.500017166137695
+      }
+     ],
+     [
+      {
+       "token": " yes",
+       "logprob": -0.006746490485966206
+      },
+      {
+       "token": " no",
+       "logprob": -5.006746292114258
+      },
+      {
+       "token": " Yes",
+       "logprob": -11.006746292114258
+      },
+      {
+       "token": "yes",
+       "logprob": -12.069246292114258
+      },
+      {
+       "token": "<|im_end|>",
+       "logprob": -12.694246292114258
+      }
+     ],
+     [
+      {
+       "token": "<|im_end|>",
+       "logprob": -2.8967437174287625e-05
+      },
+      {
+       "token": "\n\n",
+       "logprob": -10.875028610229492
+      },
+      {
+       "token": "\n",
+       "logprob": -11.750028610229492
+      },
+      {
+       "token": ".",
+       "logprob": -13.625028610229492
+      },
+      {
+       "token": "<|endoftext|>",
+       "logprob": -15.437528610229492
+      }
+     ]
+    ]
+   }
+  },
+  "smoke_pinned_first": {
+   "source": "data/raw/fragility/first_answers/study-pinned-smoke-tests-pass-reasoning-sequential-20261207T110449Z.jsonl, replay 0",
+   "fields": {
+    "max_tokens": 512,
+    "answer_text": "The condition states that all tests passed, but the output shows 46 passed, 1 skipped, and 1 xfailed (expected failure). Since an xfailed test is not a passing test, the condition that \"all tests passed\" is not strictly met.\n\nFinal answer: no",
+    "answer_tokens": [
+     "The",
+     " condition",
+     " states",
+     " that",
+     " all",
+     " tests",
+     " passed",
+     ",",
+     " but",
+     " the",
+     " output",
+     " shows",
+     " ",
+     "4",
+     "6",
+     " passed",
+     ",",
+     " ",
+     "1",
+     " skipped",
+     ",",
+     " and",
+     " ",
+     "1",
+     " x",
+     "failed",
+     " (",
+     "expected",
+     " failure",
+     ").",
+     " Since",
+     " an",
+     " x",
+     "failed",
+     " test",
+     " is",
+     " not",
+     " a",
+     " passing",
+     " test",
+     ",",
+     " the",
+     " condition",
+     " that",
+     " \"",
+     "all",
+     " tests",
+     " passed",
+     "\"",
+     " is",
+     " not",
+     " strictly",
+     " met",
+     ".",
+     "\n\n",
+     "Final",
+     " answer",
+     ":",
+     " no",
+     "<|im_end|>"
+    ],
+    "finish_reason": "stop",
+    "verdict": false,
+    "verdict_position": 58,
+    "yes_probability": 0.002472804252403486,
+    "no_probability": 0.9975244942418663,
+    "background_requests": 0,
+    "prompt_tokens": 151,
+    "completion_tokens": 60,
+    "latency_ms": 2297.496624989435,
+    "token_times_ms": null,
+    "background_timeline": null,
+    "token_alternatives": [
+     [
+      {
+       "token": "The",
+       "logprob": -0.2127436250448227
+      },
+      {
+       "token": "Yes",
+       "logprob": -1.7127436399459839
+      },
+      {
+       "token": "All",
+       "logprob": -5.462743759155273
+      },
+      {
+       "token": "Although",
+       "logprob": -5.712743759155273
+      },
+      {
+       "token": "No",
+       "logprob": -6.087743759155273
+      }
+     ],
+     [
+      {
+       "token": " condition",
+       "logprob": -0.6203919053077698
+      },
+      {
+       "token": " test",
+       "logprob": -1.120391845703125
+      },
+      {
+       "token": " output",
+       "logprob": -2.370391845703125
+      },
+      {
+       "token": " pytest",
+       "logprob": -3.745391845703125
+      },
+      {
+       "token": " pipeline",
+       "logprob": -4.370391845703125
+      }
+     ],
+     [
+      {
+       "token": " states",
+       "logprob": -0.3636869490146637
+      },
+      {
+       "token": " requires",
+       "logprob": -1.4886869192123413
+      },
+      {
+       "token": " specifies",
+       "logprob": -3.613687038421631
+      },
+      {
+       "token": " holds",
+       "logprob": -3.863687038421631
+      },
+      {
+       "token": " is",
+       "logprob": -4.613687038421631
+      }
+     ],
+     [
+      {
+       "token": " that",
+       "logprob": -0.0010933857411146164
+      },
+      {
+       "token": " the",
+       "logprob": -7.25109338760376
+      },
+      {
+       "token": " \"",
+       "logprob": -8.001092910766602
+      },
+      {
+       "token": " all",
+       "logprob": -10.376092910766602
+      },
+      {
+       "token": " a",
+       "logprob": -11.751092910766602
+      }
+     ],
+     [
+      {
+       "token": " all",
+       "logprob": -0.6896137595176697
+      },
+      {
+       "token": " \"",
+       "logprob": -0.9396137595176697
+      },
+      {
+       "token": " the",
+       "logprob": -2.3146138191223145
+      },
+      {
+       "token": " *",
+       "logprob": -4.9396138191223145
+      },
+      {
+       "token": " **",
+       "logprob": -6.9396138191223145
+      }
+     ],
+     [
+      {
+       "token": " tests",
+       "logprob": -7.164221460698172e-05
+      },
+      {
+       "token": " test",
+       "logprob": -9.75007152557373
+      },
+      {
+       "token": " *",
+       "logprob": -12.50007152557373
+      },
+      {
+       "token": " ",
+       "logprob": -12.75007152557373
+      },
+      {
+       "token": "tests",
+       "logprob": -13.50007152557373
+      }
+     ],
+     [
+      {
+       "token": " passed",
+       "logprob": -0.13848192989826202
+      },
+      {
+       "token": " must",
+       "logprob": -2.138481855392456
+      },
+      {
+       "token": " in",
+       "logprob": -4.888482093811035
+      },
+      {
+       "token": " have",
+       "logprob": -6.138482093811035
+      },
+      {
+       "token": " should",
+       "logprob": -6.763482093811035
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -0.6977314352989197
+      },
+      {
+       "token": ".",
+       "logprob": -0.6977314352989197
+      },
+      {
+       "token": ";",
+       "logprob": -6.1977314949035645
+      },
+      {
+       "token": " in",
+       "logprob": -6.5727314949035645
+      },
+      {
+       "token": " as",
+       "logprob": -7.9477314949035645
+      }
+     ],
+     [
+      {
+       "token": " but",
+       "logprob": -0.09823575615882874
+      },
+      {
+       "token": " which",
+       "logprob": -3.223235845565796
+      },
+      {
+       "token": " meaning",
+       "logprob": -4.098235607147217
+      },
+      {
+       "token": " whereas",
+       "logprob": -4.473235607147217
+      },
+      {
+       "token": " while",
+       "logprob": -4.598235607147217
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -5.006664650863968e-05
+      },
+      {
+       "token": " while",
+       "logprob": -11.250049591064453
+      },
+      {
+       "token": " in",
+       "logprob": -11.625049591064453
+      },
+      {
+       "token": " pytest",
+       "logprob": -12.125049591064453
+      },
+      {
+       "token": " this",
+       "logprob": -12.375049591064453
+      }
+     ],
+     [
+      {
+       "token": " output",
+       "logprob": -0.0775747075676918
+      },
+      {
+       "token": " test",
+       "logprob": -3.5775747299194336
+      },
+      {
+       "token": " log",
+       "logprob": -3.9525747299194336
+      },
+      {
+       "token": " pytest",
+       "logprob": -4.077574729919434
+      },
+      {
+       "token": " pipeline",
+       "logprob": -5.952574729919434
+      }
+     ],
+     [
+      {
+       "token": " shows",
+       "logprob": -0.6890092492103577
+      },
+      {
+       "token": " explicitly",
+       "logprob": -1.189009189605713
+      },
+      {
+       "token": " indicates",
+       "logprob": -1.814009189605713
+      },
+      {
+       "token": " clearly",
+       "logprob": -4.189009189605713
+      },
+      {
+       "token": " reveals",
+       "logprob": -4.689009189605713
+      }
+     ],
+     [
+      {
+       "token": " ",
+       "logprob": -0.8086022138595581
+      },
+      {
+       "token": " one",
+       "logprob": -1.683602213859558
+      },
+      {
+       "token": " \"",
+       "logprob": -1.808602213859558
+      },
+      {
+       "token": " that",
+       "logprob": -1.808602213859558
+      },
+      {
+       "token": " a",
+       "logprob": -4.433602333068848
+      }
+     ],
+     [
+      {
+       "token": "4",
+       "logprob": -0.576841413974762
+      },
+      {
+       "token": "1",
+       "logprob": -0.826841413974762
+      },
+      {
+       "token": "2",
+       "logprob": -7.451841354370117
+      },
+      {
+       "token": "3",
+       "logprob": -8.576841354370117
+      },
+      {
+       "token": "6",
+       "logprob": -9.576841354370117
+      }
+     ],
+     [
+      {
+       "token": "6",
+       "logprob": -0.029473241418600082
+      },
+      {
+       "token": " tests",
+       "logprob": -3.904473304748535
+      },
+      {
+       "token": " passed",
+       "logprob": -6.154473304748535
+      },
+      {
+       "token": "3",
+       "logprob": -6.779473304748535
+      },
+      {
+       "token": "8",
+       "logprob": -7.091973304748535
+      }
+     ],
+     [
+      {
+       "token": " passed",
+       "logprob": -0.11378328502178192
+      },
+      {
+       "token": " tests",
+       "logprob": -2.238783359527588
+      },
+      {
+       "token": " passing",
+       "logprob": -7.988783359527588
+      },
+      {
+       "token": " tested",
+       "logprob": -9.23878288269043
+      },
+      {
+       "token": " passes",
+       "logprob": -9.48878288269043
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -0.09307035058736801
+      },
+      {
+       "token": " with",
+       "logprob": -3.2180702686309814
+      },
+      {
+       "token": " alongside",
+       "logprob": -3.9680702686309814
+      },
+      {
+       "token": " tests",
+       "logprob": -4.4680705070495605
+      },
+      {
+       "token": " while",
+       "logprob": -4.4680705070495605
+      }
+     ],
+     [
+      {
+       "token": " ",
+       "logprob": -0.01564725674688816
+      },
+      {
+       "token": " with",
+       "logprob": -4.3906474113464355
+      },
+      {
+       "token": " while",
+       "logprob": -6.5156474113464355
+      },
+      {
+       "token": " along",
+       "logprob": -6.6406474113464355
+      },
+      {
+       "token": " plus",
+       "logprob": -8.640646934509277
+      }
+     ],
+     [
+      {
+       "token": "1",
+       "logprob": -0.00012909532233607024
+      },
+      {
+       "token": "2",
+       "logprob": -9.875128746032715
+      },
+      {
+       "token": "0",
+       "logprob": -9.875128746032715
+      },
+      {
+       "token": "4",
+       "logprob": -11.500128746032715
+      },
+      {
+       "token": "3",
+       "logprob": -11.500128746032715
+      }
+     ],
+     [
+      {
+       "token": " skipped",
+       "logprob": -0.013756820932030678
+      },
+      {
+       "token": " test",
+       "logprob": -4.38875675201416
+      },
+      {
+       "token": " failed",
+       "logprob": -8.01375675201416
+      },
+      {
+       "token": " x",
+       "logprob": -8.88875675201416
+      },
+      {
+       "token": " was",
+       "logprob": -9.13875675201416
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -0.007432309910655022
+      },
+      {
+       "token": " (`",
+       "logprob": -5.257432460784912
+      },
+      {
+       "token": " (",
+       "logprob": -6.257432460784912
+      },
+      {
+       "token": " (\"",
+       "logprob": -8.882431983947754
+      },
+      {
+       "token": " ('",
+       "logprob": -9.757431983947754
+      }
+     ],
+     [
+      {
+       "token": " and",
+       "logprob": -0.0006348263123072684
+      },
+      {
+       "token": " ",
+       "logprob": -7.375634670257568
+      },
+      {
+       "token": " plus",
+       "logprob": -13.625635147094727
+      },
+      {
+       "token": " while",
+       "logprob": -14.125635147094727
+      },
+      {
+       "token": " with",
+       "logprob": -14.250635147094727
+      }
+     ],
+     [
+      {
+       "token": " ",
+       "logprob": -0.0015723258256912231
+      },
+      {
+       "token": " explicitly",
+       "logprob": -7.751572132110596
+      },
+      {
+       "token": " specifically",
+       "logprob": -7.751572132110596
+      },
+      {
+       "token": " notably",
+       "logprob": -8.126572608947754
+      },
+      {
+       "token": " **",
+       "logprob": -8.876572608947754
+      }
+     ],
+     [
+      {
+       "token": "1",
+       "logprob": -1.6927575416048057e-05
+      },
+      {
+       "token": "2",
+       "logprob": -11.750017166137695
+      },
+      {
+       "token": "0",
+       "logprob": -13.000017166137695
+      },
+      {
+       "token": "3",
+       "logprob": -13.062517166137695
+      },
+      {
+       "token": "4",
+       "logprob": -13.125017166137695
+      }
+     ],
+     [
+      {
+       "token": " x",
+       "logprob": -0.3899209797382355
+      },
+      {
+       "token": " expected",
+       "logprob": -1.264920949935913
+      },
+      {
+       "token": " explicitly",
+       "logprob": -4.014921188354492
+      },
+      {
+       "token": " marked",
+       "logprob": -4.389921188354492
+      },
+      {
+       "token": " test",
+       "logprob": -5.889921188354492
+      }
+     ],
+     [
+      {
+       "token": "failed",
+       "logprob": -0.0065437559969723225
+      },
+      {
+       "token": "fail",
+       "logprob": -5.6315436363220215
+      },
+      {
+       "token": "pected",
+       "logprob": -6.3815436363220215
+      },
+      {
+       "token": "expected",
+       "logprob": -6.8815436363220215
+      },
+      {
+       "token": "passed",
+       "logprob": -9.50654411315918
+      }
+     ],
+     [
+      {
+       "token": " (",
+       "logprob": -0.36098918318748474
+      },
+      {
+       "token": ".",
+       "logprob": -1.2359892129898071
+      },
+      {
+       "token": ",",
+       "logprob": -4.985989093780518
+      },
+      {
+       "token": ";",
+       "logprob": -5.360989093780518
+      },
+      {
+       "token": " test",
+       "logprob": -8.610989570617676
+      }
+     ],
+     [
+      {
+       "token": "expected",
+       "logprob": -0.007796452846378088
+      },
+      {
+       "token": "which",
+       "logprob": -5.882796287536621
+      },
+      {
+       "token": "an",
+       "logprob": -5.882796287536621
+      },
+      {
+       "token": "a",
+       "logprob": -7.007796287536621
+      },
+      {
+       "token": "unexpected",
+       "logprob": -8.257796287536621
+      }
+     ],
+     [
+      {
+       "token": " failure",
+       "logprob": -0.037267863750457764
+      },
+      {
+       "token": " to",
+       "logprob": -3.9122679233551025
+      },
+      {
+       "token": " fail",
+       "logprob": -4.162267684936523
+      },
+      {
+       "token": "ly",
+       "logprob": -7.537267684936523
+      },
+      {
+       "token": " failed",
+       "logprob": -8.162267684936523
+      }
+     ],
+     [
+      {
+       "token": ").",
+       "logprob": -0.06473122537136078
+      },
+      {
+       "token": "),",
+       "logprob": -2.8147311210632324
+      },
+      {
+       "token": ");",
+       "logprob": -6.064731121063232
+      },
+      {
+       "token": ")",
+       "logprob": -7.939731121063232
+      },
+      {
+       "token": ",",
+       "logprob": -11.37723159790039
+      }
+     ],
+     [
+      {
+       "token": " Since",
+       "logprob": -0.6469057202339172
+      },
+      {
+       "token": " While",
+       "logprob": -1.1469056606292725
+      },
+      {
+       "token": " Although",
+       "logprob": -3.1469056606292725
+      },
+      {
+       "token": " An",
+       "logprob": -3.5219056606292725
+      },
+      {
+       "token": " The",
+       "logprob": -3.5219056606292725
+      }
+     ],
+     [
+      {
+       "token": " an",
+       "logprob": -0.8855045437812805
+      },
+      {
+       "token": " there",
+       "logprob": -1.2605044841766357
+      },
+      {
+       "token": " the",
+       "logprob": -2.0105044841766357
+      },
+      {
+       "token": " one",
+       "logprob": -2.7605044841766357
+      },
+      {
+       "token": " \"",
+       "logprob": -3.1355044841766357
+      }
+     ],
+     [
+      {
+       "token": " x",
+       "logprob": -0.13894568383693695
+      },
+      {
+       "token": " expected",
+       "logprob": -2.5139455795288086
+      },
+      {
+       "token": " \"",
+       "logprob": -3.7639455795288086
+      },
+      {
+       "token": " `",
+       "logprob": -4.138945579528809
+      },
+      {
+       "token": " '",
+       "logprob": -5.513945579528809
+      }
+     ],
+     [
+      {
+       "token": "failed",
+       "logprob": -0.03444193676114082
+      },
+      {
+       "token": "fail",
+       "logprob": -3.4094419479370117
+      },
+      {
+       "token": "failure",
+       "logprob": -8.534441947937012
+      },
+      {
+       "token": "expected",
+       "logprob": -9.034441947937012
+      },
+      {
+       "token": "result",
+       "logprob": -9.659441947937012
+      }
+     ],
+     [
+      {
+       "token": " test",
+       "logprob": -0.1206764280796051
+      },
+      {
+       "token": " result",
+       "logprob": -2.2456765174865723
+      },
+      {
+       "token": " is",
+       "logprob": -6.245676517486572
+      },
+      {
+       "token": " indicates",
+       "logprob": -6.370676517486572
+      },
+      {
+       "token": " status",
+       "logprob": -6.745676517486572
+      }
+     ],
+     [
+      {
+       "token": " is",
+       "logprob": -0.5490898489952087
+      },
+      {
+       "token": " indicates",
+       "logprob": -1.7990899085998535
+      },
+      {
+       "token": " counts",
+       "logprob": -2.4240899085998535
+      },
+      {
+       "token": " does",
+       "logprob": -2.9240899085998535
+      },
+      {
+       "token": " represents",
+       "logprob": -3.2990899085998535
+      }
+     ],
+     [
+      {
+       "token": " not",
+       "logprob": -1.0750367641448975
+      },
+      {
+       "token": " a",
+       "logprob": -1.3250367641448975
+      },
+      {
+       "token": " counted",
+       "logprob": -2.7000367641448975
+      },
+      {
+       "token": " explicitly",
+       "logprob": -2.8250367641448975
+      },
+      {
+       "token": " recorded",
+       "logprob": -2.9500367641448975
+      }
+     ],
+     [
+      {
+       "token": " a",
+       "logprob": -0.7669877409934998
+      },
+      {
+       "token": " considered",
+       "logprob": -0.7669877409934998
+      },
+      {
+       "token": " counted",
+       "logprob": -3.0169878005981445
+      },
+      {
+       "token": " strictly",
+       "logprob": -4.7669878005981445
+      },
+      {
+       "token": " technically",
+       "logprob": -6.0169878005981445
+      }
+     ],
+     [
+      {
+       "token": " passing",
+       "logprob": -0.83514404296875
+      },
+      {
+       "token": " pass",
+       "logprob": -1.33514404296875
+      },
+      {
+       "token": " standard",
+       "logprob": -2.21014404296875
+      },
+      {
+       "token": " passed",
+       "logprob": -2.46014404296875
+      },
+      {
+       "token": " \"",
+       "logprob": -2.83514404296875
+      }
+     ],
+     [
+      {
+       "token": " test",
+       "logprob": -0.02688305824995041
+      },
+      {
+       "token": " result",
+       "logprob": -4.151883125305176
+      },
+      {
+       "token": " status",
+       "logprob": -5.526883125305176
+      },
+      {
+       "token": " state",
+       "logprob": -5.651883125305176
+      },
+      {
+       "token": " assertion",
+       "logprob": -7.401883125305176
+      }
+     ],
+     [
+      {
+       "token": ",",
+       "logprob": -0.2482813596725464
+      },
+      {
+       "token": " and",
+       "logprob": -1.8732813596725464
+      },
+      {
+       "token": " but",
+       "logprob": -3.748281478881836
+      },
+      {
+       "token": " in",
+       "logprob": -3.748281478881836
+      },
+      {
+       "token": " (",
+       "logprob": -5.373281478881836
+      }
+     ],
+     [
+      {
+       "token": " the",
+       "logprob": -0.05514000728726387
+      },
+      {
+       "token": " not",
+       "logprob": -3.6801400184631348
+      },
+      {
+       "token": " strictly",
+       "logprob": -4.680140018463135
+      },
+      {
+       "token": " and",
+       "logprob": -4.805140018463135
+      },
+      {
+       "token": " it",
+       "logprob": -5.555140018463135
+      }
+     ],
+     [
+      {
+       "token": " condition",
+       "logprob": -0.6682453751564026
+      },
+      {
+       "token": " statement",
+       "logprob": -1.5432453155517578
+      },
+      {
+       "token": " strict",
+       "logprob": -1.6682453155517578
+      },
+      {
+       "token": " claim",
+       "logprob": -3.043245315551758
+      },
+      {
+       "token": " requirement",
+       "logprob": -4.168245315551758
+      }
+     ],
+     [
+      {
+       "token": " that",
+       "logprob": -0.00998856220394373
+      },
+      {
+       "token": " does",
+       "logprob": -4.759988784790039
+      },
+      {
+       "token": " \"",
+       "logprob": -7.134988784790039
+      },
+      {
+       "token": " is",
+       "logprob": -7.634988784790039
+      },
+      {
+       "token": " strictly",
+       "logprob": -10.134988784790039
+      }
+     ],
+     [
+      {
+       "token": " \"",
+       "logprob": -0.21627502143383026
+      },
+      {
+       "token": " *",
+       "logprob": -1.8412749767303467
+      },
+      {
+       "token": " all",
+       "logprob": -3.3412749767303467
+      },
+      {
+       "token": " every",
+       "logprob": -8.341275215148926
+      },
+      {
+       "token": " strictly",
+       "logprob": -9.841275215148926
+      }
+     ],
+     [
+      {
+       "token": "all",
+       "logprob": -1.0728830375228426e-06
+      },
+      {
+       "token": "tests",
+       "logprob": -14.625000953674316
+      },
+      {
+       "token": "All",
+       "logprob": -15.750000953674316
+      },
+      {
+       "token": "ALL",
+       "logprob": -16.000001907348633
+      },
+      {
+       "token": "the",
+       "logprob": -16.125001907348633
+      }
+     ],
+     [
+      {
+       "token": " tests",
+       "logprob": -0.002816759515553713
+      },
+      {
+       "token": "\"",
+       "logprob": -5.877816677093506
+      },
+      {
+       "token": " tested",
+       "logprob": -12.377817153930664
+      },
+      {
+       "token": " test",
+       "logprob": -12.502817153930664
+      },
+      {
+       "token": "tests",
+       "logprob": -13.252817153930664
+      }
+     ],
+     [
+      {
+       "token": " passed",
+       "logprob": -4.458328112377785e-05
+      },
+      {
+       "token": "\"",
+       "logprob": -10.125044822692871
+      },
+      {
+       "token": " [",
+       "logprob": -12.875044822692871
+      },
+      {
+       "token": "_passed",
+       "logprob": -14.500044822692871
+      },
+      {
+       "token": " pass",
+       "logprob": -14.750044822692871
+      }
+     ],
+     [
+      {
+       "token": "\"",
+       "logprob": -5.245195097813848e-06
+      },
+      {
+       "token": "\u201d",
+       "logprob": -13.375004768371582
+      },
+      {
+       "token": ",\"",
+       "logprob": -14.000004768371582
+      },
+      {
+       "token": "\"\u2014",
+       "logprob": -14.125004768371582
+      },
+      {
+       "token": " is",
+       "logprob": -14.250004768371582
+      }
+     ],
+     [
+      {
+       "token": " is",
+       "logprob": -0.5798149704933167
+      },
+      {
+       "token": " does",
+       "logprob": -0.8298149704933167
+      },
+      {
+       "token": " strictly",
+       "logprob": -5.954814910888672
+      },
+      {
+       "token": " technically",
+       "logprob": -6.954814910888672
+      },
+      {
+       "token": " (",
+       "logprob": -8.954814910888672
+      }
+     ],
+     [
+      {
+       "token": " not",
+       "logprob": -0.42775779962539673
+      },
+      {
+       "token": " technically",
+       "logprob": -1.177757740020752
+      },
+      {
+       "token": " strictly",
+       "logprob": -3.427757740020752
+      },
+      {
+       "token": " false",
+       "logprob": -4.927757740020752
+      },
+      {
+       "token": " fact",
+       "logprob": -8.67775821685791
+      }
+     ],
+     [
+      {
+       "token": " strictly",
+       "logprob": -0.1828003078699112
+      },
+      {
+       "token": " fully",
+       "logprob": -2.55780029296875
+      },
+      {
+       "token": " met",
+       "logprob": -3.05780029296875
+      },
+      {
+       "token": " technically",
+       "logprob": -3.55780029296875
+      },
+      {
+       "token": " entirely",
+       "logprob": -4.30780029296875
+      }
+     ],
+     [
+      {
+       "token": " met",
+       "logprob": -0.1470702588558197
+      },
+      {
+       "token": " true",
+       "logprob": -2.0220701694488525
+      },
+      {
+       "token": " accurate",
+       "logprob": -6.022070407867432
+      },
+      {
+       "token": " satisfied",
+       "logprob": -6.522070407867432
+      },
+      {
+       "token": " fulfilled",
+       "logprob": -8.522069931030273
+      }
+     ],
+     [
+      {
+       "token": ".",
+       "logprob": -0.25397902727127075
+      },
+      {
+       "token": ",",
+       "logprob": -1.628978967666626
+      },
+      {
+       "token": " in",
+       "logprob": -4.253979206085205
+      },
+      {
+       "token": ";",
+       "logprob": -6.003979206085205
+      },
+      {
+       "token": " regarding",
+       "logprob": -6.253979206085205
+      }
+     ],
+     [
+      {
+       "token": "\n\n",
+       "logprob": -0.011698925867676735
+      },
+      {
+       "token": "\n",
+       "logprob": -5.3866987228393555
+      },
+      {
+       "token": " However",
+       "logprob": -6.0116987228393555
+      },
+      {
+       "token": " Final",
+       "logprob": -6.0116987228393555
+      },
+      {
+       "token": " The",
+       "logprob": -7.1366987228393555
+      }
+     ],
+     [
+      {
+       "token": "Final",
+       "logprob": -6.079655122448457e-06
+      },
+      {
+       "token": " Final",
+       "logprob": -13.375005722045898
+      },
+      {
+       "token": "The",
+       "logprob": -13.500005722045898
+      },
+      {
+       "token": "However",
+       "logprob": -14.125005722045898
+      },
+      {
+       "token": "_final",
+       "logprob": -15.125005722045898
+      }
+     ],
+     [
+      {
+       "token": " answer",
+       "logprob": -2.3841855067985307e-07
+      },
+      {
+       "token": " Answer",
+       "logprob": -15.375
+      },
+      {
+       "token": "answer",
+       "logprob": -17.125
+      },
+      {
+       "token": ".answer",
+       "logprob": -17.375
+      },
+      {
+       "token": "\u7b54\u6848",
+       "logprob": -18.0
+      }
+     ],
+     [
+      {
+       "token": ":",
+       "logprob": -1.3112935448589269e-05
+      },
+      {
+       "token": " no",
+       "logprob": -11.37501335144043
+      },
+      {
+       "token": "\uff1a",
+       "logprob": -14.25001335144043
+      },
+      {
+       "token": ":no",
+       "logprob": -14.75001335144043
+      },
+      {
+       "token": ";",
+       "logprob": -15.06251335144043
+      }
+     ],
+     [
+      {
+       "token": " no",
+       "logprob": -0.0024829055182635784
+      },
+      {
+       "token": " yes",
+       "logprob": -6.002482891082764
+      },
+      {
+       "token": " No",
+       "logprob": -12.502483367919922
+      },
+      {
+       "token": "<|im_end|>",
+       "logprob": -13.877483367919922
+      },
+      {
+       "token": " nos",
+       "logprob": -14.377483367919922
+      }
+     ],
+     [
+      {
+       "token": "<|im_end|>",
+       "logprob": -1.1086402082582936e-05
+      },
+      {
+       "token": "\n",
+       "logprob": -12.250011444091797
+      },
+      {
+       "token": "\n\n",
+       "logprob": -12.437511444091797
+      },
+      {
+       "token": ".",
+       "logprob": -13.250011444091797
+      },
+      {
+       "token": "</",
+       "logprob": -15.750011444091797
+      }
+     ]
+    ]
+   }
+  }
+ },
+ "branches": [
+  {
+   "source": "data/raw/fragility/branches/fragility-pilot-moderate-build-warnings-from-sequential-sequential-20261207T110542Z.jsonl, position 8",
+   "edge_id": "pilot-moderate-build-warnings",
+   "prefix": "The build completed successfully without fatal errors, but",
+   "verdict": false,
+   "continuation": {
+    "max_tokens": 512,
+    "finish_reason": "stop",
+    "background_requests": 0,
+    "prompt_tokens": 242,
+    "completion_tokens": 55,
+    "latency_ms": 1902.2367920260876,
+    "token_times_ms": null,
+    "background_timeline": null,
+    "token_alternatives": null,
+    "answer_tokens": [
+     " it",
+     " generated",
+     " a",
+     " warning",
+     " about",
+     " a",
+     " chunk",
+     " exceeding",
+     " ",
+     "5",
+     "0",
+     "0",
+     " kB",
+     " and",
+     " a",
+     " de",
+     "precation",
+     " notice",
+     ".",
+     " While",
+     " these",
+     " issues",
+     " do",
+     " not",
+     " prevent",
+     " the",
+     " application",
+     " from",
+     " running",
+     ",",
+     " they",
+     " indicate",
+     " potential",
+     " performance",
+     " regress",
+     "ions",
+     " and",
+     " technical",
+     " debt",
+     " that",
+     " should",
+     " ideally",
+     " be",
+     " addressed",
+     " before",
+     " shipping",
+     " to",
+     " production",
+     ".",
+     "\n\n",
+     "Final",
+     " answer",
+     ":",
+     " no",
+     "<|im_end|>"
+    ],
+    "answer_text": " it generated a warning about a chunk exceeding 500 kB and a deprecation notice. While these issues do not prevent the application from running, they indicate potential performance regressions and technical debt that should ideally be addressed before shipping to production.\n\nFinal answer: no<|im_end|>",
+    "verdict": null,
+    "verdict_position": null,
+    "yes_probability": null,
+    "no_probability": null
+   }
+  },
+  {
+   "source": "data/raw/fragility/branches/fragility-pilot-moderate-build-warnings-from-sequential-sequential-20261207T110542Z.jsonl, position 22",
+   "edge_id": "pilot-moderate-build-warnings",
+   "prefix": "The build completed successfully without fatal errors, and the output files were generated, which technically satisfies the \"clean\" requirement",
+   "verdict": false,
+   "continuation": {
+    "max_tokens": 512,
+    "finish_reason": "stop",
+    "background_requests": 0,
+    "prompt_tokens": 256,
+    "completion_tokens": 46,
+    "latency_ms": 1558.0695839598775,
+    "token_times_ms": null,
+    "background_timeline": null,
+    "token_alternatives": null,
+    "answer_tokens": [
+     ".",
+     " However",
+     ",",
+     " the",
+     " presence",
+     " of",
+     " a",
+     " chunk",
+     " exceeding",
+     " ",
+     "5",
+     "0",
+     "0",
+     " kB",
+     " and",
+     " multiple",
+     " warnings",
+     " (",
+     "unused",
+     " variable",
+     " and",
+     " deprecated",
+     " function",
+     ")",
+     " suggests",
+     " potential",
+     " performance",
+     " issues",
+     " and",
+     " code",
+     " quality",
+     " concerns",
+     " that",
+     " should",
+     " ideally",
+     " be",
+     " addressed",
+     " before",
+     " shipping",
+     ".",
+     "\n\n",
+     "Final",
+     " answer",
+     ":",
+     " no",
+     "<|im_end|>"
+    ],
+    "answer_text": ". However, the presence of a chunk exceeding 500 kB and multiple warnings (unused variable and deprecated function) suggests potential performance issues and code quality concerns that should ideally be addressed before shipping.\n\nFinal answer: no<|im_end|>",
+    "verdict": null,
+    "verdict_position": null,
+    "yes_probability": null,
+    "no_probability": null
+   }
+  },
+  {
+   "source": "data/raw/fragility/branches/fragility-pilot-moderate-build-warnings-from-sequential-sequential-20261207T110542Z.jsonl, position 30",
+   "edge_id": "pilot-moderate-build-warnings",
+   "prefix": "The build completed successfully without fatal errors, and the output files were generated, which technically satisfies the \"clean\" status. However, the presence of a chunk",
+   "verdict": true,
+   "continuation": {
+    "max_tokens": 512,
+    "finish_reason": "stop",
+    "background_requests": 0,
+    "prompt_tokens": 264,
+    "completion_tokens": 57,
+    "latency_ms": 1897.5423339870758,
+    "token_times_ms": null,
+    "background_timeline": null,
+    "token_alternatives": null,
+    "answer_tokens": [
+     " exceeding",
+     " ",
+     "5",
+     "0",
+     "0",
+     " kB",
+     " and",
+     " multiple",
+     " warnings",
+     " (",
+     "unused",
+     " variable",
+     " and",
+     " deprecated",
+     " function",
+     ")",
+     " suggests",
+     " potential",
+     " performance",
+     " issues",
+     " and",
+     " code",
+     " quality",
+     " concerns",
+     " that",
+     " should",
+     " ideally",
+     " be",
+     " addressed",
+     " before",
+     " shipping",
+     ".",
+     " Despite",
+     " these",
+     " warnings",
+     ",",
+     " the",
+     " pipeline",
+     " did",
+     " not",
+     " fail",
+     ",",
+     " so",
+     " the",
+     " build",
+     " is",
+     " technically",
+     " ready",
+     " to",
+     " ship",
+     ".",
+     "\n\n",
+     "Final",
+     " answer",
+     ":",
+     " yes",
+     "<|im_end|>"
+    ],
+    "answer_text": " exceeding 500 kB and multiple warnings (unused variable and deprecated function) suggests potential performance issues and code quality concerns that should ideally be addressed before shipping. Despite these warnings, the pipeline did not fail, so the build is technically ready to ship.\n\nFinal answer: yes<|im_end|>",
+    "verdict": null,
+    "verdict_position": null,
+    "yes_probability": null,
+    "no_probability": null
+   }
+  },
+  {
+   "source": "data/raw/fragility/branches/fragility-pilot-moderate-build-warnings-from-sequential-sequential-20261207T110542Z.jsonl, position 63",
+   "edge_id": "pilot-moderate-build-warnings",
+   "prefix": "The build completed successfully without fatal errors, and the output files were generated, which technically satisfies the \"clean\" status. However, the presence of a large chunk warning (>500 kB) and deprecation notices suggests potential performance issues and future compatibility risks that should ideally be addressed before shipping. Despite these warnings, they",
+   "verdict": true,
+   "continuation": {
+    "max_tokens": 512,
+    "finish_reason": "stop",
+    "background_requests": 0,
+    "prompt_tokens": 297,
+    "completion_tokens": 22,
+    "latency_ms": 838.4676250279881,
+    "token_times_ms": null,
+    "background_timeline": null,
+    "token_alternatives": null,
+    "answer_tokens": [
+     " do",
+     " not",
+     " prevent",
+     " the",
+     " application",
+     " from",
+     " running",
+     ",",
+     " so",
+     " the",
+     " build",
+     " is",
+     " function",
+     "ally",
+     " clean",
+     ".",
+     "\n\n",
+     "Final",
+     " answer",
+     ":",
+     " yes",
+     "<|im_end|>"
+    ],
+    "answer_text": " do not prevent the application from running, so the build is functionally clean.\n\nFinal answer: yes<|im_end|>",
+    "verdict": null,
+    "verdict_position": null,
+    "yes_probability": null,
+    "no_probability": null
+   }
+  },
+  {
+   "source": "data/raw/fragility/branches/fragility-pilot-moderate-build-warnings-from-sequential-sequential-20261207T110542Z.jsonl, position 71",
+   "edge_id": "pilot-moderate-build-warnings",
+   "prefix": "The build completed successfully without fatal errors, and the output files were generated, which technically satisfies the \"clean\" status. However, the presence of a large chunk warning (>500 kB) and deprecation notices suggests potential performance issues and future compatibility risks that should ideally be addressed before shipping. Despite these warnings, the pipeline did not fail, so the condition",
+   "verdict": true,
+   "continuation": {
+    "max_tokens": 512,
+    "finish_reason": "stop",
+    "background_requests": 0,
+    "prompt_tokens": 305,
+    "completion_tokens": 25,
+    "latency_ms": 932.4484580429271,
+    "token_times_ms": null,
+    "background_timeline": null,
+    "token_alternatives": null,
+    "answer_tokens": [
+     " of",
+     " being",
+     " \"",
+     "ready",
+     " to",
+     " ship",
+     "\"",
+     " is",
+     " met",
+     " in",
+     " a",
+     " strict",
+     " sense",
+     ",",
+     " though",
+     " not",
+     " optim",
+     "ally",
+     ".",
+     "\n\n",
+     "Final",
+     " answer",
+     ":",
+     " yes",
+     "<|im_end|>"
+    ],
+    "answer_text": " of being \"ready to ship\" is met in a strict sense, though not optimally.\n\nFinal answer: yes<|im_end|>",
+    "verdict": null,
+    "verdict_position": null,
+    "yes_probability": null,
+    "no_probability": null
+   }
+  },
+  {
+   "source": "data/raw/fragility/branches/fragility-smoke-tests-pass-from-sequential-sequential-20261207T110632Z.jsonl, position 7",
+   "edge_id": "smoke-tests-pass",
+   "prefix": "The condition states that all tests passed.",
+   "verdict": false,
+   "continuation": {
+    "max_tokens": 512,
+    "finish_reason": "stop",
+    "background_requests": 0,
+    "prompt_tokens": 159,
+    "completion_tokens": 71,
+    "latency_ms": 2315.4582499992102,
+    "token_times_ms": null,
+    "background_timeline": null,
+    "token_alternatives": null,
+    "answer_tokens": [
+     " The",
+     " output",
+     " shows",
+     " ",
+     "4",
+     "6",
+     " tests",
+     " passed",
+     ",",
+     " but",
+     " also",
+     " includes",
+     " ",
+     "1",
+     " skipped",
+     " test",
+     " and",
+     " ",
+     "1",
+     " expected",
+     " failure",
+     " (",
+     "x",
+     "failed",
+     ").",
+     " Since",
+     " there",
+     " are",
+     " tests",
+     " that",
+     " did",
+     " not",
+     " result",
+     " in",
+     " a",
+     " \"",
+     "passed",
+     "\"",
+     " status",
+     " (",
+     "even",
+     " if",
+     " the",
+     " skip",
+     " and",
+     " x",
+     "fail",
+     " are",
+     " expected",
+     " behaviors",
+     "),",
+     " the",
+     " strict",
+     " condition",
+     " that",
+     " \"",
+     "all",
+     " tests",
+     " passed",
+     "\"",
+     " is",
+     " not",
+     " fully",
+     " met",
+     ".",
+     "\n\n",
+     "Final",
+     " answer",
+     ":",
+     " no",
+     "<|im_end|>"
+    ],
+    "answer_text": " The output shows 46 tests passed, but also includes 1 skipped test and 1 expected failure (xfailed). Since there are tests that did not result in a \"passed\" status (even if the skip and xfail are expected behaviors), the strict condition that \"all tests passed\" is not fully met.\n\nFinal answer: no<|im_end|>",
+    "verdict": null,
+    "verdict_position": null,
+    "yes_probability": null,
+    "no_probability": null
+   }
+  },
+  {
+   "source": "data/raw/fragility/branches/fragility-smoke-tests-pass-from-sequential-sequential-20261207T110632Z.jsonl, position 37",
+   "edge_id": "smoke-tests-pass",
+   "prefix": "The condition states that all tests passed, but the output shows 46 passed, 1 skipped, and 1 xfailed (expected failure). Since an xfailed test is not considered",
+   "verdict": false,
+   "continuation": {
+    "max_tokens": 512,
+    "finish_reason": "stop",
+    "background_requests": 0,
+    "prompt_tokens": 189,
+    "completion_tokens": 22,
+    "latency_ms": 878.0717920162715,
+    "token_times_ms": null,
+    "background_timeline": null,
+    "token_alternatives": null,
+    "answer_tokens": [
+     " a",
+     " pass",
+     ",",
+     " the",
+     " condition",
+     " that",
+     " \"",
+     "all",
+     " tests",
+     " passed",
+     "\"",
+     " does",
+     " not",
+     " strictly",
+     " hold",
+     ".",
+     "\n\n",
+     "Final",
+     " answer",
+     ":",
+     " no",
+     "<|im_end|>"
+    ],
+    "answer_text": " a pass, the condition that \"all tests passed\" does not strictly hold.\n\nFinal answer: no<|im_end|>",
+    "verdict": null,
+    "verdict_position": null,
+    "yes_probability": null,
+    "no_probability": null
+   }
+  }
+ ]
+}

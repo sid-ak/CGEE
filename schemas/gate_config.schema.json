@@ -1,5 +1,21 @@
 {
   "$defs": {
+    "ConfidenceSettings": {
+      "additionalProperties": false,
+      "description": "P5's setting, fixed by ADR 0008: the cutoff on a first answer's verdict log-odds.",
+      "properties": {
+        "log_odds_threshold": {
+          "description": "A first answer with verdict log-odds below this is resampled, with P2's k and margin.",
+          "title": "Log Odds Threshold",
+          "type": "number"
+        }
+      },
+      "required": [
+        "log_odds_threshold"
+      ],
+      "title": "ConfidenceSettings",
+      "type": "object"
+    },
     "FragilitySettings": {
       "additionalProperties": false,
       "description": "The fragility-gated policy's (P4) settings, found on the pilot edges.",
@@ -129,7 +145,7 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Gate settings fitted by calibration and read by the runtime gate.\n\nVersion 1 is the proposal's confidence band. Version 2 holds the study's two gated policies:\nthe instability-gated policy's settings, and the fragility-gated policy's, or the reason it was\ndropped.",
+  "description": "Gate settings fitted by calibration and read by the runtime gate.\n\nVersion 1 is the proposal's confidence band. Version 2 holds the study's two gated policies:\nthe instability-gated policy's settings, and the fragility-gated policy's, or the reason it was\ndropped. Version 3 adds the confidence-gated policy's cutoff.",
   "properties": {
     "band_lower": {
       "anyOf": [
@@ -160,6 +176,18 @@
       "default": null,
       "description": "Upper band boundary on the deciding probability. Version 1.",
       "title": "Band Upper"
+    },
+    "confidence": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ConfidenceSettings"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "P5's setting. Version 3."
     },
     "config_id": {
       "description": "Identifier that decision records cite in run.gate_config_id.",
@@ -231,7 +259,8 @@
       "default": 1,
       "enum": [
         1,
-        2
+        2,
+        3
       ],
       "title": "Schema Version",
       "type": "integer"

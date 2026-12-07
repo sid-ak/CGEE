@@ -29,6 +29,7 @@ from cgee.pilot import (
     ask_server,
     ask_server_streamed,
     load_pilot_settings,
+    manifest_for_load,
     run_cells,
     run_metadata,
     send_streaming_request,
@@ -93,9 +94,7 @@ def build_study_record(
         alternatives,
     )
     call = ModelCall(role=CallRole.FIRST, **fields)
-    manifest_path = PILOT_MANIFEST_PATH
-    if load == Load.SEQUENTIAL:
-        manifest_path = MANIFEST_PATH
+    manifest_path = manifest_for_load(load)
     record = {
         "schema_version": 2,
         "run_id": run_id,

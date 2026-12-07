@@ -53,6 +53,12 @@ MILESTONES = {
             (276, 580, 232, 64),  # calibration
         ],
     ),
+    "4": (
+        "Tested runtime gate",
+        [
+            (528, 580, 232, 64),  # the runtime gate
+        ],
+    ),
 }
 
 

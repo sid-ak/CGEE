@@ -5,7 +5,9 @@
       "enum": [
         "single_shot",
         "confidence_gated",
-        "predicate_hardened"
+        "predicate_hardened",
+        "instability_gated",
+        "fragility_gated"
       ],
       "title": "Policy",
       "type": "string"

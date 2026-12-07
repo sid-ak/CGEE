@@ -130,7 +130,14 @@ def new_run_id(prefix: str) -> str:
 
 
 def started_entry(
-    run_id: str, tool: str, edge: dict, edge_path: Path, replays: int, output_path: Path, manifest: str
+    run_id: str,
+    tool: str,
+    edge: dict,
+    edge_path: Path,
+    replays: int,
+    output_path: Path,
+    manifest: str,
+    policy: Policy = Policy.SINGLE_SHOT,
 ) -> RunStarted:
     """Return the run log's started entry for a run of one edge, with the code version it runs under.
 
@@ -142,7 +149,7 @@ def started_entry(
         run_id=run_id,
         recorded_at=datetime.now(timezone.utc),
         tool=tool,
-        policy=Policy.SINGLE_SHOT,
+        policy=policy,
         edge_id=edge["edge_id"],
         edge_file=repository_path(edge_path),
         snapshot_hash=snapshot_hash(edge["snapshot"]),
