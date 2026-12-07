@@ -29,7 +29,7 @@ A near-tie that leads to opposite verdicts is a consequential near-tie. A decisi
 For each edge evaluation:
 
 1. Ask once, on a server that runs one request at a time, keeping the most likely tokens at every step of the answer. That server is deterministic, so every later step can be repeated exactly.
-2. Find the near-ties before the verdict: the positions where the two most likely tokens are within a set gap, such as two steps of 0.125, the widest gap at which a locked-in answer chose its token in Experiment 5.
+2. Find the near-ties before the verdict: the positions where the two most likely tokens are within a set gap in log-probability. The gap is fitted for each model and serving stack. On the pilot's model, log-probabilities fall on steps of 0.125, and the locked-in answers of Experiment 5 chose their token within two steps.
 3. At each near-tie, take the other token, let the model finish the answer from there, and read its verdict. This is a branch.
 4. If every branch reaches the first answer's verdict, the decision is robust, and it is accepted.
 5. If any branch reaches the opposite verdict, the decision is fragile. It is escalated, and the record names the position and the two words it hinges on.
@@ -52,7 +52,7 @@ The gate keeps CGEE's structure and changes what two runtime components do:
 
 Calibration keeps its role of fixing the gate's settings above measured noise, but fits different settings:
 
-- The near-tie gap that counts, such as 0, 1 or 2 steps.
+- The near-tie gap that counts, in log-probability, fitted for the model and serving stack.
 - The largest number of branches per decision.
 
 The proposal's instability-gated fallback measures each edge's flip rate offline, by replaying it many times under load. The fragility gate decides per evaluation, from the first answer. The two are complementary: the fallback's measured flip rates are the reference a fragility gate is validated against.
@@ -66,6 +66,8 @@ The proposal's instability-gated fallback measures each edge's flip rate offline
 - It turns run-to-run flips from a nuisance to suppress into a signal: a decision that can flip is a decision the model has not settled, and the right response is escalation or a clearer condition, not a vote.
 
 ## Limits and Open Questions
+
+- The gate needs two things from the serving stack: the most likely tokens at every step of an answer, and a way to continue an answer from a given prefix. Many hosted APIs offer one of these or neither. Where they do not, the instability-gated policy (P2), which needs only repeated calls, is the gate that applies.
 
 - A branch changes one word. A flip that needs two near-ties to go the other way is not caught by single branches.
 - It needs the model's token probabilities, so it runs on a locally served model or an API that exposes them.

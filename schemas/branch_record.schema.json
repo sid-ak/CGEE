@@ -1,0 +1,398 @@
+{
+  "$defs": {
+    "BackgroundSpan": {
+      "additionalProperties": false,
+      "description": "One background request that was on the server during a replay's answer.\n\nTimes are in milliseconds relative to the moment the replay's request was sent, on the client's\nclock, so a request sent before the replay has a negative `sent_ms`.",
+      "properties": {
+        "completion_tokens": {
+          "description": "Its generated tokens, as the server reported them.",
+          "minimum": 0,
+          "title": "Completion Tokens",
+          "type": "integer"
+        },
+        "finished_ms": {
+          "description": "When it finished.",
+          "title": "Finished Ms",
+          "type": "number"
+        },
+        "first_output_ms": {
+          "description": "When its first output arrived.",
+          "title": "First Output Ms",
+          "type": "number"
+        },
+        "prompt_tokens": {
+          "description": "Its prompt tokens, as the server reported them.",
+          "minimum": 0,
+          "title": "Prompt Tokens",
+          "type": "integer"
+        },
+        "sent_ms": {
+          "description": "When the background request was sent.",
+          "title": "Sent Ms",
+          "type": "number"
+        }
+      },
+      "required": [
+        "sent_ms",
+        "first_output_ms",
+        "finished_ms",
+        "prompt_tokens",
+        "completion_tokens"
+      ],
+      "title": "BackgroundSpan",
+      "type": "object"
+    },
+    "Load": {
+      "description": "How busy the server was while a pilot replay ran.",
+      "enum": [
+        "sequential",
+        "mixed",
+        "varied",
+        "high",
+        "constant"
+      ],
+      "title": "Load",
+      "type": "string"
+    },
+    "RunMetadata": {
+      "additionalProperties": false,
+      "description": "What a decision was made under, so that every decision is attributable.",
+      "properties": {
+        "batch_size": {
+          "description": "Batch size the server ran with.",
+          "minimum": 1,
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "gate_config_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "config_id of the gate configuration in force. Required for the confidence-gated policy.",
+          "title": "Gate Config Id"
+        },
+        "model": {
+          "description": "Model repository, for example Qwen/Qwen3.5-9B.",
+          "title": "Model",
+          "type": "string"
+        },
+        "model_revision": {
+          "description": "Exact model revision (commit hash) that was served.",
+          "title": "Model Revision",
+          "type": "string"
+        },
+        "seed": {
+          "description": "Sampling seed sent with the model calls.",
+          "title": "Seed",
+          "type": "integer"
+        },
+        "serving_manifest": {
+          "description": "Path of the serving environment manifest in configs/.",
+          "title": "Serving Manifest",
+          "type": "string"
+        },
+        "temperature": {
+          "description": "Sampling temperature sent with the model calls.",
+          "minimum": 0,
+          "title": "Temperature",
+          "type": "number"
+        }
+      },
+      "required": [
+        "model",
+        "model_revision",
+        "serving_manifest",
+        "batch_size",
+        "seed",
+        "temperature"
+      ],
+      "title": "RunMetadata",
+      "type": "object"
+    },
+    "TokenAlternative": {
+      "additionalProperties": false,
+      "description": "One of the most likely tokens at one position of an answer, as the server reported it.",
+      "properties": {
+        "logprob": {
+          "description": "Its log-probability at that position.",
+          "maximum": 0,
+          "title": "Logprob",
+          "type": "number"
+        },
+        "token": {
+          "description": "The token's text.",
+          "title": "Token",
+          "type": "string"
+        }
+      },
+      "required": [
+        "token",
+        "logprob"
+      ],
+      "title": "TokenAlternative",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One branch of the fragility gate: a first answer continued from the other token at one near-tie.\n\nThe answer fields hold the whole branched answer: the first answer's tokens before the near-tie,\nthe other token, and the server's continuation. Its verdict is read from that whole answer.",
+  "properties": {
+    "answer_text": {
+      "description": "The model's whole answer.",
+      "title": "Answer Text",
+      "type": "string"
+    },
+    "answer_tokens": {
+      "description": "The answer's tokens, in order.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Answer Tokens",
+      "type": "array"
+    },
+    "background_requests": {
+      "description": "Background requests in flight when the request was sent: their output had started and had not finished.",
+      "minimum": 0,
+      "title": "Background Requests",
+      "type": "integer"
+    },
+    "background_timeline": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/BackgroundSpan"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Every background request that was on the server at some point during the answer.",
+      "title": "Background Timeline"
+    },
+    "chosen_token": {
+      "description": "The token the first answer took there.",
+      "title": "Chosen Token",
+      "type": "string"
+    },
+    "completion_tokens": {
+      "description": "Generated tokens of the request.",
+      "minimum": 0,
+      "title": "Completion Tokens",
+      "type": "integer"
+    },
+    "continuation_tokens": {
+      "description": "Tokens the server generated after the rival token.",
+      "minimum": 0,
+      "title": "Continuation Tokens",
+      "type": "integer"
+    },
+    "edge_id": {
+      "description": "Identifier of the edge.",
+      "title": "Edge Id",
+      "type": "string"
+    },
+    "finish_reason": {
+      "description": "Why generation stopped, as the server reported it.",
+      "title": "Finish Reason",
+      "type": "string"
+    },
+    "first_verdict": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The first answer's verdict.",
+      "title": "First Verdict"
+    },
+    "gap": {
+      "description": "Log-probability of the chosen token minus that of the rival.",
+      "title": "Gap",
+      "type": "number"
+    },
+    "latency_ms": {
+      "description": "Wall-clock time of the request, in milliseconds.",
+      "minimum": 0,
+      "title": "Latency Ms",
+      "type": "number"
+    },
+    "load": {
+      "$ref": "#/$defs/Load"
+    },
+    "max_tokens": {
+      "description": "Output-token limit sent with the request.",
+      "minimum": 1,
+      "title": "Max Tokens",
+      "type": "integer"
+    },
+    "position": {
+      "description": "Index in the first answer's tokens of the near-tie.",
+      "minimum": 0,
+      "title": "Position",
+      "type": "integer"
+    },
+    "prompt_tokens": {
+      "description": "Prompt tokens of the request.",
+      "minimum": 0,
+      "title": "Prompt Tokens",
+      "type": "integer"
+    },
+    "recorded_at": {
+      "description": "When the branch finished, with a time zone.",
+      "format": "date-time",
+      "title": "Recorded At",
+      "type": "string"
+    },
+    "rival_token": {
+      "description": "The most likely other token there, which the branch takes.",
+      "title": "Rival Token",
+      "type": "string"
+    },
+    "run": {
+      "$ref": "#/$defs/RunMetadata"
+    },
+    "run_id": {
+      "description": "Identifier shared by every branch of one check, which is one edge.",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "snapshot_hash": {
+      "description": "SHA-256 of the frozen snapshot.",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Snapshot Hash",
+      "type": "string"
+    },
+    "source_replay_index": {
+      "description": "Replay index of that decision record.",
+      "minimum": 0,
+      "title": "Source Replay Index",
+      "type": "integer"
+    },
+    "source_run_id": {
+      "description": "Run of the decision record whose first answer was branched.",
+      "title": "Source Run Id",
+      "type": "string"
+    },
+    "token_alternatives": {
+      "anyOf": [
+        {
+          "items": {
+            "items": {
+              "$ref": "#/$defs/TokenAlternative"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The most likely tokens at each answer token, most likely first. Filled in when the run kept them.",
+      "title": "Token Alternatives"
+    },
+    "token_times_ms": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Arrival time of each answer token, in milliseconds after the request was sent. Filled in when the answer was streamed.",
+      "title": "Token Times Ms"
+    },
+    "verdict": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "True when the verdict is yes, false when no. Empty when no verdict was found.",
+      "title": "Verdict"
+    },
+    "verdict_position": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Index in answer_tokens of the verdict token.",
+      "title": "Verdict Position"
+    },
+    "yes_probability": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Probability the model gave to yes at the verdict position.",
+      "title": "Yes Probability"
+    }
+  },
+  "required": [
+    "max_tokens",
+    "answer_text",
+    "answer_tokens",
+    "finish_reason",
+    "verdict",
+    "background_requests",
+    "prompt_tokens",
+    "completion_tokens",
+    "latency_ms",
+    "run_id",
+    "edge_id",
+    "recorded_at",
+    "snapshot_hash",
+    "source_run_id",
+    "source_replay_index",
+    "first_verdict",
+    "position",
+    "chosen_token",
+    "rival_token",
+    "gap",
+    "continuation_tokens",
+    "load",
+    "run"
+  ],
+  "title": "BranchRecord",
+  "type": "object"
+}
