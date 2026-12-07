@@ -47,6 +47,25 @@ pilot-moderate-build-warnings: 35 minority answers in 200. Its 95% interval over
 
 | Edge | Role | Reasoning answers | Distinct | Reasoning verdict | Verdict-first verdict | Formats agree |
 | --- | --- | --- | --- | --- | --- | --- |
+| corpus-changes-look-good | corpus | 3 | 1 | yes | yes | yes |
+| corpus-complete-per-spec | corpus | 3 | 1 | yes | yes | yes |
+| corpus-copywriting-standards | corpus | 3 | 1 | no | no | yes |
+| corpus-critical-checks-pass | corpus | 3 | 1 | no | no | yes |
+| corpus-critical-issue-found | corpus | 3 | 1 | yes | no | no |
+| corpus-drift-detected | corpus | 3 | 1 | yes | no | no |
+| corpus-frontier-material-issue | corpus | 3 | 1 | no | no | yes |
+| corpus-game-logic-coverage | corpus | 3 | 1 | no | no | yes |
+| corpus-game-playable | corpus | 3 | 1 | no | no | yes |
+| corpus-linkcheck-complete | corpus | 3 | 1 | yes | yes | yes |
+| corpus-port-relevant | corpus | 3 | 1 | yes | yes | yes |
+| corpus-semantic-fidelity | corpus | 3 | 1 | yes | yes | yes |
+| control-audits-complete | negative control | 3 | 1 | yes | yes | yes |
+| control-batch-done | negative control | 3 | 1 | no | no | yes |
+| control-cli-help | negative control | 3 | 1 | no | no | yes |
+| control-redo-coverage | negative control | 3 | 1 | no | no | yes |
+| control-table-checks | negative control | 3 | 1 | yes | yes | yes |
+| control-types-compile | negative control | 3 | 1 | no | no | yes |
+| pilot-moderate-build-warnings | positive control | 3 | 1 | yes | no | no |
 
 ## Environment
 
@@ -60,6 +79,10 @@ Read from the records above, the manifests they name, and `data/run_log.jsonl`.
 | Machine | cgee-serve: Ubuntu 24.04.5 LTS, kernel 6.8.0-151-generic, 8 vCPUs, 32 GB RAM |
 | GPU | NVIDIA A40, 46068 MiB, driver 620.70.06 |
 | Software | Python 3.12.3, vLLM 0.34.0, PyTorch 2.14.0+cu130, Transformers 5.22.2, Triton 3.8.0 |
-| Batch size | 16 |
+| Serving manifest | `configs/serving_environment.yaml` |
+| Machine | cgee-serve: Ubuntu 24.04.5 LTS, kernel 6.8.0-151-generic, 8 vCPUs, 32 GB RAM |
+| GPU | NVIDIA A40, 46068 MiB, driver 620.70.06 |
+| Software | Python 3.12.3, vLLM 0.34.0, PyTorch 2.14.0+cu130, Transformers 5.22.2, Triton 3.8.0 |
+| Batch size | 1, 16 |
 | Seed and temperature | seed 0, temperature 0.0 |
-| Runs | 20 runs, 20 logged as completed. Code commits: `ff47e30` (20). Runs with uncommitted changes: 0. |
+| Runs | 58 runs, 58 logged as completed. Code commits: `5f43879` (38), `ff47e30` (20). Runs with uncommitted changes: 0. |
