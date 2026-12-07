@@ -54,6 +54,7 @@ nav:
   - Overview: README.md
   - Requirements: docs/requirements.md
   - Usage Guide: docs/usage.md
+  - Evaluation Protocol: docs/protocol_v1.md
   - Research:
       - Research Proposal: docs/research/proposal.md
       - Proposal Drift: docs/research/proposal-drift.md

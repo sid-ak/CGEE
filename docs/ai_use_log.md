@@ -374,3 +374,23 @@ Checks:
 - `uv run python -m cgee.corpus`: the first run reported two controls that did not match the draw. They had been written from a preview taken before the pool's last change. Both were rewritten for the conditions actually drawn, and the check then passed.
 - `uv run pytest`: 200 tests passed. Editing one committed snapshot made both the manifest test and `uv run python -m cgee.corpus --check` fail, and restoring it made them pass.
 - The positive control's hash in the manifest equals the snapshot hash in the pilot's build-warnings records.
+
+### T09 ([#16](https://github.com/sid-ak/CGEE/issues/16))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Wrote evaluation protocol v1 from ADRs 0006 and 0007 and the frozen corpus. It covers:
+    - The edges and the serving condition.
+    - What one transition is under each of the four policies, including that an escalation without a typed rule takes a route of its own.
+    - The procedure, with an owner task for every step.
+    - Replay counts: two-stage calibration as in Experiment 5, 50 per policy in the final runs, and the pinned arm's three reasoning answers and one verdict-first answer.
+    - Every metric with its owner task.
+    - Ten draft analysis rules, which T15 exercises and T21 freezes.
+- Estimated the run volume from the protocol's counts and the run log's timing of Experiment 5.
+- Replaced the README overview's description of the proposal's three-policy design with the current four policies.
+
+Checks:
+
+- Checked the volume arithmetic against the replay counts: 950 and 1,050 calibration replays, 2,250 first answers in the final runs.
+- Read the run log for Experiment 5's constant-load stages: 248 seconds for 50 replays and 735 seconds for 150, the basis of the 5-second estimate.
+- `uv run --group docs zensical build --strict`: builds with no issues.
