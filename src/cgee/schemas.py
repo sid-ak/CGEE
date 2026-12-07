@@ -324,6 +324,13 @@ class AnswerCall(StrictModel):
     yes_probability: float | None = Field(
         default=None, ge=0, le=1, description="Probability the model gave to yes at the verdict position."
     )
+    no_probability: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        description="Probability the model gave to no at the verdict position, summed over its spellings. "
+        "Empty when there is no verdict, and in records written before it was kept.",
+    )
 
     # Load and cost.
     background_requests: int = Field(
@@ -362,6 +369,8 @@ class AnswerCall(StrictModel):
                 filled += 1
         if filled not in (0, len(verdict_fields)):
             problems.append("verdict, verdict_position and yes_probability are all filled in or all empty")
+        if self.verdict is None and self.no_probability is not None:
+            problems.append("an answer with no verdict has no no_probability")
         if self.verdict_position is not None and self.verdict_position >= len(self.answer_tokens):
             problems.append("verdict_position must point at one of the answer_tokens")
         if self.token_times_ms is not None and len(self.token_times_ms) != len(self.answer_tokens):
@@ -372,13 +381,18 @@ class AnswerCall(StrictModel):
         return self
 
     def deciding_probability(self) -> float | None:
-        """Return the probability of the verdict token the answer took: yes's for a yes, no's for a no.
+        """Return the probability of the verdict the answer gave: of yes for a yes, of no for a no.
 
+        Each is summed over its spellings at the verdict position. Records written before the probability
+        of no was kept have only the probability of yes; for a no verdict they give 1 minus it, the
+        probability of every token other than yes, which is what those records stored.
         Empty when the answer has no verdict.
         """
         if self.yes_probability is None:
             return None
         if self.verdict is False:
+            if self.no_probability is not None:
+                return self.no_probability
             return 1 - self.yes_probability
         return self.yes_probability
 

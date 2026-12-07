@@ -191,23 +191,39 @@ def current_manifest() -> dict:
     return build_manifest(corpus, controls, EDGES_DIR, CONTROLS_DIR, POSITIVE_CONTROL_PATH)
 
 
+def manifest_text(manifest: dict) -> str:
+    """Return the manifest as it is written to its file."""
+    return json.dumps(manifest, indent=2) + "\n"
+
+
+def drawn_manifest() -> dict:
+    """Return the manifest the edge files hash to, stopping with a message if they are not the draw."""
+    try:
+        return current_manifest()
+    except ValueError as problem:
+        raise SystemExit(str(problem)) from problem
+
+
+def check_frozen() -> dict:
+    """Return the manifest after checking that the edge files are still the draw and still hash to it."""
+    manifest = drawn_manifest()
+    if MANIFEST_PATH.read_text(encoding="utf-8") != manifest_text(manifest):
+        raise SystemExit(f"{MANIFEST_PATH} does not match the edge files: an edge changed after freezing")
+    return manifest
+
+
 def main() -> None:
     """Check the edge files against the harvest's draw, then write the manifest, or with --check verify it."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="verify the manifest instead of writing it")
     arguments = parser.parse_args()
 
-    try:
-        manifest = current_manifest()
-    except ValueError as problem:
-        raise SystemExit(str(problem)) from problem
-    text = json.dumps(manifest, indent=2) + "\n"
     if arguments.check:
-        if MANIFEST_PATH.read_text(encoding="utf-8") != text:
-            raise SystemExit(f"{MANIFEST_PATH} does not match the edge files: an edge changed after freezing")
+        manifest = check_frozen()
         print(f"{MANIFEST_PATH} matches all {len(manifest['edges'])} edges; set {manifest['set_sha256']}")
         return
-    MANIFEST_PATH.write_text(text, encoding="utf-8")
+    manifest = drawn_manifest()
+    MANIFEST_PATH.write_text(manifest_text(manifest), encoding="utf-8")
     print(f"wrote {MANIFEST_PATH}: {len(manifest['edges'])} edges; set {manifest['set_sha256']}")
 
 

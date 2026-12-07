@@ -227,6 +227,21 @@
       "title": "Max Tokens",
       "type": "integer"
     },
+    "no_probability": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Probability the model gave to no at the verdict position, summed over its spellings. Empty when there is no verdict, and in records written before it was kept.",
+      "title": "No Probability"
+    },
     "prompt_tokens": {
       "description": "Prompt tokens of the request.",
       "minimum": 0,

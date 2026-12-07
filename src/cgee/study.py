@@ -18,12 +18,10 @@ manifest. A stage that already has a records file is skipped, so a failed comman
 """
 
 import argparse
-import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from cgee.corpus import MANIFEST_PATH as CORPUS_MANIFEST_PATH
-from cgee.corpus import POSITIVE_CONTROL_PATH, current_manifest
+from cgee.corpus import POSITIVE_CONTROL_PATH, check_frozen
 from cgee.pilot import (
     PILOT_MANIFEST_PATH,
     RecordKind,
@@ -133,11 +131,9 @@ PINNED_KIND = RecordKind(
 
 def frozen_edge_paths() -> list[Path]:
     """Return every edge file of the frozen corpus, refusing a corpus that no longer matches its manifest."""
-    committed = json.loads(CORPUS_MANIFEST_PATH.read_text(encoding="utf-8"))
-    if current_manifest() != committed:
-        raise SystemExit(f"the edge files no longer match {CORPUS_MANIFEST_PATH}; the corpus is frozen")
+    manifest = check_frozen()
     paths = []
-    for row in committed["edges"]:
+    for row in manifest["edges"]:
         paths.append(Path(row["file"]))
     return paths
 
