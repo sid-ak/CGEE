@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from cgee.executor import run_pipeline
 from cgee.replay import load_edge
 from cgee.runtime import decide
 from cgee.schemas import (
@@ -210,3 +211,41 @@ def test_records_refuse_votes_on_p4_and_branches_on_p2() -> None:
     as_p2["gate_branch"] = "accepted"
     with pytest.raises(ValueError, match="only a fragility-gated decision has branch calls"):
         DecisionRecord.model_validate(as_p2)
+
+
+def test_executor_routes_each_condition_and_stops_at_review_on_escalation() -> None:
+    """The dry-run pipeline takes the yes or no edge each decision gives, and stops for a person."""
+    graph = Path("configs/pipelines/dry_run.dot").read_text(encoding="utf-8")
+    coverage = load_edge(Path("corpus/edges/corpus-game-logic-coverage.json"))
+    drift = load_edge(Path("corpus/edges/corpus-drift-detected.json"))
+    bindings = {"check_coverage": coverage, "check_drift": drift}
+    answers = {
+        "corpus-game-logic-coverage": "build_warnings_no",
+        "corpus-drift-detected": "build_warnings_unsure_yes",
+    }
+
+    def decide_edge(edge: dict) -> DecisionRecord:
+        """Answer each condition with a recorded answer under P1."""
+        return run(edge, Policy.SINGLE_SHOT, recorded(answers[edge["edge_id"]]), None)
+
+    path, records = run_pipeline(graph, bindings, decide_edge)
+    assert path == [
+        "start",
+        "run_tests",
+        "check_coverage",
+        "add_tests",
+        "compare_docs",
+        "check_drift",
+        "update_docs",
+        "exit",
+    ]
+    assert [record.decision for record in records] == [False, True]
+
+    def escalate(edge: dict) -> DecisionRecord:
+        """Send every condition to a person, as a split vote with k = 2 would."""
+        names = ("build_warnings_unsure_yes", "build_warnings_unsure_yes", "build_warnings_no")
+        gate = config(["pilot-moderate-build-warnings"], k=2)
+        return run(BUILD_WARNINGS, Policy.INSTABILITY_GATED, recorded(*names), gate)
+
+    path, records = run_pipeline(graph, bindings, escalate)
+    assert path[-1] == "review" and len(records) == 1

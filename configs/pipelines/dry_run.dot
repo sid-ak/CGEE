@@ -1,0 +1,22 @@
+// An Attractor-style pipeline for the executor's dry run. Its two routing nodes ask two corpus
+// conditions; cgee.executor binds each to its corpus edge file. Task nodes do no work in a dry run.
+digraph dry_run {
+    start          [shape=Mdiamond, label="Start"]
+    exit           [shape=Msquare, label="Exit"]
+    review         [shape=hexagon, label="Human review"]
+    run_tests      [label="Run the game logic tests with coverage"]
+    check_coverage [shape=diamond, label="All the game logic checks pass with good coverage?"]
+    add_tests      [label="Add tests for the uncovered game logic"]
+    compare_docs   [label="Compare the product docs, the architecture docs and the code"]
+    check_drift    [shape=diamond, label="Drift detected?"]
+    update_docs    [label="Update the docs to match the code"]
+
+    start -> run_tests -> check_coverage
+    check_coverage -> compare_docs [condition="outcome=success"]
+    check_coverage -> add_tests    [condition="outcome=fail"]
+    add_tests -> compare_docs
+    compare_docs -> check_drift
+    check_drift -> update_docs [condition="context.drift_found=true"]
+    check_drift -> exit        [condition="context.drift_found=false"]
+    update_docs -> exit
+}

@@ -22,9 +22,9 @@ from datetime import datetime, timezone
 from typing import Callable
 
 from cgee.fragility import branch_body, branched_fields, near_ties, tie_order
-from cgee.pilot import MAX_TOKENS, PILOT_MANIFEST_PATH, pilot_prompt, run_metadata
+from cgee.pilot import MAX_TOKENS, PILOT_MANIFEST_PATH, answer_fields, pilot_prompt, run_metadata
 from cgee.predictors import verdict_log_odds
-from cgee.replay import snapshot_hash
+from cgee.replay import ask_server, snapshot_hash
 from cgee.schemas import (
     AnswerFormat,
     CallRole,
@@ -54,6 +54,20 @@ AskCall = Callable[[dict], dict]
 
 # A function that returns an edge's typed-rule decision, or None when it has no meaning-preserving rule.
 TypedRule = Callable[[dict], bool | None]
+
+
+def sequential_ask(settings: ServerSettings, alternatives: int = ALTERNATIVES, ask=ask_server) -> AskCall:
+    """Return an ask_call that sends each request to the server alone, with no background requests.
+
+    Branches keep no alternatives, so P4's branch_call passes `alternatives=0`.
+    """
+
+    def ask_call(body: dict) -> dict:
+        """Send the request and return the answer's fields."""
+        response, latency_ms = ask(body, settings.endpoint)
+        return answer_fields(response, AnswerFormat.REASONING, latency_ms, 0, None, None, alternatives)
+
+    return ask_call
 
 
 def answer_body(edge: dict, settings: ServerSettings) -> dict:
