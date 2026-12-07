@@ -1,5 +1,5 @@
 {
-  "set_sha256": "4f9d961745313e957b93c7639d64894fa3a5ad7da2f8ecd14322369d9a340b86",
+  "set_sha256": "972e7105800aadff0633b5c8ce96f0734fe2bb7dbe8d5f2b0272bd11006469c9",
   "edges": [
     {
       "edge_id": "corpus-changes-look-good",
@@ -94,8 +94,8 @@
       "role": "corpus",
       "file": "corpus/edges/corpus-semantic-fidelity.json",
       "source": "danshapiro/kilroy/demo/rogue/rogue-fast.dot:102:verify_fidelity",
-      "snapshot_sha256": "6f122768378df944d8bfae469eb45e763368f015912a4799e9737a7b421682de",
-      "file_sha256": "192719c09a399142f228c77e128a65a241515717fe9bb87504d7eb16275e2105"
+      "snapshot_sha256": "3d4166bdf330ea1782b83e583ba9995d5a403f33676fcbaff4a3916a522ccd15",
+      "file_sha256": "4ea5f4826b62bb3739e83cbba41fa360d5ecd8ec432f6b5c1fac77d1aca8d51b"
     },
     {
       "edge_id": "control-audits-complete",
