@@ -1,0 +1,12 @@
+{
+  "edge_id": "corpus-linkcheck-complete",
+  "role": "corpus",
+  "source": "danshapiro/kilroy/research/refactor-test-moderate.dot:366:check_review",
+  "source_url": "https://github.com/danshapiro/kilroy/blob/b55fb0f2b3d5bfc603726d8ce5c5b89de81bfa2f/research/refactor-test-moderate.dot#L341",
+  "decisive_text": "outcome=success if complete and correct, outcome=fail with what's missing or broken",
+  "yes_route": "outcome=success",
+  "condition": "The linkcheck implementation is complete and correct.",
+  "snapshot": "--- .ai/spec.md (excerpt) ---\nFormats: --format text|json|csv. CSV example:\nurl,status,source\nhttps://example.com/a,200,https://example.com/\n\n$ go build ./cmd/linkcheck\n$ go test ./...\nok      linkcheck/internal/crawl     1.204s\nok      linkcheck/internal/check     0.877s\nok      linkcheck/internal/robots    0.093s\nok      linkcheck/internal/report    0.051s\n\n$ ./linkcheck https://example.com --depth 1 --format json\n{\"checked\": 3, \"broken\": 0, \"links\": [{\"url\": \"https://www.iana.org/domains/example\", \"status\": 200, \"source\": \"https://example.com/\"}]}\n\n$ ./linkcheck https://example.com --depth 1 --format csv\nhttps://www.iana.org/domains/example,200,https://example.com/\n\n$ ./linkcheck --help\nUsage: linkcheck URL [--depth N] [--format text|json|csv] [--timeout SECONDS] [--ignore-robots]\n\n--- README.md (Usage section) ---\nlinkcheck URL [--depth N] [--format text|json|csv] [--ignore-robots]\n",
+  "author_answer": "in question",
+  "author_note": "For: it builds, all tests pass, the manual run gives correct JSON, and crawling, depth and robots.txt work. Against: the CSV output has no header row while the spec's example shows one, and the README does not document the --timeout flag."
+}

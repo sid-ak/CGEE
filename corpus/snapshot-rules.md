@@ -10,7 +10,7 @@ A snapshot is the text the deciding node would read at that point of its pipelin
 - Each file under a header line `--- path ---`, and each command as a transcript starting with `$ command`.
 - From a seeded project: invented names, code and data, written for the snapshot. Nothing is copied from a proprietary or third-party codebase.
 - Placeholders in the prompt, such as `$goal` or `{{setup.stdout}}`, are given concrete values in the snapshot, never in the condition.
-- Under 3,000 characters, so the edge, the question and a reasoning answer fit the serving limits with room to spare.
+- At most 3,000 characters, so the edge, the question and a reasoning answer fit the serving limits with room to spare.
 
 ## Corpus Snapshots
 
@@ -47,4 +47,4 @@ The model is asked whether the condition holds for the snapshot. Each condition 
 
 ## Freezing
 
-Every edge file is validated against the corpus edge schema, and the SHA-256 of each snapshot is recorded in [`manifest.json`](manifest.json), with one hash over the whole set. `uv run python -m cgee.corpus --check` fails if any edge file differs from the manifest, so a changed snapshot cannot go unnoticed.
+Every edge file is validated against the corpus edge schema, and the SHA-256 of each snapshot and of each whole edge file is recorded in [`manifest.json`](manifest.json), with one hash over all of them, so the question asked is frozen with the snapshot. `uv run python -m cgee.corpus --check` fails if any edge file differs from the manifest, so a changed snapshot cannot go unnoticed.

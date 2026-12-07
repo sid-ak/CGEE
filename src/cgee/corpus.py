@@ -8,7 +8,8 @@ It reads the corpus edges in `corpus/edges/` and the negative controls in `corpu
 validates each against the corpus edge schema, and checks that they are exactly the conditions the
 harvest drew: the corpus from the judgments, and the controls from the predicate-like conditions
 with a quoted decisive text, with the same seeded draw. It then writes `corpus/manifest.json`: the
-SHA-256 of every snapshot, the positive control's included, and one hash over the whole set.
+SHA-256 of every snapshot and of every whole edge file, the positive control's included, and one hash
+over all of them, so a change to any field of any edge, the question asked included, changes the manifest.
 
 With `--check` it writes nothing, and fails if the manifest does not match the edge files.
 """
@@ -20,9 +21,10 @@ from pathlib import Path
 
 from cgee.harvest import (
     CLASSIFICATION_PATH,
-    JUDGMENT,
     PREDICATE_LIKE,
     ROUTING_POINTS_PATH,
+    drawn_corpus,
+    points_by_id,
     select_corpus,
     yes_route_exists,
 )
@@ -50,15 +52,6 @@ def load_corpus_edges(folder: Path) -> list[CorpusEdge]:
             raise ValueError(f"{path} holds edge {edge.edge_id}; the file is named after its edge")
         edges.append(edge)
     return edges
-
-
-def drawn_corpus(entries: list[dict]) -> list[dict]:
-    """Return the judgment conditions the harvest drew for the corpus."""
-    candidates = []
-    for entry in entries:
-        if entry["class"] == JUDGMENT:
-            candidates.append(entry)
-    return select_corpus(candidates)
 
 
 def drawn_controls(entries: list[dict]) -> list[dict]:
@@ -93,9 +86,7 @@ def check_corpus(
     corpus: list[CorpusEdge], controls: list[CorpusEdge], entries: list[dict], points: list[dict]
 ) -> list[str]:
     """Return every problem with the edge files, or an empty list when they are exactly what was drawn."""
-    by_id = {}
-    for point in points:
-        by_id[point["id"]] = point
+    by_id = points_by_id(points)
     problems = []
     expected = {}
     for entry in drawn_corpus(entries):
@@ -139,40 +130,65 @@ def check_corpus(
     return problems
 
 
+def file_hash(path: Path) -> str:
+    """Return the SHA-256 of a file's bytes."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def manifest_row(edge_id: str, role: str, file: Path, source: str, snapshot: str) -> dict:
-    """Return one manifest row: an edge, where it is, where it comes from and its snapshot's hash."""
+    """Return one manifest row: an edge, its file, its source, and its snapshot's and file's hashes."""
     return {
         "edge_id": edge_id,
         "role": role,
         "file": file.as_posix(),
         "source": source,
         "snapshot_sha256": snapshot_hash(snapshot),
+        "file_sha256": file_hash(file),
     }
 
 
-def build_manifest(corpus: list[CorpusEdge], controls: list[CorpusEdge], positive_control_path: Path) -> dict:
-    """Return the manifest: every edge's snapshot hash, and one hash over all of them in order."""
+def build_manifest(
+    corpus: list[CorpusEdge],
+    controls: list[CorpusEdge],
+    edges_dir: Path,
+    controls_dir: Path,
+    positive_path: Path,
+) -> dict:
+    """Return the manifest: every edge's snapshot and file hashes, and one hash over all of them in order."""
     rows = []
     for edge in corpus:
         rows.append(
             manifest_row(
-                edge.edge_id, edge.role.value, EDGES_DIR / f"{edge.edge_id}.json", edge.source, edge.snapshot
+                edge.edge_id, edge.role.value, edges_dir / f"{edge.edge_id}.json", edge.source, edge.snapshot
             )
         )
     for edge in controls:
-        file = CONTROLS_DIR / f"{edge.edge_id}.json"
+        file = controls_dir / f"{edge.edge_id}.json"
         rows.append(manifest_row(edge.edge_id, edge.role.value, file, edge.source, edge.snapshot))
-    positive = load_edge(positive_control_path)
+    positive = load_edge(positive_path)
     rows.append(
-        manifest_row(
-            positive["edge_id"], POSITIVE_CONTROL, positive_control_path, "pilot", positive["snapshot"]
-        )
+        manifest_row(positive["edge_id"], POSITIVE_CONTROL, positive_path, "pilot", positive["snapshot"])
     )
     lines = []
     for row in rows:
-        lines.append(f"{row['edge_id']} {row['snapshot_sha256']}")
+        lines.append(f"{row['edge_id']} {row['snapshot_sha256']} {row['file_sha256']}")
     set_hash = hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
     return {"set_sha256": set_hash, "edges": rows}
+
+
+def current_manifest() -> dict:
+    """Load the edge files, check them against the harvest's draw, and return the manifest they hash to.
+
+    Raises ValueError listing every problem when the edge files are not exactly what was drawn.
+    """
+    corpus = load_corpus_edges(EDGES_DIR)
+    controls = load_corpus_edges(CONTROLS_DIR)
+    entries = json.loads(CLASSIFICATION_PATH.read_text(encoding="utf-8"))
+    points = json.loads(ROUTING_POINTS_PATH.read_text(encoding="utf-8"))
+    problems = check_corpus(corpus, controls, entries, points)
+    if problems:
+        raise ValueError("The edge files do not match the harvest's draw:\n" + "\n".join(problems))
+    return build_manifest(corpus, controls, EDGES_DIR, CONTROLS_DIR, POSITIVE_CONTROL_PATH)
 
 
 def main() -> None:
@@ -181,14 +197,10 @@ def main() -> None:
     parser.add_argument("--check", action="store_true", help="verify the manifest instead of writing it")
     arguments = parser.parse_args()
 
-    corpus = load_corpus_edges(EDGES_DIR)
-    controls = load_corpus_edges(CONTROLS_DIR)
-    entries = json.loads(CLASSIFICATION_PATH.read_text(encoding="utf-8"))
-    points = json.loads(ROUTING_POINTS_PATH.read_text(encoding="utf-8"))
-    problems = check_corpus(corpus, controls, entries, points)
-    if problems:
-        raise SystemExit("The edge files do not match the harvest's draw:\n" + "\n".join(problems))
-    manifest = build_manifest(corpus, controls, POSITIVE_CONTROL_PATH)
+    try:
+        manifest = current_manifest()
+    except ValueError as problem:
+        raise SystemExit(str(problem)) from problem
     text = json.dumps(manifest, indent=2) + "\n"
     if arguments.check:
         if MANIFEST_PATH.read_text(encoding="utf-8") != text:

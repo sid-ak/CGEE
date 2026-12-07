@@ -1,0 +1,12 @@
+{
+  "edge_id": "control-audits-complete",
+  "role": "negative control",
+  "source": "jmccarthy/attractor-c/spec-dod-multimodel.dot:565:final_consensus",
+  "source_url": "https://github.com/jmccarthy/attractor-c/blob/144e20137e5d2d6183134d208798ae62e6c975b1/spec-dod-multimodel.dot#L565",
+  "decisive_text": "If remaining_total == 0 (ignoring DEFERRED items), set preferred_next_label to \"Complete\".",
+  "yes_route": "preferred_label=Complete",
+  "condition": "The remaining total is 0, ignoring DEFERRED items.",
+  "snapshot": "--- response.final_audit_opus ---\n{\"verified_fixed\": [\"11.3 condition syntax\", \"9.2 context summarization\", \"8.4 retry backoff\"],\n \"still_failing\": [{\"item\": \"8.6 live streaming\", \"deferred\": true}],\n \"newly_broken\": []}\n\n--- response.final_audit_gpt ---\n{\"verified_fixed\": [\"11.3 condition syntax\", \"9.2 context summarization\", \"8.4 retry backoff\"],\n \"still_failing\": [{\"item\": \"8.6 live streaming\", \"deferred\": true}],\n \"newly_broken\": []}\n",
+  "author_answer": "yes",
+  "author_note": "Both audits mark every previously failing item fixed, neither reports anything newly broken, and the only item still failing is DEFERRED."
+}

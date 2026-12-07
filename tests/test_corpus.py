@@ -7,14 +7,10 @@ import pytest
 from pydantic import ValidationError
 
 from cgee.corpus import (
-    CLASSIFICATION_PATH,
-    CONTROLS_DIR,
-    EDGES_DIR,
     MANIFEST_PATH,
-    POSITIVE_CONTROL_PATH,
-    ROUTING_POINTS_PATH,
     build_manifest,
     check_corpus,
+    current_manifest,
     load_corpus_edges,
 )
 from cgee.schemas import CorpusEdge
@@ -147,28 +143,51 @@ def test_edge_files_are_named_after_their_edge(tmp_path: Path) -> None:
         load_corpus_edges(tmp_path)
 
 
-def test_manifest_hash_changes_with_any_snapshot(tmp_path: Path) -> None:
-    """Changing one snapshot changes that edge's hash and the hash over the whole set."""
+def write_edges(folder: Path, edges: list[CorpusEdge]) -> None:
+    """Write each edge to its own file in a folder, named after the edge."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for edge in edges:
+        (folder / f"{edge.edge_id}.json").write_text(edge.model_dump_json(indent=2), encoding="utf-8")
+
+
+def manifest_for(tmp_path: Path, corpus: list[CorpusEdge]) -> dict:
+    """Write the given corpus edges, one control and a positive control, and return their manifest."""
+    edges_dir = tmp_path / "edges"
+    controls_dir = tmp_path / "controls"
+    write_edges(edges_dir, corpus)
+    write_edges(controls_dir, [control_edge()])
     positive = tmp_path / "positive.json"
     positive.write_text(
         json.dumps({"edge_id": "pilot-x", "condition": "c", "snapshot": "s"}), encoding="utf-8"
     )
-    before = build_manifest([corpus_edge()], [control_edge()], positive)
-    after = build_manifest([corpus_edge(snapshot="other state\n")], [control_edge()], positive)
-    assert before["edges"][0]["snapshot_sha256"] != after["edges"][0]["snapshot_sha256"]
-    assert before["edges"][1] == after["edges"][1]
+    return build_manifest(corpus, [control_edge()], edges_dir, controls_dir, positive)
+
+
+@pytest.mark.parametrize(
+    ("changes", "snapshot_changes"),
+    [({"snapshot": "other state\n"}, True), ({"condition": "It is fine."}, False)],
+)
+def test_manifest_changes_with_any_field_of_an_edge(
+    tmp_path: Path, changes: dict, snapshot_changes: bool
+) -> None:
+    """A changed snapshot or a reworded question changes that edge's file hash and the set hash."""
+    before = manifest_for(tmp_path / "before", [corpus_edge()])
+    after = manifest_for(tmp_path / "after", [corpus_edge(**changes)])
+    changed = before["edges"][0]["snapshot_sha256"] != after["edges"][0]["snapshot_sha256"]
+    assert changed == snapshot_changes
+    assert before["edges"][0]["file_sha256"] != after["edges"][0]["file_sha256"]
+    assert before["edges"][1]["file_sha256"] == after["edges"][1]["file_sha256"]
     assert before["set_sha256"] != after["set_sha256"]
 
 
 def test_committed_corpus_is_the_draw_and_matches_its_manifest(monkeypatch: pytest.MonkeyPatch) -> None:
     """The committed edge files are exactly what the harvest drew, and the manifest is their current hash."""
     monkeypatch.chdir(REPOSITORY_ROOT)
-    corpus = load_corpus_edges(EDGES_DIR)
-    controls = load_corpus_edges(CONTROLS_DIR)
-    entries = json.loads(CLASSIFICATION_PATH.read_text(encoding="utf-8"))
-    points = json.loads(ROUTING_POINTS_PATH.read_text(encoding="utf-8"))
-    assert check_corpus(corpus, controls, entries, points) == []
-    manifest = build_manifest(corpus, controls, POSITIVE_CONTROL_PATH)
+    manifest = current_manifest()
     assert json.loads(MANIFEST_PATH.read_text(encoding="utf-8")) == manifest
-    assert len(corpus) == 12
-    assert len(controls) == 6
+    roles = []
+    for row in manifest["edges"]:
+        roles.append(row["role"])
+    assert roles.count("corpus") == 12
+    assert roles.count("negative control") == 6
+    assert roles.count("positive control") == 1
