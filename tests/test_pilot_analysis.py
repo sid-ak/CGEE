@@ -420,6 +420,24 @@ def test_environment_names_the_model_stack_and_each_runs_code(tmp_path: Path) ->
     )
 
 
+def test_environment_lists_a_shared_base_manifest_once(tmp_path: Path) -> None:
+    """Records from the pinned and the temporary server name both manifests but one machine."""
+    cells = cells_for({"close": (0.55, 0)})
+    run_log = tmp_path / "run_log.jsonl"
+    write_run_log(run_log, "pilot-close-sequential", "a" * 40, False)
+    write_run_log(run_log, "pilot-close-mixed", "a" * 40, False)
+    records = all_records([cells])
+    pinned_run = records[0].run.model_copy(update={"serving_manifest": "configs/serving_environment.yaml"})
+    records[0] = records[0].model_copy(update={"run": pinned_run})
+    items = []
+    for line in environment_section(records, run_log):
+        if line.startswith("| ") and not line.startswith("| Item"):
+            items.append(line[2:-2].split(" | ", 1)[0])
+    assert items.count("Serving manifest") == 2
+    assert items.count("Machine") == 1
+    assert items.count("Software") == 1
+
+
 def test_environment_reports_runs_missing_from_the_log(tmp_path: Path) -> None:
     """A run with records but no log entry is reported, not silently left out."""
     cells = cells_for({"close": (0.55, 0)})

@@ -144,7 +144,7 @@
 
   <rect class="later" x="276" y="580" width="232" height="64" rx="7"/>
   <text class="lbl laterTxt" x="392" y="607" text-anchor="middle">Calibration</text>
-  <text class="sub laterSub" x="392" y="626" text-anchor="middle">C3–C4: noise floor, band, k</text>
+  <text class="sub laterSub" x="392" y="626" text-anchor="middle">C3–C4: noise floor, threshold, k</text>
 
   <rect class="later" x="528" y="580" width="232" height="64" rx="7"/>
   <text class="lbl laterTxt" x="644" y="607" text-anchor="middle">Runtime gate</text>
@@ -152,7 +152,7 @@
 
   <rect class="later" x="780" y="580" width="232" height="64" rx="7"/>
   <text class="lbl laterTxt" x="896" y="607" text-anchor="middle">Evaluation runs</text>
-  <text class="sub laterSub" x="896" y="626" text-anchor="middle">P1–P3, 30 replays each</text>
+  <text class="sub laterSub" x="896" y="626" text-anchor="middle">P1, P2, P4: 50 replays each</text>
 
   <path class="soft" marker-end="url(#arrowSoft)" d="M 256 612 H 270"/>
   <path class="soft" marker-end="url(#arrowSoft)" d="M 508 612 H 522"/>

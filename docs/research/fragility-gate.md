@@ -1,6 +1,6 @@
 # Per-Edge Fragility Gate
 
-The per-edge fragility gate is a proposed way for CGEE to decide which routing decisions to trust. It checks, from the first answer, whether the decision is fragile: whether a word the model was torn over, chosen the other way, would have led to the opposite verdict. A robust decision is accepted. A fragile one is not acted on blindly: it is escalated, and the word it hinges on is recorded. [ADR 0006](../decisions/0006-gate-mechanism.md) adopts it as a second gated policy, P4, alongside the instability-gated fallback. It has not yet been tested. This page describes what it is and why the experiments point to it. The [Proposal Drift](proposal-drift.md#gate-mechanism) page records how it departs from the proposal.
+The per-edge fragility gate is a proposed way for CGEE to decide which routing decisions to trust. It checks, from the first answer, whether the decision is fragile: whether a word the model was torn over, chosen the other way, would have led to the opposite verdict. A robust decision is accepted. A fragile one is not acted on blindly: it is escalated, and the word it hinges on is recorded. [ADR 0006](../decisions/0006-gate-mechanism.md) adopts it as a second gated policy, P4, alongside the instability-gated fallback. Its prototype was tested on the pilot edges in Milestone 3, as [Limits and Open Questions](#limits-and-open-questions) notes. This page describes what it is and why the experiments point to it. The [Proposal Drift](proposal-drift.md#gate-mechanism) page records how it departs from the proposal.
 
 ## The Problem It Addresses
 
@@ -69,4 +69,4 @@ The proposal's instability-gated fallback measures each edge's flip rate offline
 
 - A branch changes one word. A flip that needs two near-ties to go the other way is not caught by single branches.
 - It needs more of the serving stack than repeated calls do, as the [preconditions of ADR 0006](../decisions/0006-gate-mechanism.md#preconditions) set out.
-- It has not been tested. Its first checks are whether its branches reproduce the lock-in points the load runs reached by chance, and whether it flags ambiguous edges while passing clear ones, which needs edges whose right answer is known in advance.
+- Its prototype was fitted on the pilot edges, where one edge is known to flip, so its setting is narrow. The fit and the comparison with the load runs' lock-in points are in [Experiment 7](../experiments/07-instability-predictors.md#gate-fit). On the corpus no edge flipped in calibration, so the corpus has not yet shown whether it flags edges that do flip.

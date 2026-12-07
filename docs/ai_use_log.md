@@ -428,10 +428,12 @@ Claude Code (Claude Opus 5.5) did the following:
 
 - Started the busy-arm calibration of the frozen corpus with `uv run python -m cgee.study busy`, from a worktree of its own so that no edit could mark its runs as run on modified code. Restarted it after the first attempt stopped when the VM was stopped; the runner skipped the finished stage.
 - Wrote `cgee.calibration`. It merges each cell's stages and refuses a repeated replay. It reports each edge's answers, minority share with its interval and flip rate, and the noise floor as the negative controls' mean flip rate. It checks the positive control against the pilot's two constant-load runs, and reports on the pinned arm whether each edge's reasoning answers are identical and whether its formats agree.
+- Ran the pinned arm with `uv run python -m cgee.study pinned`, again from a worktree of its own, and generated the calibration report. No corpus edge or negative control flipped in 50 replays, and the positive control flipped as in the pilot. Every pinned reasoning answer repeated exactly, and two corpus edges reached different verdicts in the two formats.
 
 Checks:
 
 - `uv run pytest`: the calibration tests cover merged stages, a refused repeat, the busy summary's counts and flip rate, and the pinned arm's format disagreement.
+- `grep -c '"code_modified":true' data/run_log.jsonl`: 11, the same as before calibration, so every calibration run ran on committed code.
 
 ### T11.1 ([#102](https://github.com/sid-ak/CGEE/issues/102))
 
@@ -446,9 +448,13 @@ Claude Code (Claude Opus 5.5) did the following:
     - The study asks every condition through its own question.
 - Checked the installed vLLM for batch-invariant kernels: version 0.34.0 has a `VLLM_BATCH_INVARIANT` switch, which on Ampere GPUs such as the A40 replaces the matrix multiplications with Triton kernels. Whether that makes this model batch-invariant end to end is not yet tested.
 
+- Asked the 8 pilot edges on the pinned server and branched their first answers on the pinned server and under the constant load. Compared build-warnings' branches with Experiment 5's lock-in points by the words swapped, not only by position, which showed that tokens 47 and 50 lie on other answers' paths. Recommended keeping P4 on that reading of the acceptance check, which the Milestone 3 explanation records.
+- When a corpus edge's first answer had no exact tie, the branch run failed, because the run log refuses a run of no calls. Changed `check_edge` to skip such an answer and P4's flag to pass it, with tests for both, and branched the remaining edges.
+- When the VM became unreachable mid-run, left the interrupted check as the run log records it, and branched that edge again once the VM was back.
+
 Checks:
 
-- `uv run pytest`: the fragility tests cover near-tie detection, the branch request, branch records, flags by gap and limit, and the fitted setting.
+- `uv run pytest`: the fragility tests cover near-tie detection, the branch request, branch records, flags by gap and limit, the fitted setting, and an answer with no near-tie.
 
 ### T12 ([#19](https://github.com/sid-ak/CGEE/issues/19))
 
@@ -457,6 +463,7 @@ Claude Code (Claude Opus 5.5) did the following:
 - Wrote the gate fitting rules and committed them before any calibration result was read. At the researcher's request, moved them into Experiment 7 unchanged and removed the separate page.
 - At the researcher's request, registered Experiment 7: whether signals in one busy-server answer predict how often its edge flips. The signals are the verdict's log-odds, the near-tie and exact-tie counts, mean entropy, the proposal's band, format disagreement and P4's flag. It was committed and pushed before any calibration result was read. The design moved from the pinned answer to every busy-server answer after the researcher asked why the quiet server's answer was used, since the gate is meant for stacks nobody controls.
 - Added gate configuration version 2, with P2's settings and P4's settings or its drop reason. Wrote the fitter (`cgee.gate_fit`) and the Experiment 7 analysis (`cgee.predictors`), whose shuffle test reorders whole edges because one edge's answers are not independent.
+- Ran the analysis and the fit. No edge flipped, so Experiment 7's tests are not decidable and P2 gates no edge. Wrote Experiment 7's results, the usage guide's calibration, fragility and gate-fit sections, and the Milestone 3 explanation.
 
 Checks:
 

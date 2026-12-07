@@ -47,6 +47,12 @@ MILESTONES = {
             (24, 580, 232, 64),  # the edge corpus
         ],
     ),
+    "3": (
+        "Calibration and gate configuration",
+        [
+            (276, 580, 232, 64),  # calibration
+        ],
+    ),
 }
 
 
