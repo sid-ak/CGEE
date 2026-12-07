@@ -11,13 +11,13 @@ Conditions are looked for in:
 - The Attractor specification ([strongdm/attractor](https://github.com/strongdm/attractor)), and the copy of it synced into the benchmark repository ([strongdm/attractorbench](https://github.com/strongdm/attractorbench)).
 - The example edges on the [Attractor product page](https://factory.strongdm.ai/products/attractor).
 - The community implementations the product page lists.
-- Public GitHub repositories, found by a repository search for "attractor", whose description states that they implement StrongDM's Attractor specification.
+- Public GitHub repositories, found by a repository search for "attractor", whose description or README states that they implement StrongDM's Attractor specification or were built with reference to it.
 
 ## Sources Kept
 
 A repository in the frame is kept as a source when:
 
-- It carries an open-source license, such as MIT or Apache-2.0. A copy of each source file is kept in [`sources/`](sources/README.md) and its conditions are quoted word for word, which needs the right to copy them. Repositories with no license are listed with that reason and not used.
+- It carries an open-source license, such as MIT or Apache-2.0, read from its license file. A copy of each source file is kept in [`sources/`](sources/README.md) and its conditions are quoted word for word, which needs the right to copy them. Repositories with no license are listed with that reason and not used.
 - It contains at least one pipeline graph.
 
 Each kept repository is pinned to one commit. The files read are:
