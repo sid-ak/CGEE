@@ -71,7 +71,7 @@ FR stands for functional requirement, QR for quality requirement, DR for data re
 
 Defined in the proposal's [components table](research/proposal.md#tbl-components).
 
-R1–R5 form the runtime layer, and C1–C4 the offline calibration layer.
+R1–R5 form the runtime layer, and C1–C4 the offline calibration layer. The table gives the proposal's definitions. [ADR 0006](decisions/0006-gate-mechanism.md) changes R1, R2, R3, R5 and C4 for the two gated policies, and [ADR 0007](decisions/0007-evaluation-serving-condition.md) measures C3 under the constant load instead of across batch sizes.
 
 | ID | Component | Role |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ Defined in the proposal's [policies table](research/proposal.md#tbl-policies). [
 
 Supporting questions are in the proposal's [section 1.6](research/proposal.md#16-supporting-questions), evaluation questions in its [evaluation questions table](research/proposal.md#tbl-eq).
 
-SQ stands for supporting question and EQ for evaluation question. A2 is the research topic the project addresses: natural-language edge semantics and deterministic agent execution.
+SQ stands for supporting question and EQ for evaluation question. [ADR 0006](decisions/0006-gate-mechanism.md) keeps EQ2 and runs it with P4's fragility flag in place of the band, and applies EQ1 to P2 and P4 separately. A2 is the research topic the project addresses: natural-language edge semantics and deterministic agent execution.
 
 | ID | Question |
 | --- | --- |
@@ -116,13 +116,13 @@ SQ stands for supporting question and EQ for evaluation question. A2 is the rese
 
 ### Risks
 
-The risk register of the [v1 work plan](research/archive/work-plan-v1.md#7-risks), renumbered with the RK prefix so it does not collide with the runtime components R1–R5. The milestone and task issues cite risks by these IDs.
+The risk register of the [v1 work plan](research/archive/work-plan-v1.md#7-risks), renumbered with the RK prefix so it does not collide with the runtime components R1–R5. The milestone and task issues cite risks by these IDs. RK3 is restated for the constant load of [ADR 0007](decisions/0007-evaluation-serving-condition.md).
 
 | ID | Risk | Trigger |
 | --- | --- | --- |
 | RK1 | Model confidence does not locate unstable decisions. | The premise check (EQ2) fails. |
 | RK2 | The serving stack hides log-probabilities or batch size. | The serving smoke test fails. |
-| RK3 | Edges show no instability on the pinned stack. | P1 flips do not exceed the noise floor. |
+| RK3 | Edges show no instability under load. | P1 flips on the corpus do not exceed the noise floor under the constant load. |
 | RK4 | Too few usable edges. | Fewer than 8 edges in the corpus. |
 | RK5 | Correlated resamples weaken the vote. | The fitted k exceeds the cost criterion. |
 | RK6 | Compute is slower than planned or unavailable. | Replay throughput below plan. |
