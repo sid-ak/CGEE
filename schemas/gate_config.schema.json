@@ -1,5 +1,96 @@
 {
   "$defs": {
+    "FragilitySettings": {
+      "additionalProperties": false,
+      "description": "The fragility-gated policy's (P4) settings, found on the pilot edges.",
+      "properties": {
+        "branch_limit": {
+          "description": "Most branches per decision, closest first; 0 for every near-tie.",
+          "minimum": 0,
+          "title": "Branch Limit",
+          "type": "integer"
+        },
+        "branch_load": {
+          "$ref": "#/$defs/Load",
+          "description": "Where branches run: sequential on the pinned server, or constant."
+        },
+        "near_tie_gap": {
+          "description": "Widest log-probability gap at which a position is branched.",
+          "minimum": 0,
+          "title": "Near Tie Gap",
+          "type": "number"
+        }
+      },
+      "required": [
+        "near_tie_gap",
+        "branch_limit",
+        "branch_load"
+      ],
+      "title": "FragilitySettings",
+      "type": "object"
+    },
+    "InstabilitySettings": {
+      "additionalProperties": false,
+      "description": "The instability-gated policy's (P2) fitted settings, with the calibration flip rates it reads.",
+      "properties": {
+        "edge_flip_rates": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Each corpus edge's calibration flip rate.",
+          "title": "Edge Flip Rates",
+          "type": "object"
+        },
+        "gated_edges": {
+          "description": "The corpus edges whose flip rate is above the threshold.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Gated Edges",
+          "type": "array"
+        },
+        "resample_count": {
+          "description": "k: answers asked for a gated edge's vote.",
+          "minimum": 1,
+          "title": "Resample Count",
+          "type": "integer"
+        },
+        "settlement_margin": {
+          "description": "Votes by which the majority must lead for the vote to settle.",
+          "minimum": 1,
+          "title": "Settlement Margin",
+          "type": "integer"
+        },
+        "threshold": {
+          "description": "An edge whose calibration flip rate is above this is gated.",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Threshold",
+          "type": "number"
+        }
+      },
+      "required": [
+        "threshold",
+        "resample_count",
+        "settlement_margin",
+        "edge_flip_rates",
+        "gated_edges"
+      ],
+      "title": "InstabilitySettings",
+      "type": "object"
+    },
+    "Load": {
+      "description": "How busy the server was while a pilot replay ran.",
+      "enum": [
+        "sequential",
+        "mixed",
+        "varied",
+        "high",
+        "constant"
+      ],
+      "title": "Load",
+      "type": "string"
+    },
     "ServingSetup": {
       "additionalProperties": false,
       "description": "The model and serving setup a decision ran under, or a gate configuration was fitted on.",
@@ -38,21 +129,37 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Gate settings fitted by calibration and read by the runtime gate.",
+  "description": "Gate settings fitted by calibration and read by the runtime gate.\n\nVersion 1 is the proposal's confidence band. Version 2 holds the study's two gated policies:\nthe instability-gated policy's settings, and the fragility-gated policy's, or the reason it was\ndropped.",
   "properties": {
     "band_lower": {
-      "description": "Lower band boundary on the deciding probability.",
-      "maximum": 1,
-      "minimum": 0,
-      "title": "Band Lower",
-      "type": "number"
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Lower band boundary on the deciding probability. Version 1.",
+      "title": "Band Lower"
     },
     "band_upper": {
-      "description": "Upper band boundary on the deciding probability.",
-      "maximum": 1,
-      "minimum": 0,
-      "title": "Band Upper",
-      "type": "number"
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Upper band boundary on the deciding probability. Version 1.",
+      "title": "Band Upper"
     },
     "config_id": {
       "description": "Identifier that decision records cite in run.gate_config_id.",
@@ -69,33 +176,85 @@
       "title": "Fitted On",
       "type": "string"
     },
+    "fragility": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FragilitySettings"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "P4's settings, unless dropped. Version 2."
+    },
+    "fragility_dropped": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Why P4 was dropped, if it was. Version 2.",
+      "title": "Fragility Dropped"
+    },
+    "instability": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/InstabilitySettings"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "P2's settings. Version 2."
+    },
     "resample_count": {
-      "description": "k: resampled evaluations for an in-band decision.",
-      "minimum": 1,
-      "title": "Resample Count",
-      "type": "integer"
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "k: resampled evaluations for an in-band decision. Version 1.",
+      "title": "Resample Count"
     },
     "schema_version": {
-      "const": 1,
       "default": 1,
+      "enum": [
+        1,
+        2
+      ],
       "title": "Schema Version",
       "type": "integer"
     },
     "settlement_margin": {
-      "description": "Votes by which the majority must lead for the decision to settle.",
-      "minimum": 1,
-      "title": "Settlement Margin",
-      "type": "integer"
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Votes by which the majority must lead for the decision to settle. Version 1.",
+      "title": "Settlement Margin"
     }
   },
   "required": [
     "config_id",
     "fitted_on",
-    "fitted_for",
-    "band_lower",
-    "band_upper",
-    "resample_count",
-    "settlement_margin"
+    "fitted_for"
   ],
   "title": "GateConfig",
   "type": "object"
