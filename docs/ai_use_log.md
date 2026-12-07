@@ -338,3 +338,86 @@ Checks:
 
 - `uv run --group docs zensical build --strict`: builds. Every in-page link anchor was checked against the built site.
 - `git diff -M --stat` shows each experiment as a rename of its ADR, and each plan section's text unchanged apart from its heading level.
+
+### T07 ([#14](https://github.com/sid-ak/CGEE/issues/14))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Surveyed the public Attractor sources: the specification, the benchmark, the product page's example edges, the community implementations the product page lists, and repositories a GitHub search found. Found that edge conditions are expression checks, and that the natural-language judgment sits in the prompt of the node whose output the condition tests.
+- Wrote the selection criteria and committed them before the inventory: the sampling frame, open licenses only, routing points and their deciding nodes, four ways a route is chosen, the classes of model-decided conditions, and a draw of 12 with `random.Random(0)` covering every source. Committed two clarifications before the inventory, each stating what changed: which route is yes, when routing points are one condition, what is not a pipeline, and that a README can place a repository in the frame.
+- Copied 15 licensed sources at pinned commits, with their licenses, and listed every repository and file left out, with the reason.
+- Wrote `cgee.harvest`, which parses the DOT graphs, finds 286 routing points, checks the hand classification, draws the corpus and writes the inventory.
+- Classified the 179 model-decided routing points by hand into 144 conditions: 101 predicate-like, 35 judgments, 5 out of scope and 3 with no stated condition. Updated the Proposal Drift page with the finding.
+- Fixed the pull request review's finding that the draw ordered sources by code point while the criteria say alphabetical order. The draw now ignores case, which changed 6 of the 12 conditions, and a test fails on code-point order.
+
+Checks:
+
+- `uv run python -m cgee.harvest`: every model-decided routing point is classified once, and every quoted decisive text is found word for word in its prompt.
+- `uv run pytest`: 183 tests passed, including tests that the classification check reports a misquote, a doubled entry, a wrong yes route and an unclassified point.
+- `uv run --group docs zensical build --strict`: builds with no issues.
+
+### T08 ([#15](https://github.com/sid-ak/CGEE/issues/15))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Wrote the snapshot rules and committed them before any snapshot. They cover:
+    - What a snapshot holds.
+    - Corpus snapshots that leave their condition in question, because the negative controls already measure the noise floor.
+    - Negative controls drawn from the harvest's predicate-like conditions with the corpus's seeded draw, alternating yes and no.
+    - Build-warnings as the positive control.
+    - How each condition is worded.
+- Before drawing the controls, quoted the decisive text of every predicate-like condition that states one, 87 of 101, so the control pool depends on the sources rather than on which conditions had been quoted. This went into the T07 pull request.
+- Added the corpus edge schema and `cgee.corpus`. The tool checks that the edge files are exactly the harvest's draw, writes the manifest of snapshot hashes, and with `--check` fails on any change.
+- Wrote the 12 corpus snapshots and the 6 control snapshots from each condition's source prompt alone, with no model call. Each records the author's answer and the evidence behind it.
+
+Checks:
+
+- `uv run python -m cgee.corpus`: the first run reported two controls that did not match the draw. They had been written from a preview taken before the pool's last change. Both were rewritten for the conditions actually drawn, and the check then passed.
+- `uv run pytest`: 200 tests passed. Editing one committed snapshot made both the manifest test and `uv run python -m cgee.corpus --check` fail, and restoring it made them pass.
+- The positive control's hash in the manifest equals the snapshot hash in the pilot's build-warnings records.
+
+After the pull request review:
+
+- The T07 draw now follows the criteria's alphabetical order. That changed 6 corpus conditions and 5 controls. Their edge files were replaced with new snapshots written by the same rules, and no model had been called on the replaced ones.
+- The manifest now hashes every whole edge file as well as its snapshot, so rewording a question also fails the check. `--check` failed after a space was added to one condition, and passed again once it was removed.
+- The draw and the identifier map are shared with `cgee.harvest`, and the CLI and the test share one freeze path.
+
+### T09 ([#16](https://github.com/sid-ak/CGEE/issues/16))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Wrote evaluation protocol v1 from ADRs 0006 and 0007 and the frozen corpus. It covers:
+    - The edges and the serving condition.
+    - What one transition is under each of the four policies, including that an escalation without a typed rule takes a route of its own.
+    - The procedure, with an owner task for every step.
+    - Replay counts: two-stage calibration as in Experiment 5, 50 per policy in the final runs, and the pinned arm's three reasoning answers and one verdict-first answer.
+    - Every metric with its owner task.
+    - Ten draft analysis rules, which T15 exercises and T21 freezes.
+- Estimated the run volume from the protocol's counts and the run log's timing of Experiment 5.
+- Replaced the README overview's description of the proposal's three-policy design with the current four policies.
+
+Checks:
+
+- Checked the volume arithmetic against the replay counts: 950 and 1,050 calibration replays, 2,250 first answers in the final runs.
+- Read the run log for Experiment 5's constant-load stages: 248 seconds for 50 replays and 735 seconds for 150, the basis of the 5-second estimate.
+- `uv run --group docs zensical build --strict`: builds with no issues.
+
+After the pull request review: the positive control's pilot figures are now given once, as minority shares, since the protocol's flip rate is a different statistic, and the procedure table's cells use sentences instead of semicolons.
+
+### T10 ([#17](https://github.com/sid-ak/CGEE/issues/17))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Merged the M2 pull requests into `dev` after their reviews were clean, tagged the frozen corpus `corpus-v1`, and closed M2 and its tasks, at the researcher's request.
+- Added version 2 of the decision record. It keeps every model call of a decision with its full answer, verdict, load, timeline and most likely tokens, so P2's votes and P4's branches fit the same shape later. A reasoning answer with no verdict is recorded with no decision. The fields a pilot record and a model call share moved into one base model.
+- Turned the pilot runner into a runner for both: the cell runner and the staging loop take a record kind that names the runs and picks the server settings and the records written.
+- Added `cgee.study`. The busy arm asks the constant load in two stages and always tops up the positive control. The pinned arm asks 3 reasoning answers and 1 verdict-first answer per edge. With no edges given, it asks the frozen corpus after checking it against its manifest.
+
+Checks:
+
+- `uv run pytest`: 214 tests passed. The pilot's tests passed unchanged after the refactor, and removing the positive control's top-up made its test fail.
+- Every one of the 2,817 pilot records and 30 smoke decision records on disk still validates against the changed models.
+- End to end on the VM, into a scratch folder with its own run log, at commit `bda91e9`:
+    - Busy arm, on the temporary server with `--max-num-seqs 16`: `uv run python -m cgee.study busy corpus/edges/corpus-drift-detected.json --replays 3 --top-up 0` wrote 3 valid version 2 records. Each has 15 background requests in flight at send, a timeline, 5 alternatives at every token and batch size 16. All three answered yes.
+    - Pinned arm, after restoring the pinned server: `uv run python -m cgee.study pinned corpus/edges/corpus-drift-detected.json` wrote 3 identical reasoning answers, all yes, and 1 verdict-first answer, no. The records have batch size 1 and no load. `uv run python -m cgee.probe 10` then printed `distinct results across 10 runs: 1`.
+- Corrected ADR 0007's consequence on batch-invariant kernels at the researcher's direction. They remove run-to-run flips on this stack only, so they are a reference point and not a judgment of the gate, which is meant for stacks outside the operator's control.

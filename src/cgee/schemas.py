@@ -120,121 +120,6 @@ class RunMetadata(ServingSetup):
     )
 
 
-class DecisionRecord(StrictModel):
-    """One routing decision: one line of the append-only JSON Lines trace."""
-
-    schema_version: Literal[1] = 1
-
-    # Which decision this is.
-    run_id: str = Field(description="Identifier shared by every record of one run.")
-    policy: Policy
-    edge_id: str = Field(description="Identifier of the edge in the corpus.")
-    replay_index: int = Field(ge=0, description="Position of this replay within its edge's series, from 0.")
-    recorded_at: AwareDatetime = Field(description="When the decision finished, with a time zone.")
-
-    # What was decided on.
-    condition: str = Field(description="The edge condition as evaluated, in natural language.")
-    snapshot_hash: str = Field(
-        pattern=SHA256_PATTERN, description="SHA-256 of the frozen upstream state snapshot."
-    )
-
-    # The first model call. Empty when a typed predicate decided without a model call.
-    first_decision: bool | None = Field(
-        default=None, description="The first call's judgment: true when the condition holds."
-    )
-    first_probability: float | None = Field(
-        default=None, ge=0, le=1, description="Probability of the deciding token in the first call."
-    )
-
-    # The gate: accept, resample or escalate.
-    gate_branch: GateBranch
-    votes: Votes | None = Field(default=None, description="The resampled vote, when there was one.")
-    escalation_reason: str | None = Field(default=None, description="Why the decision was escalated.")
-
-    # The outcome. Empty only when the decision went to a person.
-    decision: bool | None = Field(description="The routing decision: true when the condition holds.")
-
-    # Cost of the decision.
-    inference_calls: int = Field(ge=0, description="Model calls made for this decision.")
-    prompt_tokens: int = Field(ge=0, description="Prompt tokens across all of this decision's calls.")
-    completion_tokens: int = Field(ge=0, description="Generated tokens across all of this decision's calls.")
-    latency_ms: float = Field(ge=0, description="Wall-clock time for the whole decision, in milliseconds.")
-
-    run: RunMetadata
-
-    @model_validator(mode="after")
-    def check_fields_agree(self) -> "DecisionRecord":
-        """Check the rules that tie fields together; collect every broken rule into one error."""
-        problems = []
-        branch = self.gate_branch
-
-        if branch not in BRANCHES_BY_POLICY[self.policy]:
-            problems.append(f"policy {self.policy.value} cannot produce gate branch {branch.value}")
-
-        if self.policy == Policy.CONFIDENCE_GATED and self.run.gate_config_id is None:
-            problems.append("a confidence-gated record must name its gate configuration in gate_config_id")
-
-        if branch in BRANCHES_WITH_FIRST_CALL:
-            if self.first_decision is None or self.first_probability is None:
-                problems.append(f"branch {branch.value} must record first_decision and first_probability")
-        else:
-            if self.first_decision is not None or self.first_probability is not None:
-                problems.append(f"branch {branch.value} makes no model call, so it has no first call")
-
-        if branch in BRANCHES_WITH_VOTES:
-            if self.votes is None:
-                problems.append(f"branch {branch.value} resampled, so it must record votes")
-        else:
-            if self.votes is not None:
-                problems.append(f"branch {branch.value} did not resample, so it has no votes")
-
-        if branch in ESCALATED_BRANCHES:
-            if not self.escalation_reason:
-                problems.append(f"branch {branch.value} must give an escalation_reason")
-        else:
-            if self.escalation_reason is not None:
-                problems.append(f"branch {branch.value} was not escalated, so it has no escalation_reason")
-
-        if branch == GateBranch.ESCALATED_HUMAN:
-            if self.decision is not None:
-                problems.append("a decision escalated to a person has no routing decision in the record")
-        else:
-            if self.decision is None:
-                problems.append(f"branch {branch.value} must record its routing decision")
-
-        expected_calls = self.expected_inference_calls()
-        if expected_calls is not None and self.inference_calls != expected_calls:
-            problems.append(
-                f"branch {branch.value} implies {expected_calls} model calls, not {self.inference_calls}"
-            )
-
-        if branch in (GateBranch.SINGLE_SHOT, GateBranch.ACCEPTED):
-            if self.decision != self.first_decision:
-                problems.append(f"branch {branch.value} accepts the first call, so decision must equal it")
-
-        if branch == GateBranch.SETTLED and self.votes is not None:
-            if self.votes.holds == self.votes.fails:
-                problems.append("a tied vote cannot settle a decision")
-            else:
-                majority_holds = self.votes.holds > self.votes.fails
-                if self.decision != majority_holds:
-                    problems.append("a settled decision must match the majority of the vote")
-
-        raise_if_problems(problems)
-        return self
-
-    def expected_inference_calls(self) -> int | None:
-        """Return how many model calls the branch implies, or None when the votes needed are missing."""
-        if self.gate_branch == GateBranch.PREDICATE:
-            return 0
-        if self.gate_branch in (GateBranch.SINGLE_SHOT, GateBranch.ACCEPTED):
-            return 1
-        if self.votes is None:
-            return None
-        # The first call plus every resampled evaluation.
-        return 1 + self.votes.holds + self.votes.fails
-
-
 class GateConfig(StrictModel):
     """Gate settings fitted by calibration and read by the runtime gate."""
 
@@ -418,24 +303,12 @@ class TokenAlternative(StrictModel):
     logprob: float = Field(le=0, description="Its log-probability at that position.")
 
 
-class PilotRecord(StrictModel):
-    """One replay of the reproduction pilot: one line of a pilot records file."""
+class AnswerCall(StrictModel):
+    """One answer from the model to one request: the answer, its verdict, what it cost and the load it met.
 
-    schema_version: Literal[1] = 1
+    The pilot records and the study's model calls share these fields and their checks.
+    """
 
-    # Which replay this is.
-    run_id: str = Field(description="Identifier shared by every record of one run, which is one cell.")
-    edge_id: str = Field(description="Identifier of the pilot edge.")
-    replay_index: int = Field(ge=0, description="Position of this replay within its cell, from 0.")
-    recorded_at: AwareDatetime = Field(description="When the replay finished, with a time zone.")
-    load: Load
-    answer_format: AnswerFormat
-
-    # What was asked.
-    condition: str = Field(description="The edge condition as evaluated, in natural language.")
-    snapshot_hash: str = Field(
-        pattern=SHA256_PATTERN, description="SHA-256 of the frozen upstream state snapshot."
-    )
     max_tokens: int = Field(ge=1, description="Output-token limit sent with the request.")
 
     # The answer.
@@ -451,16 +324,23 @@ class PilotRecord(StrictModel):
     yes_probability: float | None = Field(
         default=None, ge=0, le=1, description="Probability the model gave to yes at the verdict position."
     )
+    no_probability: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        description="Probability the model gave to no at the verdict position, summed over its spellings. "
+        "Empty when there is no verdict, and in records written before it was kept.",
+    )
 
     # Load and cost.
     background_requests: int = Field(
         ge=0,
-        description="Background requests in flight when this replay's request was sent: "
+        description="Background requests in flight when the request was sent: "
         "their output had started and had not finished.",
     )
-    prompt_tokens: int = Field(ge=0, description="Prompt tokens of the replay's request.")
-    completion_tokens: int = Field(ge=0, description="Generated tokens of the replay's request.")
-    latency_ms: float = Field(ge=0, description="Wall-clock time of the replay's request, in milliseconds.")
+    prompt_tokens: int = Field(ge=0, description="Prompt tokens of the request.")
+    completion_tokens: int = Field(ge=0, description="Generated tokens of the request.")
+    latency_ms: float = Field(ge=0, description="Wall-clock time of the request, in milliseconds.")
 
     # Timeline, recorded under the high and constant loads.
     token_times_ms: list[float] | None = Field(
@@ -478,11 +358,9 @@ class PilotRecord(StrictModel):
         "Filled in when the run kept them.",
     )
 
-    run: RunMetadata
-
     @model_validator(mode="after")
-    def check_fields_agree(self) -> "PilotRecord":
-        """Check that a verdict comes with its position and probability, and that the load is consistent."""
+    def check_answer_agrees(self) -> "AnswerCall":
+        """Check that a verdict comes with its position and probability, and that lists match the tokens."""
         problems = []
         verdict_fields = [self.verdict, self.verdict_position, self.yes_probability]
         filled = 0
@@ -491,21 +369,315 @@ class PilotRecord(StrictModel):
                 filled += 1
         if filled not in (0, len(verdict_fields)):
             problems.append("verdict, verdict_position and yes_probability are all filled in or all empty")
+        if self.verdict is None and self.no_probability is not None:
+            problems.append("an answer with no verdict has no no_probability")
         if self.verdict_position is not None and self.verdict_position >= len(self.answer_tokens):
             problems.append("verdict_position must point at one of the answer_tokens")
-        if self.load == Load.SEQUENTIAL and self.background_requests != 0:
-            problems.append("a sequential replay has no background requests")
-        if self.load == Load.MIXED and self.background_requests == 0:
-            problems.append("a mixed-load replay must have had background requests in flight")
-        if self.load in TIMELINE_LOADS and self.background_timeline is None:
-            problems.append(f"a {self.load.value}-load replay has a background timeline")
-        if self.load not in TIMELINE_LOADS and (
-            self.background_timeline is not None or self.token_times_ms is not None
-        ):
-            problems.append("only a high-load or constant-load replay has a timeline")
         if self.token_times_ms is not None and len(self.token_times_ms) != len(self.answer_tokens):
             problems.append("token_times_ms has one time for each of the answer_tokens")
         if self.token_alternatives is not None and len(self.token_alternatives) != len(self.answer_tokens):
             problems.append("token_alternatives has one list for each of the answer_tokens")
+        raise_if_problems(problems)
+        return self
+
+    def deciding_probability(self) -> float | None:
+        """Return the probability of the verdict the answer gave: of yes for a yes, of no for a no.
+
+        Each is summed over its spellings at the verdict position. Records written before the probability
+        of no was kept have only the probability of yes; for a no verdict they give 1 minus it, the
+        probability of every token other than yes, which is what those records stored.
+        Empty when the answer has no verdict.
+        """
+        if self.yes_probability is None:
+            return None
+        if self.verdict is False:
+            if self.no_probability is not None:
+                return self.no_probability
+            return 1 - self.yes_probability
+        return self.yes_probability
+
+
+def load_problems(load: Load, answer: AnswerCall) -> list[str]:
+    """Return every way an answer's load fields contradict the load it was asked under."""
+    problems = []
+    if load == Load.SEQUENTIAL and answer.background_requests != 0:
+        problems.append("a sequential replay has no background requests")
+    if load == Load.MIXED and answer.background_requests == 0:
+        problems.append("a mixed-load replay must have had background requests in flight")
+    if load in TIMELINE_LOADS and answer.background_timeline is None:
+        problems.append(f"a {load.value}-load replay has a background timeline")
+    if load not in TIMELINE_LOADS and (
+        answer.background_timeline is not None or answer.token_times_ms is not None
+    ):
+        problems.append("only a high-load or constant-load replay has a timeline")
+    return problems
+
+
+class PilotRecord(AnswerCall):
+    """One replay of the reproduction pilot: one line of a pilot records file."""
+
+    schema_version: Literal[1] = 1
+
+    # Which replay this is.
+    run_id: str = Field(description="Identifier shared by every record of one run, which is one cell.")
+    edge_id: str = Field(description="Identifier of the pilot edge.")
+    replay_index: int = Field(ge=0, description="Position of this replay within its cell, from 0.")
+    recorded_at: AwareDatetime = Field(description="When the replay finished, with a time zone.")
+    load: Load
+    answer_format: AnswerFormat
+
+    # What was asked.
+    condition: str = Field(description="The edge condition as evaluated, in natural language.")
+    snapshot_hash: str = Field(
+        pattern=SHA256_PATTERN, description="SHA-256 of the frozen upstream state snapshot."
+    )
+
+    run: RunMetadata
+
+    @model_validator(mode="after")
+    def check_load_agrees(self) -> "PilotRecord":
+        """Check that the load fields fit the load the replay was asked under."""
+        raise_if_problems(load_problems(self.load, self))
+        return self
+
+
+class CallRole(str, Enum):
+    """Why a model call was made within one routing decision."""
+
+    FIRST = "first"
+    """The decision's first answer."""
+
+
+class ModelCall(AnswerCall):
+    """One model call within a routing decision, as the study records it."""
+
+    role: CallRole
+
+
+class DecisionRecord(StrictModel):
+    """One routing decision: one line of the append-only JSON Lines trace.
+
+    Version 1 is the proposal's record. Version 2 is the study's: it adds the load and answer format
+    the decision was asked under, and every model call with its full answer, its timeline and the
+    most likely tokens at each answer token. A version 2 record from a first answer with no verdict
+    has no decision; the analysis counts that as a route of its own.
+    """
+
+    schema_version: Literal[1, 2] = 1
+
+    # Which decision this is.
+    run_id: str = Field(description="Identifier shared by every record of one run.")
+    policy: Policy
+    edge_id: str = Field(description="Identifier of the edge in the corpus.")
+    replay_index: int = Field(ge=0, description="Position of this replay within its edge's series, from 0.")
+    recorded_at: AwareDatetime = Field(description="When the decision finished, with a time zone.")
+
+    # What was decided on.
+    condition: str = Field(description="The edge condition as evaluated, in natural language.")
+    snapshot_hash: str = Field(
+        pattern=SHA256_PATTERN, description="SHA-256 of the frozen upstream state snapshot."
+    )
+
+    # The first model call. Empty when a typed predicate decided without a model call.
+    first_decision: bool | None = Field(
+        default=None, description="The first call's judgment: true when the condition holds."
+    )
+    first_probability: float | None = Field(
+        default=None, ge=0, le=1, description="Probability of the deciding token in the first call."
+    )
+
+    # The gate: accept, resample or escalate.
+    gate_branch: GateBranch
+    votes: Votes | None = Field(default=None, description="The resampled vote, when there was one.")
+    escalation_reason: str | None = Field(default=None, description="Why the decision was escalated.")
+
+    # The outcome. Empty only when the decision went to a person.
+    decision: bool | None = Field(description="The routing decision: true when the condition holds.")
+
+    # Cost of the decision.
+    inference_calls: int = Field(ge=0, description="Model calls made for this decision.")
+    prompt_tokens: int = Field(ge=0, description="Prompt tokens across all of this decision's calls.")
+    completion_tokens: int = Field(ge=0, description="Generated tokens across all of this decision's calls.")
+    latency_ms: float = Field(ge=0, description="Wall-clock time for the whole decision, in milliseconds.")
+
+    # Version 2: what the decision was asked under, and every model call it made.
+    load: Load | None = Field(default=None, description="The load the decision was asked under. Version 2.")
+    answer_format: AnswerFormat | None = Field(
+        default=None, description="The answer format asked for. Version 2."
+    )
+    calls: list[ModelCall] | None = Field(default=None, description="Every model call, in order. Version 2.")
+
+    run: RunMetadata
+
+    @model_validator(mode="after")
+    def check_fields_agree(self) -> "DecisionRecord":
+        """Check the rules that tie fields together; collect every broken rule into one error."""
+        problems = []
+        branch = self.gate_branch
+        if self.schema_version == 2:
+            problems.extend(self.version_2_problems())
+        elif self.load is not None or self.answer_format is not None or self.calls is not None:
+            problems.append("load, answer_format and calls belong to version 2 records only")
+        # A version 2 first answer with no verdict leaves the decision empty.
+        no_verdict = self.schema_version == 2 and bool(self.calls) and self.calls[0].verdict is None
+        # Version 2 checks a no-verdict first answer's empty fields itself, with its own message.
+
+        if branch not in BRANCHES_BY_POLICY[self.policy]:
+            problems.append(f"policy {self.policy.value} cannot produce gate branch {branch.value}")
+
+        if self.policy == Policy.CONFIDENCE_GATED and self.run.gate_config_id is None:
+            problems.append("a confidence-gated record must name its gate configuration in gate_config_id")
+
+        if branch in BRANCHES_WITH_FIRST_CALL:
+            # A version 2 first answer with no verdict leaves both empty; version_2_problems checks that.
+            if not no_verdict and (self.first_decision is None or self.first_probability is None):
+                problems.append(f"branch {branch.value} must record first_decision and first_probability")
+        else:
+            if self.first_decision is not None or self.first_probability is not None:
+                problems.append(f"branch {branch.value} makes no model call, so it has no first call")
+
+        if branch in BRANCHES_WITH_VOTES:
+            if self.votes is None:
+                problems.append(f"branch {branch.value} resampled, so it must record votes")
+        else:
+            if self.votes is not None:
+                problems.append(f"branch {branch.value} did not resample, so it has no votes")
+
+        if branch in ESCALATED_BRANCHES:
+            if not self.escalation_reason:
+                problems.append(f"branch {branch.value} must give an escalation_reason")
+        else:
+            if self.escalation_reason is not None:
+                problems.append(f"branch {branch.value} was not escalated, so it has no escalation_reason")
+
+        if branch == GateBranch.ESCALATED_HUMAN:
+            if self.decision is not None:
+                problems.append("a decision escalated to a person has no routing decision in the record")
+        elif not no_verdict:
+            if self.decision is None:
+                problems.append(f"branch {branch.value} must record its routing decision")
+
+        expected_calls = self.expected_inference_calls()
+        if expected_calls is not None and self.inference_calls != expected_calls:
+            problems.append(
+                f"branch {branch.value} implies {expected_calls} model calls, not {self.inference_calls}"
+            )
+
+        if branch in (GateBranch.SINGLE_SHOT, GateBranch.ACCEPTED):
+            if self.decision != self.first_decision:
+                problems.append(f"branch {branch.value} accepts the first call, so decision must equal it")
+
+        if branch == GateBranch.SETTLED and self.votes is not None:
+            if self.votes.holds == self.votes.fails:
+                problems.append("a tied vote cannot settle a decision")
+            else:
+                majority_holds = self.votes.holds > self.votes.fails
+                if self.decision != majority_holds:
+                    problems.append("a settled decision must match the majority of the vote")
+
+        raise_if_problems(problems)
+        return self
+
+    def version_2_problems(self) -> list[str]:
+        """Return every way a version 2 record's calls disagree with its summary fields or its load."""
+        problems = []
+        if self.load is None or self.answer_format is None or self.calls is None:
+            return ["a version 2 record has load, answer_format and calls"]
+        if len(self.calls) != self.inference_calls:
+            problems.append("inference_calls counts the calls")
+        prompt_tokens = 0
+        completion_tokens = 0
+        for call in self.calls:
+            prompt_tokens += call.prompt_tokens
+            completion_tokens += call.completion_tokens
+            problems.extend(load_problems(self.load, call))
+        if prompt_tokens != self.prompt_tokens or completion_tokens != self.completion_tokens:
+            problems.append("prompt_tokens and completion_tokens are the sums over the calls")
+        if self.calls and self.calls[0].role != CallRole.FIRST:
+            problems.append("the first call has the role first")
+        if self.calls:
+            first = self.calls[0]
+            if self.first_decision != first.verdict:
+                problems.append("first_decision is the first call's verdict")
+            deciding = first.deciding_probability()
+            if deciding is None:
+                if self.first_decision is not None or self.first_probability is not None:
+                    problems.append(
+                        "a first answer with no verdict has no first_decision or first_probability"
+                    )
+            elif self.first_probability is None or abs(self.first_probability - deciding) > 1e-9:
+                problems.append("first_probability is the probability of the first call's verdict token")
+        return problems
+
+    def expected_inference_calls(self) -> int | None:
+        """Return how many model calls the branch implies, or None when the votes needed are missing."""
+        if self.gate_branch == GateBranch.PREDICATE:
+            return 0
+        if self.gate_branch in (GateBranch.SINGLE_SHOT, GateBranch.ACCEPTED):
+            return 1
+        if self.votes is None:
+            return None
+        # The first call plus every resampled evaluation.
+        return 1 + self.votes.holds + self.votes.fails
+
+
+class EdgeRole(str, Enum):
+    """The part an edge file plays in the study."""
+
+    CORPUS = "corpus"
+    """A real judgment condition from the harvest, with a snapshot in which it is in question."""
+
+    NEGATIVE_CONTROL = "negative control"
+    """A real predicate-like condition from the harvest, with a snapshot that settles it."""
+
+
+class AuthorAnswer(str, Enum):
+    """The answer the snapshot's author wrote it for."""
+
+    YES = "yes"
+    NO = "no"
+    IN_QUESTION = "in question"
+
+
+# Snapshots are at most this long, so an edge, its question and a reasoning answer fit the serving limits.
+SNAPSHOT_MAX_CHARACTERS = 3000
+
+
+class CorpusEdge(StrictModel):
+    """One frozen edge of the study: a harvested condition, the question asked, and its snapshot."""
+
+    edge_id: str = Field(
+        pattern=r"^(corpus|control)-[a-z0-9]+(-[a-z0-9]+)*$", description="Identifier of the edge."
+    )
+    role: EdgeRole
+    source: str = Field(min_length=1, description="The routing point the condition comes from, as harvested.")
+    source_url: str = Field(min_length=1, description="Link to the deciding node in its pinned source.")
+    decisive_text: str = Field(min_length=1, description="The source's decisive text, word for word.")
+    yes_route: str = Field(min_length=1, description="The edge condition or label a yes answer takes.")
+    condition: str = Field(
+        min_length=1, description="The condition asked: the decisive text in declarative form."
+    )
+    snapshot: str = Field(
+        min_length=1, max_length=SNAPSHOT_MAX_CHARACTERS, description="The frozen pipeline state, as text."
+    )
+    author_answer: AuthorAnswer
+    author_note: str = Field(
+        min_length=1, description="The evidence in the snapshot behind the author's answer."
+    )
+
+    @model_validator(mode="after")
+    def check_role_agrees(self) -> "CorpusEdge":
+        """Check that the identifier and the author's answer fit the edge's role."""
+        problems = []
+        if self.role == EdgeRole.CORPUS:
+            if not self.edge_id.startswith("corpus-"):
+                problems.append("a corpus edge's identifier starts with corpus-")
+            if self.author_answer != AuthorAnswer.IN_QUESTION:
+                problems.append("a corpus edge's snapshot leaves its condition in question")
+        if self.role == EdgeRole.NEGATIVE_CONTROL:
+            if not self.edge_id.startswith("control-"):
+                problems.append("a negative control's identifier starts with control-")
+            if self.author_answer == AuthorAnswer.IN_QUESTION:
+                problems.append("a negative control's snapshot settles its condition")
         raise_if_problems(problems)
         return self

@@ -44,4 +44,4 @@ Protocol v1 (T09) sets the replay counts.
 - The study runner needs the pilot runner's background load, and each replay's flip status depends on the traffic around it. A replay is reproducible in distribution, not exactly.
 - Resampling (P2) can now produce votes that differ, because each vote meets a different server state.
 - Runs take longer than on the pinned server, and the background requests add GPU time.
-- If the negative controls flip under the constant load, the noise floor matters and is subtracted as the proposal planned. If batch-invariant kernels are available, the run-to-run claim weakens, and the fragility check of [ADR 0006](0006-gate-mechanism.md) becomes the study's main claim.
+- If the negative controls flip under the constant load, the noise floor matters and is subtracted as the proposal planned. If batch-invariant kernels are available, they remove run-to-run flips on this stack only. The gate is meant for serving stacks outside the operator's control, such as hosted APIs and shared servers, where neither pinning nor such kernels are available, so the kernels are a reference point and do not change what the gate is judged on.

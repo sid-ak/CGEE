@@ -1,0 +1,7 @@
+digraph retries {
+  start [shape=Mdiamond];
+  work [handler=tool, tool_command="printf retryable"];
+  exit [shape=Msquare];
+  start -> work;
+  work -> exit [weight=1];
+}

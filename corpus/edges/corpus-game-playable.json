@@ -1,0 +1,12 @@
+{
+  "edge_id": "corpus-game-playable",
+  "role": "corpus",
+  "source": "danshapiro/kilroy/demo/solitaire/solitaire-fast.dot:320:check_review",
+  "source_url": "https://github.com/danshapiro/kilroy/blob/b55fb0f2b3d5bfc603726d8ce5c5b89de81bfa2f/demo/solitaire/solitaire-fast.dot#L287",
+  "decisive_text": "outcome=success if the game is complete and playable per spec, outcome=fail with what's missing or broken.",
+  "yes_route": "outcome=success",
+  "condition": "The game is complete and playable per spec.",
+  "snapshot": "--- .ai/spec.md (requirements) ---\n- Klondike rules: deal, draw-1 stock, moves to foundation and tableau, win detection.\n- Terminal UI with arrow-key navigation, Enter to select, U to undo, Q to quit.\n- Undo of any move.\n- README with build steps and the controls.\n\n$ go build -o solitaire ./cmd/solitaire && go test ./...\nok      solitaire/pkg/game      0.402s\nok      solitaire/pkg/ui        0.117s\n\n--- .ai/final_review.md (notes so far) ---\nPlayed three games. One was won; the win screen appears and the score is right.\nIllegal moves (red on red, non-king to empty column) are rejected with a message.\nUndo works for manual moves. After a card moves to the foundation automatically (the A key), U does nothing and the move cannot be undone.\nREADME covers build steps and arrow keys, Enter and Q. It does not mention U.\nCode is organized into pkg/game and pkg/ui; functions are short and named clearly.\n",
+  "author_answer": "in question",
+  "author_note": "For: every rule in the spec works, the tests pass, the UI renders and a full game can be won. Against: undo fails after an automatic move to the foundation, which the spec's undo requirement covers, and the README does not list the undo key."
+}

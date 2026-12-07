@@ -1,0 +1,12 @@
+{
+  "edge_id": "corpus-frontier-material-issue",
+  "role": "corpus",
+  "source": "tgoodwin/tractor/pipelines/01-architecture-audit-fixes.dot:173:gate_frontier",
+  "source_url": "https://github.com/tgoodwin/tractor/blob/1a3fc15a31ec28b0ba9bcc99b995e1e74074a3bb/pipelines/01-architecture-audit-fixes.dot#L164",
+  "decisive_text": "Reject only on material issues.",
+  "yes_route": "context.review_frontier.last_output contains \"VERDICT: reject\"",
+  "condition": "The frontier extraction on chore/audit-fixes has a material issue.",
+  "snapshot": "--- requirements ---\nR1. lib/tractor/runner/frontier.ex exists with @moduledoc false; owns frontier/retry_timers/wait_timers and Task lifecycle.\nR2. runner.ex composes Frontier; does not hold those fields flat.\nR3. Frontier exposes a clear API for Task lifecycle (spawn/monitor/handle :DOWN).\nR4. No wrapper-only helpers remain in runner.ex.\nR5. mix test exits 0; runner_test, run_test, retry tests in particular pass.\nR6. One commit on chore/audit-fixes.\n\n$ cd /work/tractor && git log --oneline main..chore/audit-fixes\n9b1e0a4 Extract Runner.Frontier from runner.ex\n5d77c21 Fix frontier test after extraction\n\n$ grep -n \"moduledoc\\|def \\|retry_timers\\|wait_timers\" lib/tractor/runner/frontier.ex\n2:  @moduledoc false\n4:  defstruct tasks: %{}, retry_timers: %{}, wait_timers: %{}\n10:  def new, do: %__MODULE__{}\n18:  def spawn_task(frontier, node, fun) do\n34:  def handle_down(frontier, ref, reason) do\n51:  def size(frontier), do: map_size(frontier.tasks)\n\n$ grep -n \"defstruct\\|Frontier\\|:DOWN\" lib/tractor/runner.ex\n14:  alias Tractor.Runner.Frontier\n31:  defstruct [:graph, :frontier, :status, :events]\n88:  defp frontier_size(state), do: Frontier.size(state.frontier)\n142:  def handle_info({:DOWN, ref, :process, _pid, reason}, state) do\n143:    {frontier, result} = Frontier.handle_down(state.frontier, ref, reason)\n\n$ mix test\nFinished in 4.1 seconds (1.2s async, 2.9s sync)\n212 tests, 0 failures\n",
+  "author_answer": "in question",
+  "author_note": "For a material issue: R6 asks for one commit and there are two, and runner.ex keeps frontier_size/1, a wrapper-only helper that R4 rules out. Against: both can be read as cosmetic, every test passes, the struct no longer holds the frontier fields flat, and runner.ex's :DOWN clause only delegates to Frontier."
+}

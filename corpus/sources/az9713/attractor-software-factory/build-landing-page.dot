@@ -1,0 +1,18 @@
+digraph BuildLandingPage {
+    graph [goal="Build a product landing page for a developer productivity tool called 'Flowstate' with hero section, feature grid, pricing cards, testimonials, and a signup form"]
+
+    start     [shape=Mdiamond]
+    exit      [shape=Msquare]
+    design    [shape=box, thread_id="main",
+               prompt="Design a modern product landing page for 'Flowstate' — a developer productivity tool that helps engineers enter and maintain flow state by blocking distractions, tracking deep work sessions, and providing focus analytics. Plan the page sections: 1) Hero with tagline and CTA, 2) Social proof bar (logos of companies), 3) Three-column feature grid with icons, 4) How it works (3-step process), 5) Pricing cards (Free/Pro/Team), 6) Testimonial carousel, 7) FAQ accordion, 8) Footer with signup form. Choose a color scheme (dark theme with accent color), typography, and layout approach. Use semantic HTML5 and CSS Grid/Flexbox: $goal"]
+    implement [shape=box, thread_id="main",
+               prompt="Build the landing page based on your design. Create: index.html (semantic HTML with all sections), styles.css (responsive design with CSS custom properties, smooth animations, dark theme), and app.js (testimonial carousel, FAQ accordion toggle, form validation, smooth scroll, intersection observer for scroll animations). Use only vanilla HTML/CSS/JS — no frameworks. Make it fully responsive (mobile, tablet, desktop). Include meta tags for SEO and Open Graph.",
+               goal_gate=true]
+    polish    [shape=box, thread_id="main",
+               prompt="Review the landing page code for quality. Check for: accessibility (ARIA labels, focus states, keyboard navigation, color contrast), performance (no layout shifts, optimized animations using transform/opacity only), responsive edge cases (test at 320px, 768px, 1024px, 1440px widths), and cross-browser CSS. Fix any issues you find."]
+    review    [shape=hexagon, label="Review Landing Page"]
+
+    start -> design -> implement -> polish -> review
+    review -> exit      [label="[A] Approve"]
+    review -> implement [label="[F] Fix"]
+}

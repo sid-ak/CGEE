@@ -1,0 +1,20 @@
+digraph AddLogin {
+    graph [goal="Add a complete login page with email/password authentication"]
+
+    start     [shape=Mdiamond]
+    exit      [shape=Msquare]
+    plan      [shape=box, thread_id="main",
+               prompt="Plan how to create a complete login system with email/password fields, client-side validation, responsive design, and basic authentication logic. Include HTML structure, CSS styling, JavaScript functionality, and security considerations: $goal"]
+    code      [shape=box, thread_id="main",
+               prompt="Now implement the complete login system based on your plan. Create all necessary files: login.html (with proper form structure), styles.css (responsive design), login.js (validation and form handling), and any additional files needed. Include proper error handling and user feedback.",
+               goal_gate=true]
+    test      [shape=box, thread_id="main",
+               prompt="Create and run comprehensive tests for the login system. Test form validation, user interactions, responsive design, and security features. Create test files and verify all functionality works correctly."]
+    review    [shape=hexagon, label="Review Login System"]
+
+    start -> plan -> code -> test
+    test -> review    [condition="outcome=success"]
+    test -> code      [condition="outcome=fail"]
+    review -> exit    [label="[A] Approve"]
+    review -> code    [label="[F] Fix"]
+}

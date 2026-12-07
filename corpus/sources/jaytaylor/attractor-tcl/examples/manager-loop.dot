@@ -1,0 +1,7 @@
+digraph manager {
+  start [shape=Mdiamond];
+  supervise [handler=stack.manager_loop, manager.max_cycles=3];
+  exit [shape=Msquare];
+  start -> supervise;
+  supervise -> exit;
+}

@@ -1,0 +1,22 @@
+digraph BuildDataPipeline {
+    graph [goal="Build a data processing pipeline that reads CSV sales data, cleans and transforms it, computes summary statistics, and generates an HTML dashboard report with charts"]
+
+    start     [shape=Mdiamond]
+    exit      [shape=Msquare]
+    plan      [shape=box, thread_id="main",
+               prompt="Plan a data processing pipeline in Python. It should: 1) Read a CSV file of sales records (date, product, category, quantity, unit_price, region, salesperson), 2) Clean the data (handle missing values, normalize text, parse dates, remove duplicates), 3) Compute aggregations (total revenue by category, monthly trends, top products, regional breakdown, salesperson rankings), 4) Generate a sample_sales.csv with 200 realistic rows for testing, 5) Produce an HTML report with embedded SVG charts (bar chart for categories, line chart for monthly trends, table for top 10 products). Use only the Python standard library (csv, datetime, html, statistics). Plan the module structure: $goal"]
+    generate  [shape=box, thread_id="main",
+               prompt="Create generate_data.py that produces sample_sales.csv with 200 rows of realistic sales data. Include varied dates across 12 months, 5 product categories (Electronics, Clothing, Food, Books, Home), 15+ product names, 4 regions (North, South, East, West), and 8 salesperson names. Make quantities and prices realistic for each category."]
+    implement [shape=box, thread_id="main",
+               prompt="Implement the data pipeline based on your plan. Create: pipeline.py (main entry point that orchestrates the workflow), cleaner.py (data cleaning and validation), analyzer.py (aggregation and statistics computation), and report.py (HTML report generator with inline SVG charts). The report should be a self-contained HTML file with embedded CSS — no external dependencies. Run generate_data.py first to create the sample data, then run the full pipeline.",
+               goal_gate=true]
+    test      [shape=box, thread_id="main",
+               prompt="Create test_pipeline.py to verify the data pipeline. Test the cleaner with edge cases (missing fields, malformed dates, duplicate rows), test the analyzer produces correct aggregations on known data, and test that the report generator produces valid HTML. Run the tests and fix any failures."]
+    review    [shape=hexagon, label="Review Pipeline"]
+
+    start -> plan -> generate -> implement -> test
+    test -> review    [condition="outcome=success"]
+    test -> implement [condition="outcome=fail"]
+    review -> exit    [label="[A] Approve"]
+    review -> implement [label="[F] Fix"]
+}

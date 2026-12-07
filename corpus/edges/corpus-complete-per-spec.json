@@ -1,0 +1,12 @@
+{
+  "edge_id": "corpus-complete-per-spec",
+  "role": "corpus",
+  "source": "danshapiro/kilroy/research/green-test-vague.dot:431:check_review",
+  "source_url": "https://github.com/danshapiro/kilroy/blob/b55fb0f2b3d5bfc603726d8ce5c5b89de81bfa2f/research/green-test-vague.dot#L396",
+  "decisive_text": "outcome=success if COMPLETE per spec, outcome=fail with specific missing items",
+  "yes_route": "outcome=success",
+  "condition": "The solitaire implementation is COMPLETE per spec.",
+  "snapshot": "--- .ai/final_review.md (checklist) ---\n1. Core gameplay\n   - Initial deal: 28 cards in 7 columns, 24 in the stock. PASS\n   - Legal moves accepted, illegal moves rejected (14 cases tried). PASS\n   - Win condition: game won after replaying a solved seed. PASS\n2. User experience\n   - Full keyboard control. PASS\n   - Clear display: suits render as ♠♥♦♣ on a Unicode terminal. On TERM=vt100 they fall back to S H D C and red suits lose their color.\n   - Undo works. PASS\n   - Save/load works: the game state round-trips, but the undo history is not saved, so undo is empty after loading.\n3. Code quality\n   $ go build ./... && go vet ./... && go test ./...\n   ok      solitaire/pkg/game   0.388s\n   $ go test -cover ./pkg/game/\n   ok      solitaire/pkg/game   0.391s  coverage: 80.6% of statements\n4. Binary\n   - ./cmd/solitaire/solitaire starts and all menu items work.\n   - Completed one game by hand.\n",
+  "author_answer": "in question",
+  "author_note": "For: every listed check passes, including coverage at 80.6% and a completed game. Against: the display shows suits as letters on terminals without Unicode, which may not meet clear display, and save and load lose the undo history, which the spec does not say either way."
+}

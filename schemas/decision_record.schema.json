@@ -1,5 +1,65 @@
 {
   "$defs": {
+    "AnswerFormat": {
+      "description": "How a pilot replay asked the model to answer.",
+      "enum": [
+        "one_word",
+        "reasoning",
+        "verdict_first"
+      ],
+      "title": "AnswerFormat",
+      "type": "string"
+    },
+    "BackgroundSpan": {
+      "additionalProperties": false,
+      "description": "One background request that was on the server during a replay's answer.\n\nTimes are in milliseconds relative to the moment the replay's request was sent, on the client's\nclock, so a request sent before the replay has a negative `sent_ms`.",
+      "properties": {
+        "completion_tokens": {
+          "description": "Its generated tokens, as the server reported them.",
+          "minimum": 0,
+          "title": "Completion Tokens",
+          "type": "integer"
+        },
+        "finished_ms": {
+          "description": "When it finished.",
+          "title": "Finished Ms",
+          "type": "number"
+        },
+        "first_output_ms": {
+          "description": "When its first output arrived.",
+          "title": "First Output Ms",
+          "type": "number"
+        },
+        "prompt_tokens": {
+          "description": "Its prompt tokens, as the server reported them.",
+          "minimum": 0,
+          "title": "Prompt Tokens",
+          "type": "integer"
+        },
+        "sent_ms": {
+          "description": "When the background request was sent.",
+          "title": "Sent Ms",
+          "type": "number"
+        }
+      },
+      "required": [
+        "sent_ms",
+        "first_output_ms",
+        "finished_ms",
+        "prompt_tokens",
+        "completion_tokens"
+      ],
+      "title": "BackgroundSpan",
+      "type": "object"
+    },
+    "CallRole": {
+      "description": "Why a model call was made within one routing decision.",
+      "enum": [
+        "first"
+      ],
+      "title": "CallRole",
+      "type": "string"
+    },
     "GateBranch": {
       "description": "The path a single routing decision took through its policy.",
       "enum": [
@@ -12,6 +72,196 @@
       ],
       "title": "GateBranch",
       "type": "string"
+    },
+    "Load": {
+      "description": "How busy the server was while a pilot replay ran.",
+      "enum": [
+        "sequential",
+        "mixed",
+        "varied",
+        "high",
+        "constant"
+      ],
+      "title": "Load",
+      "type": "string"
+    },
+    "ModelCall": {
+      "additionalProperties": false,
+      "description": "One model call within a routing decision, as the study records it.",
+      "properties": {
+        "answer_text": {
+          "description": "The model's whole answer.",
+          "title": "Answer Text",
+          "type": "string"
+        },
+        "answer_tokens": {
+          "description": "The answer's tokens, in order.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Answer Tokens",
+          "type": "array"
+        },
+        "background_requests": {
+          "description": "Background requests in flight when the request was sent: their output had started and had not finished.",
+          "minimum": 0,
+          "title": "Background Requests",
+          "type": "integer"
+        },
+        "background_timeline": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/BackgroundSpan"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Every background request that was on the server at some point during the answer.",
+          "title": "Background Timeline"
+        },
+        "completion_tokens": {
+          "description": "Generated tokens of the request.",
+          "minimum": 0,
+          "title": "Completion Tokens",
+          "type": "integer"
+        },
+        "finish_reason": {
+          "description": "Why generation stopped, as the server reported it.",
+          "title": "Finish Reason",
+          "type": "string"
+        },
+        "latency_ms": {
+          "description": "Wall-clock time of the request, in milliseconds.",
+          "minimum": 0,
+          "title": "Latency Ms",
+          "type": "number"
+        },
+        "max_tokens": {
+          "description": "Output-token limit sent with the request.",
+          "minimum": 1,
+          "title": "Max Tokens",
+          "type": "integer"
+        },
+        "no_probability": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Probability the model gave to no at the verdict position, summed over its spellings. Empty when there is no verdict, and in records written before it was kept.",
+          "title": "No Probability"
+        },
+        "prompt_tokens": {
+          "description": "Prompt tokens of the request.",
+          "minimum": 0,
+          "title": "Prompt Tokens",
+          "type": "integer"
+        },
+        "role": {
+          "$ref": "#/$defs/CallRole"
+        },
+        "token_alternatives": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "$ref": "#/$defs/TokenAlternative"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The most likely tokens at each answer token, most likely first. Filled in when the run kept them.",
+          "title": "Token Alternatives"
+        },
+        "token_times_ms": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Arrival time of each answer token, in milliseconds after the request was sent. Filled in when the answer was streamed.",
+          "title": "Token Times Ms"
+        },
+        "verdict": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "True when the verdict is yes, false when no. Empty when no verdict was found.",
+          "title": "Verdict"
+        },
+        "verdict_position": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Index in answer_tokens of the verdict token.",
+          "title": "Verdict Position"
+        },
+        "yes_probability": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Probability the model gave to yes at the verdict position.",
+          "title": "Yes Probability"
+        }
+      },
+      "required": [
+        "max_tokens",
+        "answer_text",
+        "answer_tokens",
+        "finish_reason",
+        "verdict",
+        "background_requests",
+        "prompt_tokens",
+        "completion_tokens",
+        "latency_ms",
+        "role"
+      ],
+      "title": "ModelCall",
+      "type": "object"
     },
     "Policy": {
       "description": "The routing policy a run uses.",
@@ -84,6 +334,29 @@
       "title": "RunMetadata",
       "type": "object"
     },
+    "TokenAlternative": {
+      "additionalProperties": false,
+      "description": "One of the most likely tokens at one position of an answer, as the server reported it.",
+      "properties": {
+        "logprob": {
+          "description": "Its log-probability at that position.",
+          "maximum": 0,
+          "title": "Logprob",
+          "type": "number"
+        },
+        "token": {
+          "description": "The token's text.",
+          "title": "Token",
+          "type": "string"
+        }
+      },
+      "required": [
+        "token",
+        "logprob"
+      ],
+      "title": "TokenAlternative",
+      "type": "object"
+    },
     "Votes": {
       "additionalProperties": false,
       "description": "How the k resampled evaluations of one decision split between the two outcomes.",
@@ -111,8 +384,36 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "One routing decision: one line of the append-only JSON Lines trace.",
+  "description": "One routing decision: one line of the append-only JSON Lines trace.\n\nVersion 1 is the proposal's record. Version 2 is the study's: it adds the load and answer format\nthe decision was asked under, and every model call with its full answer, its timeline and the\nmost likely tokens at each answer token. A version 2 record from a first answer with no verdict\nhas no decision; the analysis counts that as a route of its own.",
   "properties": {
+    "answer_format": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AnswerFormat"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The answer format asked for. Version 2."
+    },
+    "calls": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/ModelCall"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Every model call, in order. Version 2.",
+      "title": "Calls"
+    },
     "completion_tokens": {
       "description": "Generated tokens across all of this decision's calls.",
       "minimum": 0,
@@ -197,6 +498,18 @@
       "title": "Latency Ms",
       "type": "number"
     },
+    "load": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Load"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The load the decision was asked under. Version 2."
+    },
     "policy": {
       "$ref": "#/$defs/Policy"
     },
@@ -227,8 +540,11 @@
       "type": "string"
     },
     "schema_version": {
-      "const": 1,
       "default": 1,
+      "enum": [
+        1,
+        2
+      ],
       "title": "Schema Version",
       "type": "integer"
     },

@@ -1,0 +1,77 @@
+[
+  {
+    "repository": "az9713/attractor-software-factory",
+    "commit": "0d5c732f4757a7631ef05dbeab99260104c9c2f8",
+    "license": "Apache-2.0"
+  },
+  {
+    "repository": "brynary/attractor",
+    "commit": "0a03d9ca6b9794237a2c563250903349df998296",
+    "license": "Apache-2.0"
+  },
+  {
+    "repository": "campallison/attractor",
+    "commit": "e0c72733bd97886b12a307cfbe489e574a02ea40",
+    "license": "MIT"
+  },
+  {
+    "repository": "citadelgrad/pascals-discrete-attractor",
+    "commit": "f78f8f335fb44efdc694463ba126b7cce902ae6f",
+    "license": "Apache-2.0"
+  },
+  {
+    "repository": "coreydaley/attractor",
+    "commit": "ee75dfe1b27654cd7e211d019fea8a4cdbe53465",
+    "license": "Apache-2.0"
+  },
+  {
+    "repository": "danshapiro/kilroy",
+    "commit": "b55fb0f2b3d5bfc603726d8ce5c5b89de81bfa2f",
+    "license": "MIT"
+  },
+  {
+    "repository": "jaytaylor/attractor-php",
+    "commit": "bcd348182723bd3ba89977a6e26cb02f19947728",
+    "license": "Apache-2.0"
+  },
+  {
+    "repository": "jaytaylor/attractor-tcl",
+    "commit": "cec44cc55fb960f7a9e6e5e7052b9faae04aa766",
+    "license": "Apache-2.0"
+  },
+  {
+    "repository": "jhugman/attractor-pi-dev",
+    "commit": "f289d3b2050566c7278074fa1160315b8dc5ddf7",
+    "license": "Apache-2.0"
+  },
+  {
+    "repository": "jmccarthy/attractor-c",
+    "commit": "144e20137e5d2d6183134d208798ae62e6c975b1",
+    "license": "Apache-2.0"
+  },
+  {
+    "repository": "johnnyhchen/soulcaster",
+    "commit": "84dbfbbeacd4306e786d699976c941677c90edd1",
+    "license": "Apache-2.0"
+  },
+  {
+    "repository": "strongdm/attractor",
+    "commit": "fb57a55ed97372a27ac90102f436947e29f48426",
+    "license": "Apache-2.0"
+  },
+  {
+    "repository": "strongdm/attractorbench",
+    "commit": "cb5797e3d450e0603b486e3d8a6909f0b9560e3b",
+    "license": "Apache-2.0"
+  },
+  {
+    "repository": "tgoodwin/tractor",
+    "commit": "1a3fc15a31ec28b0ba9bcc99b995e1e74074a3bb",
+    "license": "MIT"
+  },
+  {
+    "repository": "TheFellow/fkyeah",
+    "commit": "ba5f38685c3723a98246264ceb903e0f16351f97",
+    "license": "MIT"
+  }
+]

@@ -14,11 +14,13 @@ edit_uri: edit/main/
 docs_dir: .
 site_dir: site
 
-# Files under the repository root that are not published: the local working notes and the
-# build output itself. Hidden folders (.venv, .github) are skipped by default.
+# Files under the repository root that are not published: the local working notes, the build
+# output itself, and the copies of the corpus sources, whose own links point to files not copied.
+# The sources' README and pin list stay published. Hidden folders (.venv, .github) are skipped by default.
 exclude_docs: |
   /local/
   /site/
+  /corpus/sources/*/
 
 theme:
   name: material
@@ -52,6 +54,7 @@ nav:
   - Overview: README.md
   - Requirements: docs/requirements.md
   - Usage Guide: docs/usage.md
+  - Evaluation Protocol: docs/protocol_v1.md
   - Research:
       - Research Proposal: docs/research/proposal.md
       - Proposal Drift: docs/research/proposal-drift.md
@@ -64,6 +67,7 @@ nav:
       - Overview: docs/milestones/index.md
       - Milestone 1, Pinned Serving Environment: docs/milestones/Milestone-1-Explanation.md
       - Milestone 1.5, Reproduction Pilot: docs/milestones/Milestone-1.5-Explanation.md
+      - Milestone 2, Frozen Edge Corpus: docs/milestones/Milestone-2-Explanation.md
   - Experiments:
       - Overview: docs/experiments/README.md
       - Experiment 1, Reproduction Pilot: docs/experiments/01-reproduction-pilot.md
@@ -85,7 +89,12 @@ nav:
   - Data and Code:
       - Schemas: schemas/README.md
       - Configurations: configs/README.md
-      - Corpus: corpus/README.md
+      - Corpus:
+          - Overview: corpus/README.md
+          - Selection Criteria: corpus/selection-criteria.md
+          - Inventory: corpus/inventory.md
+          - Snapshot Rules: corpus/snapshot-rules.md
+          - Sources: corpus/sources/README.md
       - Data: data/README.md
       - Analysis: analysis/README.md
       - Scripts: scripts/README.md

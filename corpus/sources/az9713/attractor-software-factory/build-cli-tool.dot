@@ -1,0 +1,20 @@
+digraph BuildCLITool {
+    graph [goal="Build a command-line file organizer that sorts files in a directory into subdirectories by type (images, documents, code, audio, video, archives, other)"]
+
+    start     [shape=Mdiamond]
+    exit      [shape=Msquare]
+    plan      [shape=box, thread_id="main",
+               prompt="Plan a command-line file organizer tool in Python. It should: accept a target directory as an argument, classify files by extension into categories (images: jpg/png/gif/svg/webp, documents: pdf/doc/docx/txt/md/csv, code: py/js/ts/html/css/java/go/rs, audio: mp3/wav/flac/ogg, video: mp4/mkv/avi/mov, archives: zip/tar/gz/rar/7z, other: everything else), move files into category subdirectories, handle name collisions by appending a number, support --dry-run to preview without moving, support --undo to reverse the last operation using a manifest file, and print a colored summary of what was moved. Plan the module structure and CLI interface: $goal"]
+    implement [shape=box, thread_id="main",
+               prompt="Implement the file organizer based on your plan. Create: organize.py (main CLI entry point with argparse), classifier.py (file type classification logic), mover.py (file moving with collision handling and manifest tracking), and undo.py (reverse operations from manifest). Use only the Python standard library. Include colored terminal output and a --help message.",
+               goal_gate=true]
+    test      [shape=box, thread_id="main",
+               prompt="Create test_organize.py with tests for the file organizer. Use tempfile to create temporary directories with sample files, run the organizer, and verify files end up in the correct subdirectories. Test dry-run mode, name collision handling, and undo functionality. Run the tests and fix any failures."]
+    review    [shape=hexagon, label="Review CLI Tool"]
+
+    start -> plan -> implement -> test
+    test -> review    [condition="outcome=success"]
+    test -> implement [condition="outcome=fail"]
+    review -> exit    [label="[A] Ship It"]
+    review -> implement [label="[R] Revise"]
+}
