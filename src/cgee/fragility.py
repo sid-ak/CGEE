@@ -331,8 +331,13 @@ def fitted_settings(
     """Return the smallest gap, then the smallest branch limit, that flags exactly the fragile edges.
 
     The edges in `fragile` are those known to flip; every other edge is known not to. A limit of 0,
-    every near-tie, counts as larger than any number. None means no setting separates them.
+    every near-tie, counts as larger than any number. None means no setting separates them. An edge
+    in `fragile` with no flags is refused, because leaving it out would let a setting that never flags
+    it count as separating.
     """
+    for edge_id in fragile:
+        if edge_id not in flags:
+            raise ValueError(f"no flags for {edge_id}, an edge known to flip")
     for gap in REPORT_GAPS:
         for limit in REPORT_LIMITS:
             separates = True
@@ -367,7 +372,7 @@ def report(
     for load in loads:
         flags = {}
         lines += ["", f"## Branches under the {load.value} load", ""]
-        header = "| Edge | First verdict | Near-ties within 0.5 | Branches to the opposite verdict |"
+        header = "| Edge | First verdict | Near-ties branched | Branches to the opposite verdict |"
         lines += [header, "| --- | --- | --- | --- |"]
         for (edge_id, branch_load), records in sorted(branches.items(), key=branch_key):
             if branch_load != load:
@@ -382,6 +387,18 @@ def report(
             for gap in REPORT_GAPS:
                 for limit in REPORT_LIMITS:
                     edge_flags[(gap, limit)] = is_flagged(first_verdict, records, gap, limit)
+            flags[edge_id] = edge_flags
+        for edge_id in fragile:
+            if edge_id in flags:
+                continue
+            # An edge known to flip whose first answer had nothing to branch is never flagged. Reading
+            # its first answer refuses an edge identifier the records do not hold.
+            first_verdict = first_answer(records_dir, edge_id, source_load).calls[0].verdict
+            lines.append(f"| {edge_id} | {first_verdict} | 0 | 0 |")
+            edge_flags = {}
+            for gap in REPORT_GAPS:
+                for limit in REPORT_LIMITS:
+                    edge_flags[(gap, limit)] = False
             flags[edge_id] = edge_flags
         lines += ["", "Flagged fragile, by gap and branch limit:", ""]
         limit_header = "| Edge | Gap |"

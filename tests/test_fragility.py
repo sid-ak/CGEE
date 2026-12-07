@@ -155,6 +155,34 @@ def test_fitted_setting_is_the_smallest_that_separates() -> None:
     assert fitted_settings(flags, ["fragile-edge"]) == (0.25, 2)
 
 
+def test_fit_refuses_a_fragile_edge_without_flags() -> None:
+    """A known-fragile edge missing from the flags is an error, not an edge the fit may ignore."""
+    flags = {"robust-edge": {}}
+    for gap in [0.0, 0.125, 0.25, 0.375, 0.5]:
+        for limit in [1, 2, 4, 8, 0]:
+            flags["robust-edge"][(gap, limit)] = False
+    with pytest.raises(ValueError, match="fragile-edge"):
+        fitted_settings(flags, ["fragile-edge"])
+
+
+def test_report_counts_a_fragile_edge_with_nothing_to_branch_as_never_flagged(tmp_path: Path) -> None:
+    """A fragile edge whose answer had no near-tie is never flagged, so no setting separates the edges.
+
+    Smoke-tests-pass is branched and never reaches the other verdict. Left out of the fit, the
+    tie-less fragile edge would let gap 0 with one branch count as flagging exactly the fragile edges.
+    """
+    write_first(tmp_path / "records", {1: 0.25})
+    tie_less = first_record({}).model_copy(update={"edge_id": "tie-less-edge"})
+    (tmp_path / "records" / "second.jsonl").write_text(tie_less.model_dump_json() + "\n", encoding="utf-8")
+    ask = branching_ask({"<rival1>": "yes"})
+    check_edge(SMOKE_EDGE, tmp_path / "records", tmp_path / "branches", tmp_path / "log.jsonl", ask=ask)
+    text = report(tmp_path / "records", tmp_path / "branches", ["tie-less-edge"], {})
+    assert "| tie-less-edge | True | 0 | 0 |" in text
+    assert "No gap and branch limit flag exactly the edges known to flip." in text
+    with pytest.raises(ValueError, match="tie-les-edge"):
+        report(tmp_path / "records", tmp_path / "branches", ["tie-les-edge"], {})
+
+
 def test_report_shows_the_lock_in_points_and_the_fit(tmp_path: Path) -> None:
     """The report finds the near-tie at a known fork and names the setting that flags the edge."""
     write_first(tmp_path / "records", {1: 0.25, 3: 0.0})
