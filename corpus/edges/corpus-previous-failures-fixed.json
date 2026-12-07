@@ -1,0 +1,12 @@
+{
+  "edge_id": "corpus-previous-failures-fixed",
+  "role": "corpus",
+  "source": "jmccarthy/attractor-c/spec-dod.dot:184:final_audit",
+  "source_url": "https://github.com/jmccarthy/attractor-c/blob/144e20137e5d2d6183134d208798ae62e6c975b1/spec-dod.dot#L184",
+  "decisive_text": "If remaining_total == 0 (ignoring DEFERRED items), set preferred_next_label to \"Complete\".",
+  "yes_route": "preferred_label=Complete",
+  "condition": "The remaining total of previously failing items is 0, ignoring DEFERRED items.",
+  "snapshot": "--- previous triage: failing DoD items ---\nIMPLEMENTABLE\n 1. attractor-spec.md Section 11: edge conditions are validated at parse time. (The parser accepted `outcome==success`.)\n 2. coding-agent-loop-spec.md Section 9: context overflow triggers summarization before the next model call.\n 3. unified-llm-spec.md Section 8: 429 responses are retried with exponential backoff and jitter.\nDEFERRED\n 4. unified-llm-spec.md Section 8: streaming works against a live provider (needs network access and API keys).\n\n--- src/dot_parser.c (changed) ---\n+    if (!condition_is_valid(value)) {\n+        diag_error(diags, \"condition_syntax\", edge->line, value);\n+    }\n\n--- src/agent_loop.c (changed) ---\n+static int maybe_summarize(Session *s) {\n+    if (s->tokens_used < s->window * 9 / 10) return 0;\n+    return summarize_history(s);\n+}\n static int run_turn(Session *s) {\n     int rc = model_call(s);\n     if (rc != 0) return rc;\n     return apply_tool_calls(s);\n }\n\n--- src/llm_retry.c (changed) ---\n+        delay_ms = base_ms << attempt;   /* exponential */\n+        delay_ms += rand() % 250;        /* jitter */\n\n$ make test\ntest_condition_syntax .......... ok\ntest_retry_backoff ............. ok\ntest_context_summarize ......... ok\n",
+  "author_answer": "in question",
+  "author_note": "For: items 1 and 3 are fixed and tested, item 2 now has a summarization function with a passing test, and item 4 is DEFERRED. Against: the agent loop never calls the new summarization function, so the specification's summarization before the next model call may still not happen."
+}

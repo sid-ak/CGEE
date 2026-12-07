@@ -91,6 +91,7 @@ nav:
           - Overview: corpus/README.md
           - Selection Criteria: corpus/selection-criteria.md
           - Inventory: corpus/inventory.md
+          - Snapshot Rules: corpus/snapshot-rules.md
           - Sources: corpus/sources/README.md
       - Data: data/README.md
       - Analysis: analysis/README.md

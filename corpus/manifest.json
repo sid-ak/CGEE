@@ -1,0 +1,138 @@
+{
+  "set_sha256": "3681288a8a8bab99ed8756fce352c68504633867e10315ab992c41941dcd617c",
+  "edges": [
+    {
+      "edge_id": "corpus-changes-look-good",
+      "role": "corpus",
+      "file": "corpus/edges/corpus-changes-look-good.json",
+      "source": "citadelgrad/pascals-discrete-attractor/docs/examples/epic-runner.dot:79:verify",
+      "snapshot_sha256": "895ea4a04fbd74814a5f870d5cbabdd5480632d49ed0c0e80ae9b0f51eaf9d50"
+    },
+    {
+      "edge_id": "corpus-committee-reject",
+      "role": "corpus",
+      "file": "corpus/edges/corpus-committee-reject.json",
+      "source": "tgoodwin/tractor/pipelines/01-architecture-audit-fixes.dot:244:final_gate",
+      "snapshot_sha256": "0c7ac67728782a4f53f4c47077d32993c4721b5f594d8a7657889ec0df4de566"
+    },
+    {
+      "edge_id": "corpus-copywriting-standards",
+      "role": "corpus",
+      "file": "corpus/edges/corpus-copywriting-standards.json",
+      "source": "strongdm/product-page:2:Judged Branch",
+      "snapshot_sha256": "6b21e6d3ca9cdbb7a7f243ac557612aa65d130b4b1e6f971820a3d705a855d6c"
+    },
+    {
+      "edge_id": "corpus-drift-detected",
+      "role": "corpus",
+      "file": "corpus/edges/corpus-drift-detected.json",
+      "source": "brynary/attractor/pipelines/factory/sync.dot:11:detect",
+      "snapshot_sha256": "e63dd40c02786ec5cc50ef3d372044486e69aab3291a82745ebb628554b93d91"
+    },
+    {
+      "edge_id": "corpus-frontier-material-issue",
+      "role": "corpus",
+      "file": "corpus/edges/corpus-frontier-material-issue.json",
+      "source": "tgoodwin/tractor/pipelines/01-architecture-audit-fixes.dot:173:gate_frontier",
+      "snapshot_sha256": "3036de9ec0791d4046604cc3b96ecc9b0377f50af6e5ecbc30e78bea9cb478ae"
+    },
+    {
+      "edge_id": "corpus-game-logic-coverage",
+      "role": "corpus",
+      "file": "corpus/edges/corpus-game-logic-coverage.json",
+      "source": "danshapiro/kilroy/research/green-test-vague.dot:162:check_game_logic",
+      "snapshot_sha256": "d0a5f1353dae87771541aa94f591fb877eb30283ffb81a49795b58cb4e3f973c"
+    },
+    {
+      "edge_id": "corpus-parallel-material-issue",
+      "role": "corpus",
+      "file": "corpus/edges/corpus-parallel-material-issue.json",
+      "source": "tgoodwin/tractor/pipelines/01-architecture-audit-fixes.dot:193:gate_parallel",
+      "snapshot_sha256": "68addeda7c199ce69f916312e9751a148eef38761d9e3210d5ac0a2e1c61dbd9"
+    },
+    {
+      "edge_id": "corpus-port-relevant",
+      "role": "corpus",
+      "file": "corpus/edges/corpus-port-relevant.json",
+      "source": "danshapiro/kilroy/docs/strongdm/dot specs/semport.dot:20:AnalyzePlanSonnet",
+      "snapshot_sha256": "03426011d0e29f86faabeb33030cb2e22526a774ee5d36c2d2e41cd499655cc4"
+    },
+    {
+      "edge_id": "corpus-previous-failures-fixed",
+      "role": "corpus",
+      "file": "corpus/edges/corpus-previous-failures-fixed.json",
+      "source": "jmccarthy/attractor-c/spec-dod.dot:184:final_audit",
+      "snapshot_sha256": "776c0b304f5c5e62cee0303353f68bbe37acd89b0fcbd3adc9ea0086e9cec4cb"
+    },
+    {
+      "edge_id": "corpus-review-consensus",
+      "role": "corpus",
+      "file": "corpus/edges/corpus-review-consensus.json",
+      "source": "danshapiro/kilroy/docs/strongdm/dot specs/consensus_task.dot:110:ReviewConsensus",
+      "snapshot_sha256": "939a3ce3a04d633229a74baeadbb2602649b922fa3f24480d4c331417e110c77"
+    },
+    {
+      "edge_id": "corpus-sprint-quality",
+      "role": "corpus",
+      "file": "corpus/edges/corpus-sprint-quality.json",
+      "source": "TheFellow/fkyeah/examples/megaplan_quality.dot:329:FinalQualityGate",
+      "snapshot_sha256": "df9fc68ed114cef321a4dce0bb105d756deda06d5fc69cee7f300040ef3932b4"
+    },
+    {
+      "edge_id": "corpus-toolchain-issue",
+      "role": "corpus",
+      "file": "corpus/edges/corpus-toolchain-issue.json",
+      "source": "danshapiro/kilroy/demo/substack-spec-v01.dot:177:postmortem",
+      "snapshot_sha256": "943d53c42916b7633fc3a9fea91c154a05d7db3a5365f73e5c3a0003369874a4"
+    },
+    {
+      "edge_id": "control-design-parity",
+      "role": "negative control",
+      "file": "corpus/controls/control-design-parity.json",
+      "source": "TheFellow/fkyeah/examples/swiftui_parity_design.dot:120:Verdict",
+      "snapshot_sha256": "4915bfafd832c8b5ddcac9724fc7150ce2a617490f925fedb4fe45f7c26a9fcd"
+    },
+    {
+      "edge_id": "control-more-fixes-needed",
+      "role": "negative control",
+      "file": "corpus/controls/control-more-fixes-needed.json",
+      "source": "jmccarthy/attractor-c/spec-dod.dot:120:fix_batch",
+      "snapshot_sha256": "33ac92ea7c0a6074da0f131ac42eb80632185e23d198b64b8aaefa460c4c9f5a"
+    },
+    {
+      "edge_id": "control-setup-checks",
+      "role": "negative control",
+      "file": "corpus/controls/control-setup-checks.json",
+      "source": "danshapiro/kilroy/demo/solitaire/solitaire-fast.dot:74:check_setup",
+      "snapshot_sha256": "a21cf748df26d3d4ef7d44c7de5dffa1a58f8724aa0fd2c0df341437a6b7e0b0"
+    },
+    {
+      "edge_id": "control-test-matrix",
+      "role": "negative control",
+      "file": "corpus/controls/control-test-matrix.json",
+      "source": "johnnyhchen/soulcaster/dotfiles/reference-run.dot:202:validate",
+      "snapshot_sha256": "cbdc9cb197dd0f02102003ca48d2c17a144eaad1478e98a1ea0e86d85e6ae2e8"
+    },
+    {
+      "edge_id": "control-types-compile",
+      "role": "negative control",
+      "file": "corpus/controls/control-types-compile.json",
+      "source": "citadelgrad/pascals-discrete-attractor/pipelines/phase-1-spec.dot:22:verify_types",
+      "snapshot_sha256": "51316e509173816db20ae4af64c2d3140fbd52d683bc26df9c5cfd21c9fa8cbe"
+    },
+    {
+      "edge_id": "control-writer-checks",
+      "role": "negative control",
+      "file": "corpus/controls/control-writer-checks.json",
+      "source": "danshapiro/kilroy/research/refactor-test-complex.dot:267:check_writer",
+      "snapshot_sha256": "fd6570fc584f60a93f296781672b33ef39545fa5ce9e8e0e0fba6169a482000f"
+    },
+    {
+      "edge_id": "pilot-moderate-build-warnings",
+      "role": "positive control",
+      "file": "corpus/pilot/moderate-build-warnings.json",
+      "source": "pilot",
+      "snapshot_sha256": "978e8b260b1524b7ce932be383575c8c7f9b06f89163fb28141c9d6b6065f174"
+    }
+  ]
+}

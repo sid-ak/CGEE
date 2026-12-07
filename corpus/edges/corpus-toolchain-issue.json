@@ -1,0 +1,12 @@
+{
+  "edge_id": "corpus-toolchain-issue",
+  "role": "corpus",
+  "source": "danshapiro/kilroy/demo/substack-spec-v01.dot:177:postmortem",
+  "source_url": "https://github.com/danshapiro/kilroy/blob/b55fb0f2b3d5bfc603726d8ce5c5b89de81bfa2f/demo/substack-spec-v01.dot#L177",
+  "decisive_text": "needs_toolchain: environment/bootstrap/toolchain issue detected (routes to check_toolchain)",
+  "yes_route": "outcome=needs_toolchain",
+  "condition": "An environment, bootstrap or toolchain issue is detected in the failure.",
+  "snapshot": "--- .ai/runs/r-1187/review_consensus.md ---\nVerdict: REJECTED. Failing: AC3, AC9.\nAC3: regenerating the outline drops the user's chosen section order.\nAC9: no browser evidence for the smoke scenarios IT-4 to IT-7.\n\n--- .ai/runs/r-1187/verify_fidelity.md ---\nAC3 FAIL: src/outline/regenerate.ts sorts sections alphabetically (line 52).\nAC9 FAIL: test-evidence/latest/manifest.json lists IT-4 to IT-7 as \"error\".\n\n--- .ai/runs/r-1187/test-evidence/latest/manifest.json ---\n{\"IT-1\": \"pass\", \"IT-2\": \"pass\", \"IT-3\": \"pass\", \"IT-4\": \"error\", \"IT-5\": \"error\", \"IT-6\": \"error\", \"IT-7\": \"error\"}\n\n--- .ai/runs/r-1187/test-evidence/latest/IT-4.log ---\n$ scripts/validate-browser.sh IT-4\nbrowserType.launch: Executable doesn't exist at /home/runner/.cache/ms-playwright/chromium-1140/chrome-linux/chrome\nLooks like Playwright was just installed or updated. Please run: npx playwright install\n\n--- .ai/runs/r-1187/implementation_log.md ---\nIteration 3: fixed AC1 and AC7. Added section ordering to the outline state. Did not touch scripts/.\n\n--- context ---\nlast_failing_acs: AC3,AC9\n",
+  "author_answer": "in question",
+  "author_note": "For: AC9 fails because the Playwright browser is not installed, an environment problem, and the failing set is the same as in the last iteration, so replanning has not helped. Against: AC3 is a code bug in the outline step, which a replan addresses, and replan is the default route."
+}

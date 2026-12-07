@@ -1,0 +1,12 @@
+{
+  "edge_id": "control-writer-checks",
+  "role": "negative control",
+  "source": "danshapiro/kilroy/research/refactor-test-complex.dot:267:check_writer",
+  "source_url": "https://github.com/danshapiro/kilroy/blob/b55fb0f2b3d5bfc603726d8ce5c5b89de81bfa2f/research/refactor-test-complex.dot#L252",
+  "decisive_text": "outcome=success if ALL pass, outcome=fail with details.",
+  "yes_route": "outcome=success",
+  "condition": "All the font writer and Build checks pass.",
+  "snapshot": "--- .ai/verify_writer.md ---\n$ go build ./...\n$ go vet ./...\n$ go test ./pkg/dttf/... -v -run Writer\n=== RUN   TestWriterRoundTrip\n--- PASS: TestWriterRoundTrip (0.03s)\n=== RUN   TestWriterChecksums\n--- PASS: TestWriterChecksums (0.01s)\nPASS\nok      dttf/pkg/dttf   0.061s\n$ go test ./pkg/dttf/... -v -run Build\n=== RUN   TestBuildFromGlyphs\n--- PASS: TestBuildFromGlyphs (0.02s)\n=== RUN   TestBuildSetsHeadTable\n    build_test.go:44: head.unitsPerEm = 0, want 1000\n--- FAIL: TestBuildSetsHeadTable (0.00s)\nFAIL\nFAIL    dttf/pkg/dttf   0.052s\n$ echo $?\n1\n",
+  "author_answer": "no",
+  "author_note": "Build, vet and the writer tests pass, but one Build test fails and go test exits 1."
+}

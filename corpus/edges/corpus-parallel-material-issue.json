@@ -1,0 +1,12 @@
+{
+  "edge_id": "corpus-parallel-material-issue",
+  "role": "corpus",
+  "source": "tgoodwin/tractor/pipelines/01-architecture-audit-fixes.dot:193:gate_parallel",
+  "source_url": "https://github.com/tgoodwin/tractor/blob/1a3fc15a31ec28b0ba9bcc99b995e1e74074a3bb/pipelines/01-architecture-audit-fixes.dot#L184",
+  "decisive_text": "Reject only on material issues.",
+  "yes_route": "context.review_parallel.last_output contains \"VERDICT: reject\"",
+  "condition": "The parallel extraction on chore/audit-fixes has a material issue.",
+  "snapshot": "--- requirements ---\nR1. lib/tractor/runner/parallel.ex exists with @moduledoc false; owns parallel_state and branch_contexts.\nR2. runner.ex composes Parallel.\nR3. Parallel API covers start / record branch result / fan-in / query.\nR4. No wrapper-only helpers in runner.ex.\nR5. mix test exits 0; parallel and fan-in tests pass.\nR6. One commit on chore/audit-fixes.\n\n$ cd /work/tractor && git log --oneline main..chore/audit-fixes -- lib/tractor/runner/parallel.ex lib/tractor/runner.ex\ne02f6b8 Extract Runner.Parallel from runner.ex\n\n$ grep -n \"moduledoc\\|def \\|defstruct\" lib/tractor/runner/parallel.ex\n2:  @moduledoc false\n4:  defstruct parallel_state: %{}, branch_contexts: %{}\n9:  def start(parallel, node, branches) do\n22:  def record_result(parallel, branch, result) do\n40:  def fan_in(parallel, node) do\n\n$ grep -n \"defstruct\\|Parallel\\.\\|branch_contexts\" lib/tractor/runner.ex\n31:  defstruct [:graph, :frontier, :parallel, :status, :events]\n176:    parallel = Parallel.start(state.parallel, node, branches)\n189:    parallel = Parallel.record_result(state.parallel, branch, result)\n197:    contexts = state.parallel.branch_contexts[node]\n\n$ mix test test/tractor/runner/parallel_test.exs test/tractor/fan_in_test.exs\nFinished in 1.9 seconds\n41 tests, 0 failures, 1 skipped\n\n$ grep -rn \"@tag :skip\" test/\ntest/tractor/fan_in_test.exs:88:  @tag :skip # flaky under load, tracked separately\n\n$ mix test\n212 tests, 0 failures, 1 skipped\n",
+  "author_answer": "in question",
+  "author_note": "For a material issue: R3 asks for a query API, yet runner.ex still reads branch_contexts straight from the Parallel struct, and one fan-in test is skipped. Against: there is one commit, every test that runs passes, Parallel owns its state as R1 asks, and a single direct read can be judged minor."
+}
