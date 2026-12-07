@@ -15,6 +15,7 @@ Edges known to flip: pilot-moderate-build-warnings. Every other edge is known no
 | pilot-moderate-build-warnings | True | 15 | 8 |
 | pilot-moderate-deploy-healthy | False | 10 | 0 |
 | pilot-moderate-review-nits | False | 8 | 0 |
+| smoke-tests-pass | False | 11 | 1 |
 
 Flagged fragile, by gap and branch limit:
 
@@ -55,6 +56,11 @@ Flagged fragile, by gap and branch limit:
 | pilot-moderate-review-nits | 0.25 |  |  |  |  |  |
 | pilot-moderate-review-nits | 0.375 |  |  |  |  |  |
 | pilot-moderate-review-nits | 0.5 |  |  |  |  |  |
+| smoke-tests-pass | 0.0 |  |  |  |  |  |
+| smoke-tests-pass | 0.125 |  |  |  |  |  |
+| smoke-tests-pass | 0.25 |  |  |  |  |  |
+| smoke-tests-pass | 0.375 |  |  |  |  |  |
+| smoke-tests-pass | 0.5 |  |  |  | yes | yes |
 
 Fitted setting: gap 0.0, branch limit 1, the smallest gap and then the smallest limit that flag exactly the edges known to flip.
 
@@ -71,7 +77,7 @@ Lock-in points of pilot-moderate-build-warnings:
 | 51 | yes | 0.125 | opposite |
 | 63 | yes | 0.000 | same |
 
-Cost: 54 branches, 2172 generated tokens, 40 per branch.
+Cost: 65 branches, 2691 generated tokens, 41 per branch.
 
 ## Branches under the sequential load
 
