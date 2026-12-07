@@ -54,6 +54,8 @@ nav:
   - Usage Guide: docs/usage.md
   - Research:
       - Research Proposal: docs/research/proposal.md
+      - Proposal Drift: docs/research/proposal-drift.md
+      - Per-Edge Fragility Gate: docs/research/fragility-gate.md
       - Glossary and Identifiers: docs/glossary.md
       - Archive:
           - 13-Week Schedule, v1: docs/research/archive/schedule-v1.md
@@ -62,6 +64,14 @@ nav:
       - Overview: docs/milestones/index.md
       - Milestone 1, Pinned Serving Environment: docs/milestones/Milestone-1-Explanation.md
       - Milestone 1.5, Reproduction Pilot: docs/milestones/Milestone-1.5-Explanation.md
+  - Experiments:
+      - Overview: docs/experiments/README.md
+      - Experiment 1, Reproduction Pilot: docs/experiments/01-reproduction-pilot.md
+      - Experiment 2, Varied Load: docs/experiments/02-varied-load.md
+      - Experiment 3, High Load: docs/experiments/03-high-load.md
+      - Experiment 4, Constant Load: docs/experiments/04-constant-load.md
+      - Experiment 5, Reasoning Under Load: docs/experiments/05-reasoning-under-load.md
+      - Experiment 6, Verdict First: docs/experiments/06-verdict-first.md
   - Decisions:
       - Overview: docs/decisions/README.md
       - docs/decisions/0001-record-architecture-decisions.md
@@ -69,9 +79,8 @@ nav:
       - docs/decisions/0003-decision-record-and-gate-config-schemas.md
       - docs/decisions/0004-documentation-site.md
       - docs/decisions/0005-run-log.md
-      - docs/decisions/0006-reproduction-pilot.md
-      - docs/decisions/0007-varied-load-follow-up-pilot.md
-      - docs/decisions/0008-high-load-pilot.md
+      - docs/decisions/0006-gate-mechanism.md
+      - docs/decisions/0007-evaluation-serving-condition.md
       - Template: docs/decisions/template.md
   - Data and Code:
       - Schemas: schemas/README.md

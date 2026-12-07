@@ -3,6 +3,7 @@
 import json
 import math
 import random
+import time
 from pathlib import Path
 
 import jsonschema
@@ -27,6 +28,7 @@ from cgee.pilot import (
     FILLER_OUTPUT_TOKENS,
     HIGH_STEADY_WORKERS,
     IDLE_GAP_S,
+    ORIGINAL_FORMATS,
     VERDICT_MARKER,
     FillerTiming,
     build_pilot_record,
@@ -36,6 +38,7 @@ from cgee.pilot import (
     count_in_flight,
     filler_request,
     find_verdict,
+    has_minority_answer,
     idle_gaps,
     load_pilot_settings,
     pilot_prompt,
@@ -361,7 +364,9 @@ def test_pilot_record_passes_the_exported_json_schema(pilot_record: dict) -> Non
         ({"background_requests": 4}, "sequential replay has no background requests"),
         ({"load": "mixed"}, "must have had background requests in flight"),
         ({"load": "high"}, "high-load replay has a background timeline"),
-        ({"background_timeline": []}, "only a high-load replay has a timeline"),
+        ({"load": "constant"}, "constant-load replay has a background timeline"),
+        ({"token_alternatives": []}, "one list for each of the answer_tokens"),
+        ({"background_timeline": []}, "only a high-load or constant-load replay has a timeline"),
         (
             {"load": "high", "background_timeline": [], "token_times_ms": [1.0, 2.0]},
             "one time for each of the answer_tokens",
@@ -485,6 +490,123 @@ def test_cell_seed_is_fixed_and_differs_between_cells() -> None:
     )
 
 
+def test_a_later_stage_has_its_own_seed() -> None:
+    """The first stage keeps the earlier runs' seed, and a stage from replay 50 gets another."""
+    first = cell_seed("pilot-close-review-approve", AnswerFormat.ONE_WORD, 0)
+    assert first == 3456552531
+    assert cell_seed("pilot-close-review-approve", AnswerFormat.ONE_WORD, 50) != first
+
+
+def test_records_keep_the_requested_number_of_alternatives(pilot_record: dict) -> None:
+    """With 2 alternatives each token keeps the server's 2 most likely; with none the field is empty."""
+    response = load_recorded_response()
+    settings = load_pilot_settings()
+    edge = load_edge(SMOKE_EDGE)
+    kept = build_pilot_record(
+        edge, response, 0, "test", settings, 1.0, Load.SEQUENTIAL, AnswerFormat.ONE_WORD, 0, alternatives=2
+    )
+    entries = response["choices"][0]["logprobs"]["content"]
+    assert len(kept.token_alternatives) == len(entries)
+    for entry, alternatives in zip(entries, kept.token_alternatives):
+        expected = []
+        for alternative in entry["top_logprobs"][:2]:
+            expected.append((alternative["token"], alternative["logprob"]))
+        found = []
+        for alternative in alternatives:
+            found.append((alternative.token, alternative.logprob))
+        assert found == expected
+        assert len(found) == 2
+    assert pilot_record["token_alternatives"] is None
+
+
+def reasoning_ask(verdicts: list[str]) -> tuple:
+    """Return a stand-in that answers reasoning questions with the given verdicts in turn, and its calls."""
+    calls = []
+
+    def ask(body: dict, endpoint: str) -> tuple[dict, float]:
+        """Answer with the next verdict."""
+        verdict = verdicts[len(calls) % len(verdicts)]
+        calls.append(time.monotonic())
+        tokens = ["Fine.", f" {VERDICT_MARKER}", f" {verdict}"]
+        return reasoning_response(tokens, math.log(0.6), math.log(0.4)), 5.0
+
+    return ask, calls
+
+
+def run_staged(records_dir: Path, run_log: Path, ask) -> list[Path]:
+    """Run the smoke edge's sequential reasoning cell in two stages: 2 replays, then 3 more."""
+    return run_pilot(
+        [SMOKE_EDGE],
+        2,
+        records_dir,
+        run_log,
+        ask=ask,
+        loads=[Load.SEQUENTIAL],
+        formats=[AnswerFormat.REASONING],
+        top_up=3,
+    )
+
+
+def test_a_cell_with_a_minority_answer_is_topped_up(tmp_path: Path) -> None:
+    """Yes then no in the first 2 replays: 3 more follow as their own run, numbered 2 to 4."""
+    ask, _calls = reasoning_ask(["yes", "no"])
+    records_dir = tmp_path / "records"
+    written = run_staged(records_dir, tmp_path / "log" / "run_log.jsonl", ask)
+    assert len(written) == 2
+    indices = []
+    for record in read_records(written[1]):
+        indices.append(record.replay_index)
+    assert indices == [2, 3, 4]
+    assert has_minority_answer(read_records(written[0]))
+
+
+def test_a_cell_with_one_verdict_stops_after_its_first_stage(tmp_path: Path) -> None:
+    """Yes in both first replays: no second stage."""
+    ask, calls = reasoning_ask(["yes"])
+    written = run_staged(tmp_path / "records", tmp_path / "log" / "run_log.jsonl", ask)
+    assert len(written) == 1
+    assert len(calls) == 2
+
+
+def test_rerunning_a_staged_cell_runs_neither_stage_again(tmp_path: Path) -> None:
+    """The same staged command, run twice, writes both stages once."""
+    ask, calls = reasoning_ask(["yes", "no"])
+    records_dir = tmp_path / "records"
+    run_log = tmp_path / "log" / "run_log.jsonl"
+    run_staged(records_dir, run_log, ask)
+    second = run_staged(records_dir, run_log, ask)
+    assert second == []
+    assert len(calls) == 5
+
+
+def test_only_the_requested_formats_run(tmp_path: Path) -> None:
+    """With the reasoning format alone, no one-word cell is written."""
+    ask, _calls = reasoning_ask(["yes"])
+    written = run_staged(tmp_path / "records", tmp_path / "log" / "run_log.jsonl", ask)
+    for path in written:
+        for record in read_records(path):
+            assert record.answer_format == AnswerFormat.REASONING
+
+
+def test_the_replay_gap_can_be_set_per_run(tmp_path: Path) -> None:
+    """A gap of 0.2 seconds under the varied load puts that long between replays, not the default 0.5 to 3."""
+    send_filler, _events = streaming_fillers(run_seconds=0.02)
+    ask, calls = reasoning_ask(["yes"])
+    run_cell(
+        SMOKE_EDGE,
+        Load.VARIED,
+        AnswerFormat.REASONING,
+        3,
+        tmp_path,
+        tmp_path / "run_log.jsonl",
+        ask=ask,
+        send_filler=send_filler,
+        replay_gap=(0.2, 0.2),
+    )
+    for earlier, later in zip(calls, calls[1:]):
+        assert 0.2 <= later - earlier < 0.45
+
+
 def test_rerunning_varied_cells_skips_completed_ones(tmp_path: Path, short_gaps: None) -> None:
     """The follow-up's command, run twice, writes each varied cell once."""
     send_filler, _events = streaming_fillers(run_seconds=0.02)
@@ -501,12 +623,13 @@ def test_rerunning_varied_cells_skips_completed_ones(tmp_path: Path, short_gaps:
 
 
 def test_each_load_gives_its_workers_their_pauses() -> None:
-    """Mixed workers never pause, varied ones all do, and under high load 10 never pause and 5 do."""
+    """Mixed and constant workers never pause, varied ones all do, and high has 10 steady and 5 pausing."""
     assert idle_gaps(Load.MIXED) == [(0.0, 0.0)] * BACKGROUND_REQUESTS
     assert idle_gaps(Load.VARIED) == [IDLE_GAP_S] * BACKGROUND_REQUESTS
     high = idle_gaps(Load.HIGH)
     assert high.count((0.0, 0.0)) == HIGH_STEADY_WORKERS == 10
     assert high.count(IDLE_GAP_S) == BACKGROUND_REQUESTS - HIGH_STEADY_WORKERS == 5
+    assert idle_gaps(Load.CONSTANT) == [(0.0, 0.0)] * BACKGROUND_REQUESTS
     with pytest.raises(ValueError, match="no background traffic"):
         idle_gaps(Load.SEQUENTIAL)
 
@@ -549,13 +672,18 @@ def test_unfinished_request_has_no_span() -> None:
         timing.span(10.0)
 
 
-def test_high_cell_waits_for_the_traffic_and_records_a_timeline(tmp_path: Path, short_gaps: None) -> None:
-    """High-load replays start once all 15 workers run, and each record has its tokens' times and overlaps."""
+@pytest.mark.parametrize(
+    "load, steady_workers", [(Load.HIGH, HIGH_STEADY_WORKERS), (Load.CONSTANT, BACKGROUND_REQUESTS)]
+)
+def test_timeline_cell_waits_for_the_traffic_and_records_a_timeline(
+    tmp_path: Path, short_gaps: None, load: Load, steady_workers: int
+) -> None:
+    """Replays start once all 15 workers run, and each record has its tokens' times and overlaps."""
     send_filler, events = streaming_fillers(run_seconds=0.03)
     ask_streamed, sent = timed_streamed_ask(answer_seconds=0.1)
     records_path = run_cell(
         SMOKE_EDGE,
-        Load.HIGH,
+        load,
         AnswerFormat.ONE_WORD,
         3,
         tmp_path,
@@ -572,10 +700,10 @@ def test_high_cell_waits_for_the_traffic_and_records_a_timeline(tmp_path: Path, 
     assert sent[0] >= first_outputs[BACKGROUND_REQUESTS - 1]
 
     for record in read_records(records_path):
-        assert record.load == Load.HIGH
+        assert record.load == load
         assert len(record.token_times_ms) == len(record.answer_tokens)
         # Each steady worker always has a request on the server, so each overlaps every answer.
-        assert len(record.background_timeline) >= HIGH_STEADY_WORKERS
+        assert len(record.background_timeline) >= steady_workers
         for span in record.background_timeline:
             assert span.sent_ms < record.latency_ms
             assert span.finished_ms > 0
@@ -642,3 +770,32 @@ def test_streaming_check_reports_identical_and_different_answers() -> None:
     )
     changed = check_streaming([SMOKE_EDGE], send, send_changed)
     assert "DIFFERENT" in changed[1]
+
+
+def test_verdict_first_question_asks_for_the_verdict_before_the_reasoning() -> None:
+    """The verdict-first question shares the reasoning question's start and asks for yes or no first."""
+    edge = load_edge(SMOKE_EDGE)
+    verdict_first = pilot_prompt(edge, AnswerFormat.VERDICT_FIRST)
+    reasoning = pilot_prompt(edge, AnswerFormat.REASONING)
+    shared = reasoning.split("Explain your reasoning")[0]
+    assert verdict_first.startswith(shared)
+    assert "Start your reply with exactly one word, yes or no" in verdict_first
+    assert VERDICT_MARKER not in verdict_first
+
+
+@pytest.mark.parametrize(
+    "tokens, expected",
+    [
+        (["Yes", "\n", "The build", " passed."], (True, 0)),
+        (["No", "\n", "Warnings", " remain."], (False, 0)),
+        (["The", " build", " passed."], (None, None)),
+    ],
+)
+def test_verdict_first_reads_the_first_word(tokens: list[str], expected: tuple) -> None:
+    """A verdict-first answer's verdict is its first word, wherever yes or no appears later."""
+    assert find_verdict(tokens, AnswerFormat.VERDICT_FIRST) == expected
+
+
+def test_default_formats_are_the_first_pilots() -> None:
+    """Without --formats the runner keeps to one-word and reasoning answers."""
+    assert ORIGINAL_FORMATS == [AnswerFormat.ONE_WORD, AnswerFormat.REASONING]

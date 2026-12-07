@@ -373,6 +373,16 @@ class Load(str, Enum):
     HIGH = "high"
     """Like varied, but 10 of the 15 background workers sent without pause, keeping 10 to 15 running."""
 
+    CONSTANT = "constant"
+    """Like high, but all 15 background workers sent without pause, keeping 15 on the server.
+
+    Fewer than 15 produce output while a new background request reads its prompt.
+    """
+
+
+# The loads whose replays are streamed and recorded with a timeline of the background requests.
+TIMELINE_LOADS = (Load.HIGH, Load.CONSTANT)
+
 
 class AnswerFormat(str, Enum):
     """How a pilot replay asked the model to answer."""
@@ -382,6 +392,9 @@ class AnswerFormat(str, Enum):
 
     REASONING = "reasoning"
     """A short explanation, then a fixed final line giving the verdict."""
+
+    VERDICT_FIRST = "verdict_first"
+    """The verdict, yes or no, as the first word, then a short explanation."""
 
 
 class BackgroundSpan(StrictModel):
@@ -396,6 +409,13 @@ class BackgroundSpan(StrictModel):
     finished_ms: float = Field(description="When it finished.")
     prompt_tokens: int = Field(ge=0, description="Its prompt tokens, as the server reported them.")
     completion_tokens: int = Field(ge=0, description="Its generated tokens, as the server reported them.")
+
+
+class TokenAlternative(StrictModel):
+    """One of the most likely tokens at one position of an answer, as the server reported it."""
+
+    token: str = Field(description="The token's text.")
+    logprob: float = Field(le=0, description="Its log-probability at that position.")
 
 
 class PilotRecord(StrictModel):
@@ -442,7 +462,7 @@ class PilotRecord(StrictModel):
     completion_tokens: int = Field(ge=0, description="Generated tokens of the replay's request.")
     latency_ms: float = Field(ge=0, description="Wall-clock time of the replay's request, in milliseconds.")
 
-    # Timeline, recorded under the high load.
+    # Timeline, recorded under the high and constant loads.
     token_times_ms: list[float] | None = Field(
         default=None,
         description="Arrival time of each answer token, in milliseconds after the request was sent. "
@@ -451,6 +471,11 @@ class PilotRecord(StrictModel):
     background_timeline: list[BackgroundSpan] | None = Field(
         default=None,
         description="Every background request that was on the server at some point during the answer.",
+    )
+    token_alternatives: list[list[TokenAlternative]] | None = Field(
+        default=None,
+        description="The most likely tokens at each answer token, most likely first. "
+        "Filled in when the run kept them.",
     )
 
     run: RunMetadata
@@ -472,13 +497,15 @@ class PilotRecord(StrictModel):
             problems.append("a sequential replay has no background requests")
         if self.load == Load.MIXED and self.background_requests == 0:
             problems.append("a mixed-load replay must have had background requests in flight")
-        if self.load == Load.HIGH and self.background_timeline is None:
-            problems.append("a high-load replay has a background timeline")
-        if self.load != Load.HIGH and (
+        if self.load in TIMELINE_LOADS and self.background_timeline is None:
+            problems.append(f"a {self.load.value}-load replay has a background timeline")
+        if self.load not in TIMELINE_LOADS and (
             self.background_timeline is not None or self.token_times_ms is not None
         ):
-            problems.append("only a high-load replay has a timeline")
+            problems.append("only a high-load or constant-load replay has a timeline")
         if self.token_times_ms is not None and len(self.token_times_ms) != len(self.answer_tokens):
             problems.append("token_times_ms has one time for each of the answer_tokens")
+        if self.token_alternatives is not None and len(self.token_alternatives) != len(self.answer_tokens):
+            problems.append("token_alternatives has one list for each of the answer_tokens")
         raise_if_problems(problems)
         return self

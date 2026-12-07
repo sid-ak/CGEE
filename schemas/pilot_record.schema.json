@@ -4,7 +4,8 @@
       "description": "How a pilot replay asked the model to answer.",
       "enum": [
         "one_word",
-        "reasoning"
+        "reasoning",
+        "verdict_first"
       ],
       "title": "AnswerFormat",
       "type": "string"
@@ -57,7 +58,8 @@
         "sequential",
         "mixed",
         "varied",
-        "high"
+        "high",
+        "constant"
       ],
       "title": "Load",
       "type": "string"
@@ -121,6 +123,29 @@
         "temperature"
       ],
       "title": "RunMetadata",
+      "type": "object"
+    },
+    "TokenAlternative": {
+      "additionalProperties": false,
+      "description": "One of the most likely tokens at one position of an answer, as the server reported it.",
+      "properties": {
+        "logprob": {
+          "description": "Its log-probability at that position.",
+          "maximum": 0,
+          "title": "Logprob",
+          "type": "number"
+        },
+        "token": {
+          "description": "The token's text.",
+          "title": "Token",
+          "type": "string"
+        }
+      },
+      "required": [
+        "token",
+        "logprob"
+      ],
+      "title": "TokenAlternative",
       "type": "object"
     }
   },
@@ -239,6 +264,25 @@
       "pattern": "^[0-9a-f]{64}$",
       "title": "Snapshot Hash",
       "type": "string"
+    },
+    "token_alternatives": {
+      "anyOf": [
+        {
+          "items": {
+            "items": {
+              "$ref": "#/$defs/TokenAlternative"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The most likely tokens at each answer token, most likely first. Filled in when the run kept them.",
+      "title": "Token Alternatives"
     },
     "token_times_ms": {
       "anyOf": [

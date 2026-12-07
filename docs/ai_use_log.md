@@ -274,3 +274,67 @@ Checks:
 - A trial of 3 replays per format into a scratch folder and log, before the run, showed that background requests still running at the end of an answer had no counts. Records are now built once the traffic stops.
 - Regenerating the two earlier results files added the environment section and changed nothing else.
 - Both runs are logged with commit `0fb073c` and no uncommitted changes. `uv run python -m cgee.probe 10` on the restored pinned server printed `distinct results across 10 runs: 1`, with the reference logprob.
+
+### T06.7 ([#94](https://github.com/sid-ak/CGEE/issues/94))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- At the researcher's request for one more run "at 15 requests always", created T06.7, wrote ADR 0009 and committed it with the code before any call. The design, build-warnings in both formats at 200 replays, followed ADR 0008 so that the two runs differ only in the load.
+- Added a constant load, in which all 15 background workers send without pause, with the high load's streaming and timeline. The loads that record a timeline are now one shared constant used by the runner and the record format.
+- Ran the 2 constant-load cells (400 replays) after the researcher started the VM, and ran the analysis.
+- The researcher had meant 15 requests producing output throughout, not 15 on the server. Checked against the one-word cell's timelines: all 15 were on the server at every send, and all 15 were producing at 71 of 200. Reported this, with a design that would hold 15 producing for a whole answer. The run finished before the researcher chose whether to stop it, and is kept as recorded under ADR 0009.
+- Added the constant-load run to the Milestone 1.5 explanation.
+
+Checks:
+
+- `uv run pytest`: 133 tests passed. Breaking the constant load's pauses, and leaving it out of the loads that run under background traffic, were each caught.
+- Regenerating the four results files changed nothing.
+- Both runs are logged with commit `63db68f` and no uncommitted changes. The VM was stopped before the pinned server was restored, so it must be restored and probed when the VM next starts.
+
+### T06.8 ([#96](https://github.com/sid-ak/CGEE/issues/96))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Showed the researcher that not every build-warnings flip came from the comma: the 87 no answers of the high and constant runs were locked in at six different one-word swaps. Their verdict probabilities were lower than the yes answers' but often as high, and the records kept no per-token alternatives to measure the swaps.
+- The researcher narrowed the study to reasoning answers under the high and constant loads, chose all 8 pilot edges at 200 replays, and then two stages with a 0 to 1 second gap to cut the run from about 4.5 to about 1.25 hours.
+- Created T06.8, wrote ADR 0010 and committed it with the code before any call. The runner gained answer-format selection, a replay gap, kept token alternatives and a top-up stage; the analysis gained merged stages, a report pooling a run's own loads, lock-in points with the margin there, and verdict probabilities by route.
+- Merged PR #95 into `dev` at the researcher's request, after checking the claim its review flagged.
+- Ran a 3-replay trial into a scratch folder, which confirmed that the first kept alternative is always the chosen token. Ran review-approve and build-warnings, then stopped the run at the researcher's request before the other 6 edges. The stopped cell is logged as failed with no records kept.
+- Found in the kept alternatives that every lock-in point is an exact tie or a one- or two-step gap of 0.125 in log-probability between two tokens, and reported the bfloat16 reading of it as unverified.
+- Restored the pinned server and added the run to the Milestone 1.5 explanation.
+
+Checks:
+
+- `uv run pytest`: 147 tests passed. Twelve deliberate breakages were each caught, among them a top-up that never or always runs, a stage numbered from 0 or seeded as the first stage, an ignored replay gap, stages merged without checking their indices, a lock-in found one token early, a rival gap with its sign flipped, and the first-call folder pooled in.
+- Regenerating the four earlier results files changed nothing.
+- Every completed run is logged with commit `1ab25b3` and no uncommitted changes. `uv run python -m cgee.probe 10` on the restored pinned server printed `distinct results across 10 runs: 1`, with the reference logprob.
+
+### T06.9 ([#98](https://github.com/sid-ak/CGEE/issues/98))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Explained the reasoning-under-load results in plain terms, showed that no pilot probability is exactly 0 or 1 and that ADR 0006 set the 0.3 to 0.7 test alongside the proposal's 0.1 to 0.9 band rather than narrowing it, and that build-warnings' one-word answers never flipped.
+- At the researcher's request, designed a verdict-first run: build-warnings, constant load, the verdict as the reply's first word and the reasoning after it, 50 replays at the researcher's choice.
+- Fixed the three notes of PR #97's review on its branch, each with a test that fails without the fix, then merged PR #97 into `dev` under the researcher's standing permission.
+- Created T06.9, wrote ADR 0011 and committed it with the code before any call. Added the verdict-first format, kept the runner's default formats to one-word and reasoning, and added the gap between yes and no at the verdict token to the analysis.
+- Ran a 3-replay trial into a scratch folder, the quiet-server first call and the 50 constant-load replays, ran the analysis, read the answer by hand, restored the pinned server, and added the run to the Milestone 1.5 explanation.
+
+Checks:
+
+- `uv run pytest`: 157 tests passed. Eight deliberate breakages were each caught: the three review fixes undone, the verdict-first question or verdict read as the reasoning format's, the default formats widened, a weaker spelling overwriting the best one, and the wrong step size.
+- Regenerating the five earlier results files changed only the reasoning-under-load results, which gained the verdict-gap section.
+- Both runs are logged with commit `f63937e` and no uncommitted changes. `uv run python -m cgee.probe 10` on the restored pinned server printed `distinct results across 10 runs: 1`, with the reference logprob.
+
+### T06.10 ([#100](https://github.com/sid-ak/CGEE/issues/100))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Explained to the researcher how the experiments bear on CGEE: the verdict token's probability misses the flips, flips are locked in at tied or near-tied tokens mid-reasoning, ties are always broken the same way at a given position, and a deterministic server makes a fragile answer repeatable without making it well founded. Listed where the study had drifted from the proposal.
+- Fixed PR #99's review finding and merged it into `dev` at the researcher's request.
+- At the researcher's request, moved ADRs 0006 to 0011 to `docs/experiments/` as Experiments 1 to 6. Each keeps its plan as registered, with headings moved one level down, below a new results section and the commit that registered it. The decision records are again ADRs 0001 to 0005. The per-run results moved from the Milestone 1.5 explanation to the experiments, and every reference was repointed.
+- Wrote the Proposal Drift page and the Per-Edge Fragility Gate page, following the researcher's direction: the serving condition is recorded as pinned at first and evolved through the experiments, whether build-warnings enters the corpus depends on the quality of real edge conditions, which in Attractor-style pipelines are mostly if/else checks, and the gate is described in full on its own page only.
+
+Checks:
+
+- `uv run --group docs zensical build --strict`: builds. Every in-page link anchor was checked against the built site.
+- `git diff -M --stat` shows each experiment as a rename of its ADR, and each plan section's text unchanged apart from its heading level.

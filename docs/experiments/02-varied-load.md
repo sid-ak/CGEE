@@ -1,10 +1,19 @@
-# 0007. Follow-Up Pilot: Varying Server Load
+# Experiment 2: Varied Load
 
-- Status: Accepted
-- Date: 2026-12-05
 - Task: T06.5 (#90)
+- Plan: registered in commit `030081d`, before any of its calls, and kept below as written
+- Results: [`analysis/pilot_varied/results.md`](../../analysis/pilot_varied/results.md), generated from `data/pilot_varied/`
+- Former number: ADR 0007
 
-## Context
+## Results
+
+480 replays with 1 to 15 background requests running. Within the varied cells the outcome stays C: build-warnings with reasoning answers gave no twice in 30, below 3 in 30. Pooled across all loads the same edge gave no 32 times in 90, a meaningful flip from a first call at 0.9933, outside 0.3 to 0.7: outcome B.
+
+The varied load also produced variation the regular mixed load had hidden. Most reasoning cells diverge within the cell, between tokens 7 and 52, and one-word cells have up to 10 distinct probabilities.
+
+## Plan
+
+### Context
 
 The reproduction pilot (ADR 0006) ended in outcome C: in none of its 32 cells did a single replay give a different answer from the other 29. ADR 0006 and that outcome stand as recorded.
 
@@ -23,7 +32,7 @@ The pilot's mixed condition was also more regular than real traffic:
 
 This follow-up was prompted by a result seen after the pilot ran. It is a separate decision with its own rules, fixed before any of its calls, and it does not change how ADR 0006's outcome is read.
 
-## Options considered
+### Options considered
 
 How to vary the load:
 
@@ -35,11 +44,11 @@ How to count flips:
 - Within each load condition only, as ADR 0006 does.
 - Also across load conditions: pool every replay of one edge and format, whatever the load, because a caller sees all of them.
 
-## Decision
+### Decision
 
 Run a follow-up pilot under a third load level, `varied`, and apply ADR 0006's rules both to the varied cells and to pooled cells. Everything not stated here is as in ADR 0006.
 
-### Varied load
+#### Varied load
 
 - 15 background workers start at the beginning of a cell and run until its last replay has returned.
 - Each worker waits a random idle gap of 0 to 3 seconds before each background request, so the number in flight rises and falls.
@@ -48,21 +57,21 @@ Run a follow-up pilot under a third load level, `varied`, and apply ADR 0006's r
 - Each record states how many background requests were in flight when its request was sent.
 - Every random draw comes from a generator seeded by the cell, so the sequence of gaps and lengths repeats when the pilot is run again. The batch composition at each step still depends on timing, which is the condition under test.
 
-### Edges, formats and size
+#### Edges, formats and size
 
 - The 8 edges of ADR 0006's run, with the closeness classes their screening gave them.
 - Both answer formats, `one_word` and `reasoning`.
 - 8 edges × 2 formats × 30 replays: 16 cells, 480 calls, on the same temporary server (`configs/pilot_server.yaml`).
 
-### First-call probability
+#### First-call probability
 
 The first-call P(yes) of an edge and format is replay 0 of ADR 0006's sequential cell for that edge and format. Sequential replays were identical in every cell, so they are not run again.
 
-### Pooled cells
+#### Pooled cells
 
 A pooled cell holds every replay of one edge and format across all three loads: the sequential and mixed cells of ADR 0006 and the varied cell of this pilot, 90 replays. Its flip rate and minority answers are computed as for any cell. A meaningful flip in a pooled cell is a minority share of at least 10%, which is ADR 0006's 3 in 30, scaled to the pooled count.
 
-### Decision rules
+#### Decision rules
 
 ADR 0006's rules (outcome C first, then the predicts test that separates A from B) are applied twice, and both outcomes are reported:
 
@@ -71,17 +80,17 @@ ADR 0006's rules (outcome C first, then the predicts test that separates A from 
 
 The pooled outcome is the primary result, because it matches what a pipeline on a shared server would see.
 
-### Pilot 1 under the pooled view
+#### Pilot 1 under the pooled view
 
 Pooling ADR 0006's sequential and mixed cells alone already gives the build-warnings edge, with reasoning answers, 30 minority answers in 60. That is a meaningful flip on a close-call edge, with a first-call P(yes) of 0.9933, outside the predicted range. This is recorded as an observation made after the run, and it is the reason the pooled measure exists. It is not a pre-registered result. This follow-up is where the pooled measure is fixed before the data.
 
-### Records
+#### Records
 
 - Records go to `data/pilot_varied/`, in the pilot record format, with the load value `varied`. Adding the value leaves every existing pilot record valid, so the format stays at version 1.
 - Results go to `analysis/pilot_varied/results.md`, written by `cgee.pilot_analysis`.
 - Every run is logged in `data/run_log.jsonl` (ADR 0005).
 
-## Consequences
+### Consequences
 
 - The pilot runner keeps ADR 0006's mixed procedure unchanged, so the first pilot can still be reproduced, and adds the varied procedure beside it.
 - The analysis gains options for the data folder, the folder that supplies first-call probabilities, and the cells the rules apply to. Its defaults still regenerate the first pilot's results unchanged.
