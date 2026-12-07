@@ -55,6 +55,7 @@ nav:
   - Requirements: docs/requirements.md
   - Usage Guide: docs/usage.md
   - Evaluation Protocol: docs/protocol_v1.md
+  - Gate Fitting Rules: docs/gate_fitting.md
   - Research:
       - Research Proposal: docs/research/proposal.md
       - Proposal Drift: docs/research/proposal-drift.md
