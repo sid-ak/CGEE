@@ -1,0 +1,18 @@
+{
+  "url": "https://factory.strongdm.ai/products/attractor",
+  "routing_points": [
+    {
+      "node": "Proceed Edge",
+      "edges": [
+        {"to": "", "label": "Proceed once a bottleneck is identified", "condition": ""}
+      ]
+    },
+    {
+      "node": "Judged Branch",
+      "edges": [
+        {"to": "", "label": "Take this edge if the copywriting standards have been met", "condition": ""},
+        {"to": "", "label": "Take this edge if we need to request an exception to the standards", "condition": ""}
+      ]
+    }
+  ]
+}

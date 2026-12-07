@@ -1,0 +1,1166 @@
+[
+  {
+    "class": "unstated",
+    "points": [
+      "TheFellow/fkyeah/example.dot:6:implement"
+    ],
+    "decisive_text": ""
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "TheFellow/fkyeah/example.dot:8:review"
+    ],
+    "decisive_text": "Did the script produce the expected greeting?"
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "TheFellow/fkyeah/examples/cedar_spec_port.dot:173:MergeReviewVerdict"
+    ],
+    "decisive_text": "Return success only if the current slice is solid and either the checklist is fully complete or the package is ready to advance cleanly.",
+    "yes": "outcome=success"
+  },
+  {
+    "class": "unstated",
+    "points": [
+      "TheFellow/fkyeah/examples/cedar_spec_port.dot:77:MergePlanReviews"
+    ],
+    "decisive_text": "",
+    "note": "Its retry and fail routes have no stated condition."
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "TheFellow/fkyeah/examples/consensus_task.dot:142:ReviewConsensus"
+    ],
+    "decisive_text": "Use success when ready to exit, retry when rework is required, fail when blocked.",
+    "yes": "outcome=success"
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "TheFellow/fkyeah/examples/consensus_task_parity.dot:155:ReviewConsensus"
+    ],
+    "decisive_text": "Use success only if all critical checks pass; use retry if fixes are needed; use fail only if blocked.",
+    "yes": "outcome=success"
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "TheFellow/fkyeah/examples/fix_sheets.dot:63:Verdict"
+    ],
+    "decisive_text": "",
+    "note": "Merges judges' verdicts by a stated rule."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "TheFellow/fkyeah/examples/igopher_parity.dot:75:Verdict"
+    ],
+    "decisive_text": "",
+    "note": "Merges judges' verdicts by a stated rule."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "TheFellow/fkyeah/examples/igopher_showcase.dot:63:Verdict"
+    ],
+    "decisive_text": "",
+    "note": "Merges judges' verdicts by a stated rule."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "TheFellow/fkyeah/examples/kitchensink_parity.dot:156:Verdict"
+    ],
+    "decisive_text": "",
+    "note": "Merges judges' verdicts by a stated rule."
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "TheFellow/fkyeah/examples/megaplan_quality.dot:329:FinalQualityGate"
+    ],
+    "decisive_text": "Return success if quality is high and actionable, retry if rework is required, fail if blocked.",
+    "yes": "outcome=success"
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "TheFellow/fkyeah/examples/sprint_exec.dot:162:ReviewAnalysis"
+    ],
+    "decisive_text": "Return success only if sprint is truly complete and checklist is satisfied.",
+    "yes": "outcome=success"
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "TheFellow/fkyeah/examples/stubs_cleanup.dot:56:Verdict"
+    ],
+    "decisive_text": "",
+    "note": "Merges judges' verdicts by a stated rule."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "TheFellow/fkyeah/examples/swiftui_parity_design.dot:120:Verdict"
+    ],
+    "decisive_text": "",
+    "note": "Merges judges' verdicts by a stated rule."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "TheFellow/fkyeah/examples/swiftui_parity_final.dot:120:Verdict"
+    ],
+    "decisive_text": "",
+    "note": "Merges judges' verdicts by a stated rule."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "TheFellow/fkyeah/examples/swiftui_parity_full.dot:152:Verdict"
+    ],
+    "decisive_text": "",
+    "note": "Merges judges' verdicts by a stated rule."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "az9713/attractor-software-factory/add-login.dot:11:test"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "az9713/attractor-software-factory/build-cli-tool.dot:11:test"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "az9713/attractor-software-factory/build-data-pipeline.dot:13:test"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "az9713/attractor-software-factory/build-rest-api.dot:11:test"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "az9713/attractor-software-factory/build-static-site-generator.dot:13:test"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the tests it runs pass."
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "brynary/attractor/pipelines/factory/implement.dot:20:validate"
+    ],
+    "decisive_text": "Return SUCCESS only if all acceptance criteria pass.",
+    "yes": "outcome=success"
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "brynary/attractor/pipelines/factory/sync.dot:11:detect"
+    ],
+    "decisive_text": "Set context.drift_found to true if any drift detected, false otherwise.",
+    "yes": "context.drift_found=true"
+  },
+  {
+    "class": "unstated",
+    "points": [
+      "campallison/attractor/pipelines/smoke-test.dot:14:implement"
+    ],
+    "decisive_text": ""
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "citadelgrad/pascals-discrete-attractor/docs/examples/epic-runner.dot:10:pick_task",
+      "citadelgrad/pascals-discrete-attractor/pipelines/attractor-5b8.dot:10:pick_task",
+      "citadelgrad/pascals-discrete-attractor/pipelines/attractor-e0n.dot:95:pick_task",
+      "citadelgrad/pascals-discrete-attractor/pipelines/attractor-kbu.dot:10:pick_task",
+      "citadelgrad/pascals-discrete-attractor/pipelines/attractor-qsb.dot:10:pick_task",
+      "citadelgrad/pascals-discrete-attractor/pipelines/attractor-s6a.dot:10:pick_task",
+      "citadelgrad/pascals-discrete-attractor/pipelines/build-beads-integration.dot:12:pick_task"
+    ],
+    "decisive_text": ""
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "citadelgrad/pascals-discrete-attractor/docs/examples/epic-runner.dot:121:check_remaining",
+      "citadelgrad/pascals-discrete-attractor/pipelines/attractor-5b8.dot:133:check_remaining",
+      "citadelgrad/pascals-discrete-attractor/pipelines/attractor-e0n.dot:199:check_remaining",
+      "citadelgrad/pascals-discrete-attractor/pipelines/attractor-kbu.dot:114:check_remaining",
+      "citadelgrad/pascals-discrete-attractor/pipelines/attractor-qsb.dot:114:check_remaining",
+      "citadelgrad/pascals-discrete-attractor/pipelines/attractor-s6a.dot:114:check_remaining",
+      "citadelgrad/pascals-discrete-attractor/pipelines/build-beads-integration.dot:178:check_remaining"
+    ],
+    "decisive_text": ""
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "citadelgrad/pascals-discrete-attractor/docs/examples/epic-runner.dot:79:verify",
+      "citadelgrad/pascals-discrete-attractor/pipelines/attractor-5b8.dot:92:verify",
+      "citadelgrad/pascals-discrete-attractor/pipelines/attractor-e0n.dot:160:verify",
+      "citadelgrad/pascals-discrete-attractor/pipelines/attractor-kbu.dot:75:verify",
+      "citadelgrad/pascals-discrete-attractor/pipelines/attractor-qsb.dot:75:verify",
+      "citadelgrad/pascals-discrete-attractor/pipelines/attractor-s6a.dot:75:verify",
+      "citadelgrad/pascals-discrete-attractor/pipelines/build-beads-integration.dot:121:verify",
+      "citadelgrad/pascals-discrete-attractor/templates/epic-runner.dot:71:verify"
+    ],
+    "decisive_text": "If everything looks good, respond with PASS on the last line.",
+    "yes": "preferred_label=PASS"
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "citadelgrad/pascals-discrete-attractor/pipelines/phase-1-spec.dot:100:verify_non_workflow"
+    ],
+    "decisive_text": "Emit PASS if all non-workflow tables are present and SELECT COUNT(*) runs without error on brands, scan_runs, and configured_models."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "citadelgrad/pascals-discrete-attractor/pipelines/phase-1-spec.dot:22:verify_types"
+    ],
+    "decisive_text": "Emit PASS if tsc exits with code 0 and no errors are printed."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "citadelgrad/pascals-discrete-attractor/pipelines/phase-1-spec.dot:51:verify_migration"
+    ],
+    "decisive_text": "Emit PASS if migration exits 0, all 7 tables exist, all legacy tables are gone, and non-workflow tables are intact."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "citadelgrad/pascals-discrete-attractor/pipelines/phase-1-spec.dot:80:verify_seed"
+    ],
+    "decisive_text": "Emit PASS if seed exits 0, row counts are correct, Q1-Q3 return expected values, and back-pointers are set."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "coreydaley/attractor/examples/branching.dot:11:gate"
+    ],
+    "decisive_text": ""
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "danshapiro/kilroy/demo/rogue/rogue-fast.dot:102:verify_fidelity"
+    ],
+    "decisive_text": "Report outcome=success if semantic review passes; otherwise report outcome=fail with failure_reason and details.",
+    "yes": "outcome=success"
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "danshapiro/kilroy/demo/rogue/rogue-fast.dot:113:review_consensus"
+    ],
+    "decisive_text": "If criteria are met and no critical gaps: outcome=success.",
+    "yes": "outcome=success"
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/demo/rogue/rogue-fast.dot:69:implement"
+    ],
+    "decisive_text": "outcome=success if build passes, outcome=fail with failure_reason, failure_class, and failure_signature otherwise."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/demo/solitaire/solitaire-fast.dot:120:check_data_structures",
+      "danshapiro/kilroy/research/refactor-test-vague.dot:120:check_data_structures"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/demo/solitaire/solitaire-fast.dot:174:check_game_logic",
+      "danshapiro/kilroy/research/refactor-test-vague.dot:174:check_game_logic"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/demo/solitaire/solitaire-fast.dot:231:check_terminal_ui",
+      "danshapiro/kilroy/research/refactor-test-vague.dot:231:check_terminal_ui"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/demo/solitaire/solitaire-fast.dot:284:check_integration",
+      "danshapiro/kilroy/research/refactor-test-vague.dot:284:check_integration"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "danshapiro/kilroy/demo/solitaire/solitaire-fast.dot:320:check_review",
+      "danshapiro/kilroy/research/refactor-test-vague.dot:320:check_review"
+    ],
+    "decisive_text": "outcome=success if the game is complete and playable per spec, outcome=fail with what's missing or broken.",
+    "yes": "outcome=success"
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/demo/solitaire/solitaire-fast.dot:74:check_setup",
+      "danshapiro/kilroy/research/refactor-test-vague.dot:74:check_setup"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "danshapiro/kilroy/demo/substack-spec-v01.dot:139:check_impl"
+    ],
+    "decisive_text": "All pass: status=success.",
+    "yes": "outcome=success",
+    "note": "Each acceptance check is judged against the specification before the pass or fail."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/demo/substack-spec-v01.dot:162:review_consensus"
+    ],
+    "decisive_text": "",
+    "note": "Merges two reviews by stated consensus rules."
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "danshapiro/kilroy/demo/substack-spec-v01.dot:177:postmortem"
+    ],
+    "decisive_text": "needs_toolchain: environment/bootstrap/toolchain issue detected (routes to check_toolchain)",
+    "yes": "outcome=needs_toolchain"
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "danshapiro/kilroy/docs/strongdm/dot specs/consensus_task.dot:110:ReviewConsensus"
+    ],
+    "decisive_text": "outcome=yes if PASS, outcome=retry if FAIL.",
+    "yes": "outcome=yes",
+    "note": "Told to reach consensus over the reviews, with no merge rule."
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "danshapiro/kilroy/docs/strongdm/dot specs/consensus_task.dot:19:CheckDoD"
+    ],
+    "decisive_text": "Write status.json with outcome=needs_dod if DOD is empty or just a placeholder, else outcome=has_dod if a real DOD was provided.",
+    "yes": "outcome=needs_dod"
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/docs/strongdm/dot specs/semport.dot:10:FetchUpstreamSonnet"
+    ],
+    "decisive_text": ""
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "danshapiro/kilroy/docs/strongdm/dot specs/semport.dot:20:AnalyzePlanSonnet"
+    ],
+    "decisive_text": "Decide if this change is relevant to our Go implementation or if it's Python-specific/docs-only/not-applicable.",
+    "yes": "outcome=port"
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "danshapiro/kilroy/docs/strongdm/dot specs/semport.dot:6:TestValidate"
+    ],
+    "decisive_text": "Use outcome=yes if all tests pass and changes are semantically correct; otherwise use outcome=retry with concrete failure details.",
+    "yes": "outcome=yes"
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:134:check_loader"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:172:check_imageproc"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:212:check_tracer_phase1"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:251:check_tracer_phase2"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:291:check_tracer_phase3"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:332:check_tracer_phase4"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:369:check_coordinates"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:408:check_tracer_main"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:445:check_metrics"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:492:check_tables"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:51:check_setup"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:530:check_assembler"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:567:check_writer"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:603:check_pipeline"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:643:check_validator"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:683:check_rasterizer"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:720:check_ssim"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:759:check_test_harness"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:795:check_cli_build"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:831:check_cli_rasterize"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:866:check_cli_validate"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:903:check_cli_test"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:91:check_types"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:945:check_integration"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "danshapiro/kilroy/research/green-test-complex.dot:973:check_review"
+    ],
+    "decisive_text": "outcome=success if complete and correct, outcome=fail with missing/broken items",
+    "yes": "outcome=success"
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-moderate.dot:130:check_types"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-moderate.dot:182:check_robotstxt"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-moderate.dot:231:check_checker"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-moderate.dot:281:check_extractor"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-moderate.dot:347:check_crawler"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-moderate.dot:403:check_report"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-moderate.dot:460:check_cli"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-moderate.dot:506:check_integration"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "danshapiro/kilroy/research/green-test-moderate.dot:549:check_review"
+    ],
+    "decisive_text": "outcome=success if complete and working, outcome=fail with specific issues that need fixing",
+    "yes": "outcome=success"
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-moderate.dot:81:check_setup"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "danshapiro/kilroy/research/green-test-vague.dot:162:check_game_logic"
+    ],
+    "decisive_text": "outcome=success if ALL pass with good coverage, outcome=fail with details",
+    "yes": "outcome=success",
+    "note": "'Good coverage' has no threshold."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-vague.dot:216:check_ui_render"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-vague.dot:278:check_ui_input"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-vague.dot:334:check_persistence"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-vague.dot:393:check_integration"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "danshapiro/kilroy/research/green-test-vague.dot:431:check_review"
+    ],
+    "decisive_text": "outcome=success if COMPLETE per spec, outcome=fail with specific missing items",
+    "yes": "outcome=success"
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-vague.dot:52:check_setup"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/green-test-vague.dot:99:check_core_types"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-complex.dot:137:check_tracer"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-complex.dot:175:check_metrics"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-complex.dot:221:check_tables"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-complex.dot:267:check_writer"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-complex.dot:308:check_validator"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-complex.dot:349:check_rasterizer"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-complex.dot:393:check_cli"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-complex.dot:442:check_test_harness"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-complex.dot:484:check_integration"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-complex.dot:519:check_review"
+    ],
+    "decisive_text": "outcome=success if complete and spec-compliant, outcome=fail with specific missing/incorrect features otherwise",
+    "yes": "outcome=success"
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-complex.dot:51:check_setup"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-complex.dot:91:check_loader"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-moderate.dot:126:check_crawler"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-moderate.dot:169:check_robots"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-moderate.dot:215:check_checker"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-moderate.dot:259:check_formatter"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-moderate.dot:299:check_cli"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-moderate.dot:338:check_integration"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-moderate.dot:366:check_review"
+    ],
+    "decisive_text": "outcome=success if complete and correct, outcome=fail with what's missing or broken",
+    "yes": "outcome=success"
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "danshapiro/kilroy/research/refactor-test-moderate.dot:78:check_setup"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the build and tests it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "jhugman/attractor-pi-dev/docs/specs/examples/branching.dot:11:gate"
+    ],
+    "decisive_text": ""
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "jhugman/attractor-pi-dev/examples/ralph-wiggum/pipeline.dot:24:check"
+    ],
+    "decisive_text": ""
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "jmccarthy/attractor-c/spec-dod-multimodel.dot:357:triage_merge",
+      "jmccarthy/attractor-c/spec-dod.dot:91:triage"
+    ],
+    "decisive_text": "If total_failing == 0 or verdict == \"only_deferred\", set preferred_next_label to \"Done\".",
+    "yes": "preferred_label=Done"
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "jmccarthy/attractor-c/spec-dod-multimodel.dot:452:review_codex"
+    ],
+    "decisive_text": "If issues_found contains any critical items, set preferred_next_label to \"More fixes needed\".",
+    "yes": "preferred_label=More fixes needed"
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "jmccarthy/attractor-c/spec-dod-multimodel.dot:565:final_consensus"
+    ],
+    "decisive_text": "If remaining_total == 0 (ignoring DEFERRED items), set preferred_next_label to \"Complete\".",
+    "note": "Merges two audits by stated rules."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "jmccarthy/attractor-c/spec-dod.dot:120:fix_batch"
+    ],
+    "decisive_text": "If remaining_implementable > 0, set preferred_next_label to \"More fixes needed\"."
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "jmccarthy/attractor-c/spec-dod.dot:184:final_audit"
+    ],
+    "decisive_text": "If remaining_total == 0 (ignoring DEFERRED items), set preferred_next_label to \"Complete\".",
+    "yes": "preferred_label=Complete"
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "johnnyhchen/soulcaster/dotfiles/ai-manga-pipeline.dot:1138:decide_corrected_pages_coverage"
+    ],
+    "decisive_text": ""
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "johnnyhchen/soulcaster/dotfiles/ai-manga-pipeline.dot:846:decide_draft_pages_coverage"
+    ],
+    "decisive_text": ""
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "johnnyhchen/soulcaster/dotfiles/ai-manga-pipeline.dot:995:decide_draft_pages_redo_coverage"
+    ],
+    "decisive_text": ""
+  },
+  {
+    "class": "out of scope",
+    "points": [
+      "johnnyhchen/soulcaster/dotfiles/consistent-story-sequence.dot:32:audit_frame_01"
+    ],
+    "decisive_text": "Approve only if Mina Vale is clearly the same person and still has all immutable traits from the identity bible:"
+  },
+  {
+    "class": "out of scope",
+    "points": [
+      "johnnyhchen/soulcaster/dotfiles/consistent-story-sequence.dot:51:audit_frame_02"
+    ],
+    "decisive_text": "Approve only if frame 2 preserves Mina Vale's identity and wardrobe from both the anchor sheet and frame 1."
+  },
+  {
+    "class": "out of scope",
+    "points": [
+      "johnnyhchen/soulcaster/dotfiles/consistent-story-sequence.dot:70:audit_frame_03"
+    ],
+    "decisive_text": "Approve only if frame 3 still depicts Mina Vale with the same identity and wardrobe established by the anchor sheet and prior frames."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "johnnyhchen/soulcaster/dotfiles/dtu-teams.dot:274:validate"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the tests and checks it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "johnnyhchen/soulcaster/dotfiles/project-cli-task-tracker.dot:176:validate"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the tests and checks it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "johnnyhchen/soulcaster/dotfiles/project-http-load-tester.dot:177:validate"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the tests and checks it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "johnnyhchen/soulcaster/dotfiles/project-markdown-static-site.dot:168:validate"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the tests and checks it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "johnnyhchen/soulcaster/dotfiles/reference-run.dot:202:validate"
+    ],
+    "decisive_text": "",
+    "note": "Routes on whether the tests and checks it runs pass."
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "strongdm/attractor/attractor-spec.md:285:gate"
+    ],
+    "decisive_text": ""
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "strongdm/attractorbench/specs/attractor-spec.md:282:gate"
+    ],
+    "decisive_text": ""
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "strongdm/product-page:1:Proceed Edge"
+    ],
+    "decisive_text": "Proceed once a bottleneck is identified",
+    "yes": "Proceed once a bottleneck is identified"
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "strongdm/product-page:2:Judged Branch"
+    ],
+    "decisive_text": "Take this edge if the copywriting standards have been met",
+    "yes": "Take this edge if the copywriting standards have been met"
+  },
+  {
+    "class": "out of scope",
+    "points": [
+      "tgoodwin/tractor/examples/haiku_feedback.dot:22:codex_gate",
+      "tgoodwin/tractor/examples/haiku_feedback_budget.dot:28:codex_gate"
+    ],
+    "decisive_text": "Evaluate this haiku for imagery and meter:"
+  },
+  {
+    "class": "out of scope",
+    "points": [
+      "tgoodwin/tractor/examples/haiku_feedback.dot:38:gemini_gate",
+      "tgoodwin/tractor/examples/haiku_feedback_budget.dot:46:gemini_gate"
+    ],
+    "decisive_text": "Evaluate this haiku for meter and continuity:"
+  },
+  {
+    "class": "predicate-like",
+    "points": [
+      "tgoodwin/tractor/examples/plan_probe.dot:6:ask_claude"
+    ],
+    "decisive_text": ""
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "tgoodwin/tractor/pipelines/01-architecture-audit-fixes.dot:105:gate_streaming",
+      "tgoodwin/tractor/pipelines/02-architecture-audit-fixes-small.dot:101:gate_streaming"
+    ],
+    "decisive_text": "reject only on material issues.",
+    "yes": "context.review_streaming.last_output contains \"VERDICT: reject\""
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "tgoodwin/tractor/pipelines/01-architecture-audit-fixes.dot:129:gate_supervision",
+      "tgoodwin/tractor/pipelines/02-architecture-audit-fixes-small.dot:124:gate_supervision"
+    ],
+    "decisive_text": "Reject only on material issues (Pareto-optimal).",
+    "yes": "context.review_supervision.last_output contains \"VERDICT: reject\""
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "tgoodwin/tractor/pipelines/01-architecture-audit-fixes.dot:153:gate_cost",
+      "tgoodwin/tractor/pipelines/02-architecture-audit-fixes-small.dot:147:gate_cost"
+    ],
+    "decisive_text": "Reject only on material issues.",
+    "yes": "context.review_cost.last_output contains \"VERDICT: reject\""
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "tgoodwin/tractor/pipelines/01-architecture-audit-fixes.dot:173:gate_frontier",
+      "tgoodwin/tractor/pipelines/02-architecture-audit-fixes-small.dot:166:gate_frontier"
+    ],
+    "decisive_text": "Reject only on material issues.",
+    "yes": "context.review_frontier.last_output contains \"VERDICT: reject\""
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "tgoodwin/tractor/pipelines/01-architecture-audit-fixes.dot:193:gate_parallel",
+      "tgoodwin/tractor/pipelines/02-architecture-audit-fixes-small.dot:185:gate_parallel"
+    ],
+    "decisive_text": "Reject only on material issues.",
+    "yes": "context.review_parallel.last_output contains \"VERDICT: reject\""
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "tgoodwin/tractor/pipelines/01-architecture-audit-fixes.dot:244:final_gate",
+      "tgoodwin/tractor/pipelines/02-architecture-audit-fixes-small.dot:234:final_gate"
+    ],
+    "decisive_text": "Reject if ANY completeness item is FAIL, OR if any must-fix idiomatic finding survived, OR if multiple should-fix findings cluster in one module/area.",
+    "yes": "context.final_consolidate.last_output contains \"VERDICT: reject\""
+  },
+  {
+    "class": "judgment",
+    "points": [
+      "tgoodwin/tractor/pipelines/01-architecture-audit-fixes.dot:81:gate_critical",
+      "tgoodwin/tractor/pipelines/02-architecture-audit-fixes-small.dot:78:gate_critical"
+    ],
+    "decisive_text": "REJECT only on issues that materially affect correctness, completeness, or quality.",
+    "yes": "context.review_critical.last_output contains \"VERDICT: reject\""
+  }
+]

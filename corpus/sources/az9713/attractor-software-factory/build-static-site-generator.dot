@@ -1,0 +1,22 @@
+digraph BuildStaticSiteGenerator {
+    graph [goal="Build a minimal static site generator that converts Markdown files into a themed HTML website with navigation, syntax highlighting, and a table of contents"]
+
+    start     [shape=Mdiamond]
+    exit      [shape=Msquare]
+    design    [shape=box, thread_id="main",
+               prompt="Design a minimal static site generator in Python. It should: 1) Scan a content/ directory for .md files, 2) Parse Markdown to HTML (headings, paragraphs, lists, bold, italic, code blocks, links, images, blockquotes, horizontal rules), 3) Apply an HTML template with navigation sidebar, breadcrumbs, and auto-generated table of contents, 4) Support front matter (title, date, order) in YAML-like format at the top of each .md file, 5) Generate syntax-highlighted code blocks using CSS classes (no JS), 6) Copy static/ assets to the output, 7) Generate an index page listing all pages sorted by order/date. Use only the Python standard library. Plan the architecture: $goal"]
+    scaffold  [shape=box, thread_id="main",
+               prompt="Create the sample content for testing. Create: content/index.md (welcome page), content/getting-started.md (setup guide with code examples in Python and bash), content/api-reference.md (API docs with tables and code blocks), content/changelog.md (version history with lists), and static/logo.svg (a simple SVG logo). Each .md file should have front matter with title, date, and order fields. Include diverse Markdown features across the files."]
+    implement [shape=box, thread_id="main",
+               prompt="Implement the static site generator based on your design. Create: ssg.py (main CLI entry point), parser.py (Markdown parser — implement from scratch, not regex-only), template.py (HTML template engine with navigation and TOC), and theme.css (clean documentation theme with syntax highlighting colors, responsive layout, dark/light mode via prefers-color-scheme). Run it against the content/ directory and output to build/.",
+               goal_gate=true]
+    test      [shape=box, thread_id="main",
+               prompt="Create test_ssg.py to verify the static site generator. Test Markdown parsing (all supported elements), front matter extraction, TOC generation, navigation ordering, and output file structure. Run the tests and fix any failures."]
+    review    [shape=hexagon, label="Review Generator"]
+
+    start -> design -> scaffold -> implement -> test
+    test -> review    [condition="outcome=success"]
+    test -> implement [condition="outcome=fail"]
+    review -> exit    [label="[A] Approve"]
+    review -> implement [label="[F] Fix"]
+}

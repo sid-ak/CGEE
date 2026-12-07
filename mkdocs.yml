@@ -14,11 +14,13 @@ edit_uri: edit/main/
 docs_dir: .
 site_dir: site
 
-# Files under the repository root that are not published: the local working notes and the
-# build output itself. Hidden folders (.venv, .github) are skipped by default.
+# Files under the repository root that are not published: the local working notes, the build
+# output itself, and the copies of the corpus sources, whose own links point to files not copied.
+# The sources' README and pin list stay published. Hidden folders (.venv, .github) are skipped by default.
 exclude_docs: |
   /local/
   /site/
+  /corpus/sources/*/
 
 theme:
   name: material
@@ -85,7 +87,11 @@ nav:
   - Data and Code:
       - Schemas: schemas/README.md
       - Configurations: configs/README.md
-      - Corpus: corpus/README.md
+      - Corpus:
+          - Overview: corpus/README.md
+          - Selection Criteria: corpus/selection-criteria.md
+          - Inventory: corpus/inventory.md
+          - Sources: corpus/sources/README.md
       - Data: data/README.md
       - Analysis: analysis/README.md
       - Scripts: scripts/README.md
