@@ -817,12 +817,10 @@ def verdict_probability_table(cells: dict) -> list[str]:
             route = outcome(record)
             if route not in by_route:
                 by_route[route] = []
-            if record.yes_probability is None:
+            probability = record.deciding_probability()
+            if probability is None:
                 continue
-            if record.verdict:
-                by_route[route].append(record.yes_probability)
-            else:
-                by_route[route].append(1 - record.yes_probability)
+            by_route[route].append(probability)
         for route in sorted(by_route):
             probabilities = by_route[route]
             count = 0
