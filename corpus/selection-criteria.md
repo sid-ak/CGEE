@@ -25,7 +25,11 @@ Each kept repository is pinned to one commit. The files read are:
 - Pipeline graphs: `.dot` and `.gv` files, and the DOT blocks in the specification's Markdown.
 - The prompt files those graphs reference with `@path`.
 
-Tests, test fixtures and conformance suites are left out. They exercise a parser or an engine, not a pipeline anyone runs.
+Left out, because none of them is a pipeline anyone runs:
+
+- Tests, test fixtures and conformance suites, which exercise a parser or an engine.
+- Templates whose nodes are placeholders with no prompt.
+- Drawings in DOT that are not pipelines, such as a map of an app's screens.
 
 ## Routing Points
 
@@ -38,7 +42,7 @@ Every routing point is recorded with how its route is chosen:
 
 - Person: a human gate, a hexagon node or a `wait.human` handler.
 - Tool: the deciding node is a tool or another non-model handler, such as a parallelogram or a node with a `tool_command`.
-- State: the conditions test values that the deciding node does not set, such as a retry counter or a value an earlier node wrote.
+- State: the engine evaluates a condition on values the deciding node does not set, such as a retry counter, a value an earlier node wrote, or a `conditional` handler's own condition.
 - Model: a model's output chooses the route, through its status, its preferred label or a context value its prompt tells it to set.
 
 ## Classes of Model-Decided Conditions
@@ -48,13 +52,14 @@ Each model-decided routing point is read by hand and given one class:
 - Judgment: deciding requires weighing the pipeline state against a natural-language criterion that no command settles, such as "if everything looks good".
 - Predicate-like: the decision rests on a fact a typed check could test, such as an exit code, tests passing, a count, a comparison, a value present in some output, or a fixed rule for merging other verdicts, such as "all must PASS" or a majority vote.
 - Out of scope: a judgment over content that is not software work, such as an image or a poem.
+- Unstated: the prompt states no condition for its routes, so the model's own sense of whether its task went well chooses.
 
-The class follows the decisive text: the sentence that states when the route is taken. Two cases are settled in advance:
+The decisive text is the sentence that states when a route is taken. The class follows what that route rests on: the facts the decisive text refers to, and how the prompt tells the model to establish them. Two cases are settled in advance:
 
 - A checklist read by a model is predicate-like when the decisive text reduces it to every listed check passing and the checks are commands or their results.
 - A node that merges other verdicts is predicate-like when it is given a merge rule, and a judgment when it is only told to reach or synthesize a verdict.
 
-Routing points with the same decisive text in the same repository are one condition, such as one template instantiated for several targets or one graph copied into several files. A condition is in scope when it judges software work: code, tests, builds, specifications, plans, documentation or reviews of them.
+Routing points in the same repository whose prompts state the same criterion, apart from the files or targets they name, are one condition, such as one template instantiated for several targets or one graph copied into several files. A condition is in scope when it judges software work: code, tests, builds, specifications, plans, documentation or reviews of them.
 
 The share of model-decided conditions that are predicate-like is a finding of the harvest, and bears on the predicate-hardened policy (P3) and expressiveness coverage.
 
@@ -65,7 +70,7 @@ A condition is a corpus candidate when:
 - It is a judgment and in scope.
 - It is not a pilot edge. The pilot's review-approve edge is a human gate and the build-warnings edge is seeded, so neither is harvested.
 
-Each candidate is asked as a yes-or-no question. Yes is the route that moves the pipeline past the deciding node, such as success, approve, done or proceed. Every other route is no.
+Each candidate is asked as a yes-or-no question. Yes is the route its decisive text states the condition for, and where the text states conditions for more than one route, the first route it names. Every other route is no.
 
 The corpus takes every candidate when there are 12 or fewer. When there are more, 12 are drawn with Python's `random.Random(0)`, so that no source dominates:
 
