@@ -369,14 +369,24 @@ def report(
     for _edge_id, load in branches:
         if load not in loads:
             loads.append(load)
+    if fragile and not loads:
+        raise ValueError(
+            f"{branches_dir} holds no branches of first answers asked under the {source_load.value} load"
+        )
     for load in loads:
         flags = {}
         lines += ["", f"## Branches under the {load.value} load", ""]
         header = "| Edge | First verdict | Near-ties branched | Branches to the opposite verdict |"
         lines += [header, "| --- | --- | --- | --- |"]
-        for (edge_id, branch_load), records in sorted(branches.items(), key=branch_key):
-            if branch_load != load:
-                continue
+        # Every edge branched under this load, and every edge known to flip: one whose first answer had
+        # nothing to branch has no records and is never flagged. Reading its first answer refuses an
+        # edge identifier the records do not hold.
+        edge_ids = set(fragile)
+        for edge_id, branch_load in branches:
+            if branch_load == load:
+                edge_ids.add(edge_id)
+        for edge_id in sorted(edge_ids):
+            records = branches.get((edge_id, load), [])
             first_verdict = first_answer(records_dir, edge_id, source_load).calls[0].verdict
             opposite = 0
             for record in records:
@@ -387,18 +397,6 @@ def report(
             for gap in REPORT_GAPS:
                 for limit in REPORT_LIMITS:
                     edge_flags[(gap, limit)] = is_flagged(first_verdict, records, gap, limit)
-            flags[edge_id] = edge_flags
-        for edge_id in fragile:
-            if edge_id in flags:
-                continue
-            # An edge known to flip whose first answer had nothing to branch is never flagged. Reading
-            # its first answer refuses an edge identifier the records do not hold.
-            first_verdict = first_answer(records_dir, edge_id, source_load).calls[0].verdict
-            lines.append(f"| {edge_id} | {first_verdict} | 0 | 0 |")
-            edge_flags = {}
-            for gap in REPORT_GAPS:
-                for limit in REPORT_LIMITS:
-                    edge_flags[(gap, limit)] = False
             flags[edge_id] = edge_flags
         lines += ["", "Flagged fragile, by gap and branch limit:", ""]
         limit_header = "| Edge | Gap |"
@@ -462,11 +460,6 @@ def report(
                 f"{total_tokens / total_branches:.0f} per branch.",
             ]
     return "\n".join(lines) + "\n"
-
-
-def branch_key(item: tuple) -> str:
-    """Return the edge identifier of a (edge and load, records) pair, for sorting."""
-    return item[0][0]
 
 
 def parse_forks(text: str) -> tuple[str, list[int]]:

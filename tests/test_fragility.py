@@ -183,6 +183,14 @@ def test_report_counts_a_fragile_edge_with_nothing_to_branch_as_never_flagged(tm
         report(tmp_path / "records", tmp_path / "branches", ["tie-les-edge"], {})
 
 
+def test_report_refuses_edges_known_to_flip_with_no_branches_at_all(tmp_path: Path) -> None:
+    """An empty branches folder gives the fit nothing to check, so naming a fragile edge is refused."""
+    write_first(tmp_path / "records", {})
+    (tmp_path / "branches").mkdir()
+    with pytest.raises(ValueError, match="holds no branches"):
+        report(tmp_path / "records", tmp_path / "branches", ["smoke-tests-pass"], {})
+
+
 def test_report_shows_the_lock_in_points_and_the_fit(tmp_path: Path) -> None:
     """The report finds the near-tie at a known fork and names the setting that flags the edge."""
     write_first(tmp_path / "records", {1: 0.25, 3: 0.0})
