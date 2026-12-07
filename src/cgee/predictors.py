@@ -371,15 +371,26 @@ def results(
 def p4_flags(
     branches_dir: Path, cells: dict, tested: list[str], gap: float, limit: int, branch_load: Load
 ) -> dict[str, bool]:
-    """Return P4's flag for each edge whose first busy-server answer was branched under the branch load."""
+    """Return P4's flag for each tested edge, from the branches of its first busy-server answer.
+
+    An answer with no near-tie within the gap has nothing to branch, so P4 passes it. An answer with
+    one must have its branches under the branch load, or the flag cannot be read.
+    """
     flags = {}
     # Experiment 7 branches each edge's first busy-server answer.
     branches = read_branches(branches_dir, Load.CONSTANT)
     for edge_id in tested:
+        first = cells[(edge_id, Load.CONSTANT, AnswerFormat.REASONING)][0].calls[0]
+        if not near_ties(first, gap):
+            flags[edge_id] = False
+            continue
         records = branches.get((edge_id, branch_load), [])
-        if records:
-            first = cells[(edge_id, Load.CONSTANT, AnswerFormat.REASONING)][0].calls[0]
-            flags[edge_id] = is_flagged(first.verdict, records, gap, limit)
+        if not records:
+            raise ValueError(
+                f"{edge_id}'s first busy answer has a near-tie within {gap} but no branches "
+                f"under the {branch_load.value} load in {branches_dir}"
+            )
+        flags[edge_id] = is_flagged(first.verdict, records, gap, limit)
     return flags
 
 

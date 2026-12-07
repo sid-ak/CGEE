@@ -189,10 +189,11 @@ def check_edge(
     ask=ask_server,
     send_filler=send_streaming_request,
     source_load: Load = Load.SEQUENTIAL,
-) -> Path:
+) -> Path | None:
     """Branch one edge's first answer at every near-tie up to `max_gap`, as one logged run.
 
     The first answer is the edge's replay 0 asked under `source_load`; the branches run under `load`.
+    An answer with no near-tie has nothing to branch: no run is logged and None is returned.
 
     Under the constant load, the branches are sent once all background workers are running, and each
     record's timeline is built after the traffic stops, as the pilot's runner does.
@@ -201,6 +202,8 @@ def check_edge(
     source = first_answer(records_dir, edge["edge_id"], source_load)
     ties = near_ties(source.calls[0], max_gap)
     ties.sort(key=tie_order)
+    if not ties:
+        return None
     if load == Load.SEQUENTIAL:
         settings = load_server_settings()
         manifest = MANIFEST_PATH
@@ -499,7 +502,10 @@ def main() -> None:
                 Load(arguments.load),
                 source_load=Load(arguments.source_load),
             )
-            print(f"wrote {path}")
+            if path is None:
+                print(f"{edge_path}: no near-tie within {arguments.max_gap}, so nothing to branch")
+            else:
+                print(f"wrote {path}")
         return
     forks = {}
     for edge_id, positions in arguments.forks:

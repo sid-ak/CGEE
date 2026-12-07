@@ -76,6 +76,23 @@ def test_branch_request_continues_the_answer_from_the_rival() -> None:
     assert body["add_generation_prompt"] is False
 
 
+def busy_record(gaps: dict[int, float]) -> DecisionRecord:
+    """Return a busy-server study record of the first answer, with near-ties at the given positions."""
+    return build_study_record(
+        load_edge(SMOKE_EDGE),
+        first_answer_response(gaps),
+        0,
+        "study-busy-run",
+        load_server_settings(),
+        10.0,
+        Load.CONSTANT,
+        AnswerFormat.REASONING,
+        15,
+        background_timeline=[],
+        alternatives=5,
+    )
+
+
 def branching_ask(verdicts: dict[str, str]):
     """Return a stand-in that continues each branch to the verdict listed for its rival token."""
 
@@ -170,19 +187,7 @@ def test_a_branch_records_both_probabilities_as_its_verdict(tmp_path: Path) -> N
 def test_first_answer_is_taken_from_the_requested_load(tmp_path: Path) -> None:
     """With a busy and a pinned replay 0 in one folder, each load returns its own record."""
     pinned = first_record({3: 0.0})
-    busy = build_study_record(
-        load_edge(SMOKE_EDGE),
-        first_answer_response({1: 0.0}),
-        0,
-        "study-busy-run",
-        load_server_settings(),
-        10.0,
-        Load.CONSTANT,
-        AnswerFormat.REASONING,
-        15,
-        background_timeline=[],
-        alternatives=5,
-    )
+    busy = busy_record({1: 0.0})
     folder = tmp_path / "records"
     folder.mkdir()
     (folder / "a-busy.jsonl").write_text(busy.model_dump_json() + "\n", encoding="utf-8")
@@ -194,19 +199,7 @@ def test_first_answer_is_taken_from_the_requested_load(tmp_path: Path) -> None:
 def test_p4_flag_reads_only_branches_of_busy_first_answers(tmp_path: Path) -> None:
     """Branches of the pinned answer would flag the edge, but only the busy answer's branches count."""
     pinned = first_record({1: 0.25})
-    busy = build_study_record(
-        load_edge(SMOKE_EDGE),
-        first_answer_response({3: 0.0}),
-        0,
-        "study-busy-run",
-        load_server_settings(),
-        10.0,
-        Load.CONSTANT,
-        AnswerFormat.REASONING,
-        15,
-        background_timeline=[],
-        alternatives=5,
-    )
+    busy = busy_record({3: 0.0})
     records_dir = tmp_path / "records"
     records_dir.mkdir()
     (records_dir / "a-busy.jsonl").write_text(busy.model_dump_json() + "\n", encoding="utf-8")
@@ -221,3 +214,30 @@ def test_p4_flag_reads_only_branches_of_busy_first_answers(tmp_path: Path) -> No
     assert p4_flags(branches_dir, cells, ["smoke-tests-pass"], 0.5, 0, Load.SEQUENTIAL) == {
         "smoke-tests-pass": False
     }
+
+
+def test_an_answer_with_no_near_tie_is_not_branched_and_p4_passes_it(tmp_path: Path) -> None:
+    """No near-tie: no run is logged, no file is written, and P4 does not flag the edge."""
+    busy = busy_record({})
+    records_dir = tmp_path / "records"
+    records_dir.mkdir()
+    (records_dir / "busy.jsonl").write_text(busy.model_dump_json() + "\n", encoding="utf-8")
+    log = tmp_path / "log.jsonl"
+    path = check_edge(
+        SMOKE_EDGE, records_dir, tmp_path / "branches", log, ask=branching_ask({}), source_load=Load.CONSTANT
+    )
+    assert path is None
+    assert not log.exists()
+    cells = {("smoke-tests-pass", Load.CONSTANT, AnswerFormat.REASONING): [busy]}
+    assert p4_flags(tmp_path / "branches", cells, ["smoke-tests-pass"], 0.0, 1, Load.SEQUENTIAL) == {
+        "smoke-tests-pass": False
+    }
+
+
+def test_p4_refuses_an_answer_with_a_near_tie_but_no_branches(tmp_path: Path) -> None:
+    """A near-tie within the gap with no branch recorded is an error, not a pass."""
+    busy = busy_record({3: 0.0})
+    cells = {("smoke-tests-pass", Load.CONSTANT, AnswerFormat.REASONING): [busy]}
+    (tmp_path / "branches").mkdir()
+    with pytest.raises(ValueError, match="no branches"):
+        p4_flags(tmp_path / "branches", cells, ["smoke-tests-pass"], 0.0, 1, Load.SEQUENTIAL)
