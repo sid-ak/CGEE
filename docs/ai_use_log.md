@@ -381,3 +381,25 @@ After the pull request review:
 - The T07 draw now follows the criteria's alphabetical order. That changed 6 corpus conditions and 5 controls. Their edge files were replaced with new snapshots written by the same rules, and no model had been called on the replaced ones.
 - The manifest now hashes every whole edge file as well as its snapshot, so rewording a question also fails the check. `--check` failed after a space was added to one condition, and passed again once it was removed.
 - The draw and the identifier map are shared with `cgee.harvest`, and the CLI and the test share one freeze path.
+
+### T09 ([#16](https://github.com/sid-ak/CGEE/issues/16))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Wrote evaluation protocol v1 from ADRs 0006 and 0007 and the frozen corpus. It covers:
+    - The edges and the serving condition.
+    - What one transition is under each of the four policies, including that an escalation without a typed rule takes a route of its own.
+    - The procedure, with an owner task for every step.
+    - Replay counts: two-stage calibration as in Experiment 5, 50 per policy in the final runs, and the pinned arm's three reasoning answers and one verdict-first answer.
+    - Every metric with its owner task.
+    - Ten draft analysis rules, which T15 exercises and T21 freezes.
+- Estimated the run volume from the protocol's counts and the run log's timing of Experiment 5.
+- Replaced the README overview's description of the proposal's three-policy design with the current four policies.
+
+Checks:
+
+- Checked the volume arithmetic against the replay counts: 950 and 1,050 calibration replays, 2,250 first answers in the final runs.
+- Read the run log for Experiment 5's constant-load stages: 248 seconds for 50 replays and 735 seconds for 150, the basis of the 5-second estimate.
+- `uv run --group docs zensical build --strict`: builds with no issues.
+
+After the pull request review: the positive control's pilot figures are now given once, as minority shares, since the protocol's flip rate is a different statistic, and the procedure table's cells use sentences instead of semicolons.

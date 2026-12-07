@@ -8,21 +8,14 @@ The documentation is published at [sid-ak.github.io/CGEE](https://sid-ak.github.
 
 In an Attractor-style pipeline, a language model chooses the next stage by judging edge conditions written in natural language. The same condition, given the same input, can be judged differently from one run to the next, and the divergence goes unrecorded.
 
-The Confidence-Gated Edge Evaluator wraps each edge decision:
-
-1. Evaluate the condition once and read the probability of the deciding token.
-2. Accept the decision when that probability lies outside a calibrated uncertainty band.
-3. Resample a bounded number of times and resolve by majority when it lies inside the band.
-4. Escalate to a typed predicate or human review when the vote does not settle.
-5. Write every outcome to a trace log.
-
-The study compares three routing policies on a frozen corpus of 8–12 real edge conditions, 30 replays per edge and policy:
+The study measures how often such decisions change from one run to the next on a busy model server, and tests two ways of gating them ([ADR 0006](docs/decisions/0006-gate-mechanism.md)). It compares four routing policies on a frozen corpus of 12 real edge conditions harvested from public Attractor-style pipelines ([Corpus Inventory](corpus/inventory.md)), under the serving condition of [ADR 0007](docs/decisions/0007-evaluation-serving-condition.md):
 
 - P1: single-shot evaluation.
-- P2: confidence-gated evaluation.
-- P3: predicate-hardened evaluation.
+- P2: instability-gated evaluation, which resamples the edges whose decisions changed in calibration.
+- P3: predicate-hardened evaluation, with each condition rewritten as a typed predicate.
+- P4: fragility-gated evaluation, which checks whether a near-tie in an answer leads to the opposite verdict.
 
-The measured constructs are repeatability, cost and expressiveness. Decision correctness is out of scope.
+The procedure, replay counts and metrics are in the [evaluation protocol](docs/protocol_v1.md). The measured constructs are repeatability, cost and expressiveness. Decision correctness is out of scope.
 
 ## Planning
 
