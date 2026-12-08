@@ -67,7 +67,7 @@ A confidence gate can only be tested on edges that flip. Build-warnings flips be
 
 #### P5 ([ADR 0008](../decisions/0008-confidence-gated-policy.md))
 
-The two flipping edges are among the least confident in the whole set, with median verdict log-odds near 4. The two critical-issue edges are less confident still and never flipped, so low confidence alone does not mean a flip. P5 resamples a first answer whose verdict log-odds are below 6, a verdict probability below 0.9975. On the existing records that cutoff gates every answer of both flipping edges and 10.7% of the others. It was read from the same data, so it is fixed now and judged on the final runs.
+The two flipping edges are among the least confident in the whole set, with median verdict log-odds near 4. Corpus-port-relevant sits between them, at 3.75, and the two critical-issue edges are less confident still. None of those three flipped, so low confidence alone does not mean a flip. P5 resamples a first answer whose verdict log-odds are below 6, a verdict probability below 0.9975. On the existing records that cutoff gates every answer of both flipping edges and 10.7% of the others. It was read from the same data, so it is fixed now and judged on the final runs.
 
 ### Runtime Gate
 
