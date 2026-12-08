@@ -32,7 +32,12 @@ class Policy(str, Enum):
 
     SINGLE_SHOT = "single_shot"
     CONFIDENCE_GATED = "confidence_gated"
+    """Version 1: the proposal's band. Version 2: P5, the cutoff on verdict log-odds of ADR 0008."""
     PREDICATE_HARDENED = "predicate_hardened"
+    INSTABILITY_GATED = "instability_gated"
+    """P2: resamples an edge whose calibration flip rate is above the threshold."""
+    FRAGILITY_GATED = "fragility_gated"
+    """P4: branches the first answer's near-ties; a branch reaching the other verdict escalates."""
 
 
 class GateBranch(str, Enum):
@@ -46,6 +51,9 @@ class GateBranch(str, Enum):
 
     SETTLED = "settled"
     """Confidence-gated: the probability was inside the band, and the resampled vote settled."""
+
+    BRANCHED = "branched"
+    """Fragility-gated: every branch reached the first answer's verdict, so it was accepted."""
 
     ESCALATED_PREDICATE = "escalated_predicate"
     """Confidence-gated: the vote did not settle, and the edge's typed predicate made the decision."""
@@ -62,23 +70,33 @@ BRANCHES_WITH_FIRST_CALL = {
     GateBranch.SINGLE_SHOT,
     GateBranch.ACCEPTED,
     GateBranch.SETTLED,
+    GateBranch.BRANCHED,
     GateBranch.ESCALATED_PREDICATE,
     GateBranch.ESCALATED_HUMAN,
 }
 BRANCHES_WITH_VOTES = {GateBranch.SETTLED, GateBranch.ESCALATED_PREDICATE, GateBranch.ESCALATED_HUMAN}
 ESCALATED_BRANCHES = {GateBranch.ESCALATED_PREDICATE, GateBranch.ESCALATED_HUMAN}
 
-# The branches each policy may produce.
+# The branches each policy may produce. The policies that vote share theirs.
+VOTING_BRANCHES = {
+    GateBranch.ACCEPTED,
+    GateBranch.SETTLED,
+    GateBranch.ESCALATED_PREDICATE,
+    GateBranch.ESCALATED_HUMAN,
+}
 BRANCHES_BY_POLICY = {
     Policy.SINGLE_SHOT: {GateBranch.SINGLE_SHOT},
-    Policy.CONFIDENCE_GATED: {
+    Policy.CONFIDENCE_GATED: VOTING_BRANCHES,
+    Policy.INSTABILITY_GATED: VOTING_BRANCHES,
+    Policy.FRAGILITY_GATED: {
         GateBranch.ACCEPTED,
-        GateBranch.SETTLED,
+        GateBranch.BRANCHED,
         GateBranch.ESCALATED_PREDICATE,
         GateBranch.ESCALATED_HUMAN,
     },
     Policy.PREDICATE_HARDENED: {GateBranch.PREDICATE, GateBranch.SINGLE_SHOT},
 }
+GATED_POLICIES = {Policy.CONFIDENCE_GATED, Policy.INSTABILITY_GATED, Policy.FRAGILITY_GATED}
 
 
 def raise_if_problems(problems: list[str]) -> None:
@@ -98,6 +116,7 @@ class Votes(StrictModel):
 
     holds: int = Field(ge=0, description="Resampled evaluations that judged the condition to hold.")
     fails: int = Field(ge=0, description="Resampled evaluations that judged the condition not to hold.")
+    no_verdict: int = Field(default=0, ge=0, description="Resampled evaluations that gave no verdict.")
 
 
 class ServingSetup(StrictModel):
@@ -419,11 +438,32 @@ class PilotRecord(AnswerCall):
         return self
 
 
+def count_votes(resamples: list) -> "Votes":
+    """Return the vote of resampled answers: how many said yes, how many no, and how many gave no verdict."""
+    holds = 0
+    fails = 0
+    no_verdict = 0
+    for call in resamples:
+        if call.verdict is True:
+            holds += 1
+        elif call.verdict is False:
+            fails += 1
+        else:
+            no_verdict += 1
+    return Votes(holds=holds, fails=fails, no_verdict=no_verdict)
+
+
 class CallRole(str, Enum):
     """Why a model call was made within one routing decision."""
 
     FIRST = "first"
     """The decision's first answer."""
+
+    RESAMPLE = "resample"
+    """One of the k answers a voting gate asks for after the first."""
+
+    BRANCH = "branch"
+    """A completion of the first answer from the other token at one near-tie."""
 
 
 class ModelCall(AnswerCall):
@@ -503,8 +543,10 @@ class DecisionRecord(StrictModel):
         if branch not in BRANCHES_BY_POLICY[self.policy]:
             problems.append(f"policy {self.policy.value} cannot produce gate branch {branch.value}")
 
-        if self.policy == Policy.CONFIDENCE_GATED and self.run.gate_config_id is None:
-            problems.append("a confidence-gated record must name its gate configuration in gate_config_id")
+        if self.policy in GATED_POLICIES and self.run.gate_config_id is None:
+            problems.append(
+                f"a {self.policy.value} record must name its gate configuration in gate_config_id"
+            )
 
         if branch in BRANCHES_WITH_FIRST_CALL:
             # A version 2 first answer with no verdict leaves both empty; version_2_problems checks that.
@@ -514,7 +556,10 @@ class DecisionRecord(StrictModel):
             if self.first_decision is not None or self.first_probability is not None:
                 problems.append(f"branch {branch.value} makes no model call, so it has no first call")
 
-        if branch in BRANCHES_WITH_VOTES:
+        if self.policy == Policy.FRAGILITY_GATED:
+            if self.votes is not None:
+                problems.append("a fragility-gated decision branches rather than votes, so it has no votes")
+        elif branch in BRANCHES_WITH_VOTES:
             if self.votes is None:
                 problems.append(f"branch {branch.value} resampled, so it must record votes")
         else:
@@ -541,7 +586,7 @@ class DecisionRecord(StrictModel):
                 f"branch {branch.value} implies {expected_calls} model calls, not {self.inference_calls}"
             )
 
-        if branch in (GateBranch.SINGLE_SHOT, GateBranch.ACCEPTED):
+        if branch in (GateBranch.SINGLE_SHOT, GateBranch.ACCEPTED, GateBranch.BRANCHED):
             if self.decision != self.first_decision:
                 problems.append(f"branch {branch.value} accepts the first call, so decision must equal it")
 
@@ -568,11 +613,29 @@ class DecisionRecord(StrictModel):
         for call in self.calls:
             prompt_tokens += call.prompt_tokens
             completion_tokens += call.completion_tokens
-            problems.extend(load_problems(self.load, call))
+            # A branch runs where the gate configuration puts it, not under the decision's load.
+            if call.role != CallRole.BRANCH:
+                problems.extend(load_problems(self.load, call))
         if prompt_tokens != self.prompt_tokens or completion_tokens != self.completion_tokens:
             problems.append("prompt_tokens and completion_tokens are the sums over the calls")
         if self.calls and self.calls[0].role != CallRole.FIRST:
             problems.append("the first call has the role first")
+        later_roles = set()
+        for call in self.calls[1:]:
+            later_roles.add(call.role)
+        if CallRole.FIRST in later_roles:
+            problems.append("only the first call has the role first")
+        if CallRole.BRANCH in later_roles and self.policy != Policy.FRAGILITY_GATED:
+            problems.append("only a fragility-gated decision has branch calls")
+        if CallRole.RESAMPLE in later_roles and self.policy == Policy.FRAGILITY_GATED:
+            problems.append("a fragility-gated decision has no resampled calls")
+        if self.votes is not None:
+            resamples = []
+            for call in self.calls[1:]:
+                if call.role == CallRole.RESAMPLE:
+                    resamples.append(call)
+            if count_votes(resamples) != self.votes:
+                problems.append("votes count the resampled calls' verdicts")
         if self.calls:
             first = self.calls[0]
             if self.first_decision != first.verdict:
@@ -594,9 +657,10 @@ class DecisionRecord(StrictModel):
         if self.gate_branch in (GateBranch.SINGLE_SHOT, GateBranch.ACCEPTED):
             return 1
         if self.votes is None:
+            # A fragility-gated decision's branches are counted from its calls in version 2.
             return None
         # The first call plus every resampled evaluation.
-        return 1 + self.votes.holds + self.votes.fails
+        return 1 + self.votes.holds + self.votes.fails + self.votes.no_verdict
 
 
 class InstabilitySettings(StrictModel):
@@ -639,15 +703,23 @@ class FragilitySettings(StrictModel):
     branch_load: Load = Field(description="Where branches run: sequential on the pinned server, or constant.")
 
 
+class ConfidenceSettings(StrictModel):
+    """P5's setting, fixed by ADR 0008: the cutoff on a first answer's verdict log-odds."""
+
+    log_odds_threshold: float = Field(
+        description="A first answer with verdict log-odds below this is resampled, with P2's k and margin."
+    )
+
+
 class GateConfig(StrictModel):
     """Gate settings fitted by calibration and read by the runtime gate.
 
     Version 1 is the proposal's confidence band. Version 2 holds the study's two gated policies:
     the instability-gated policy's settings, and the fragility-gated policy's, or the reason it was
-    dropped.
+    dropped. Version 3 adds the confidence-gated policy's cutoff.
     """
 
-    schema_version: Literal[1, 2] = 1
+    schema_version: Literal[1, 2, 3] = 1
     config_id: str = Field(description="Identifier that decision records cite in run.gate_config_id.")
     fitted_on: date = Field(description="Date the thresholds were fitted.")
     fitted_for: ServingSetup = Field(
@@ -675,6 +747,7 @@ class GateConfig(StrictModel):
     fragility: FragilitySettings | None = Field(
         default=None, description="P4's settings, unless dropped. Version 2."
     )
+    confidence: ConfidenceSettings | None = Field(default=None, description="P5's setting. Version 3.")
     fragility_dropped: str | None = Field(
         default=None, description="Why P4 was dropped, if it was. Version 2."
     )
@@ -695,8 +768,11 @@ class GateConfig(StrictModel):
                 self.instability is not None
                 or self.fragility is not None
                 or self.fragility_dropped is not None
+                or self.confidence is not None
             ):
-                problems.append("instability, fragility and fragility_dropped belong to version 2 only")
+                problems.append(
+                    "instability, fragility, fragility_dropped and confidence belong to version 2 and later"
+                )
             if not problems:
                 if self.band_lower >= self.band_upper:
                     problems.append("band_lower must be below band_upper")
@@ -712,6 +788,10 @@ class GateConfig(StrictModel):
                 problems.append(
                     "a version 2 configuration has either fragility settings or the reason P4 was dropped"
                 )
+            if self.schema_version == 2 and self.confidence is not None:
+                problems.append("confidence belongs to version 3 only")
+            if self.schema_version == 3 and self.confidence is None:
+                problems.append("a version 3 configuration has the confidence-gated setting")
         raise_if_problems(problems)
         return self
 
@@ -764,6 +844,9 @@ class EdgeRole(str, Enum):
     NEGATIVE_CONTROL = "negative control"
     """A real predicate-like condition from the harvest, with a snapshot that settles it."""
 
+    BOUNDARY = "boundary"
+    """A corpus condition with a snapshot edited one step along its evidence, toward yes or no."""
+
 
 class AuthorAnswer(str, Enum):
     """The answer the snapshot's author wrote it for."""
@@ -781,7 +864,7 @@ class CorpusEdge(StrictModel):
     """One frozen edge of the study: a harvested condition, the question asked, and its snapshot."""
 
     edge_id: str = Field(
-        pattern=r"^(corpus|control)-[a-z0-9]+(-[a-z0-9]+)*$", description="Identifier of the edge."
+        pattern=r"^(corpus|control|boundary)-[a-z0-9]+(-[a-z0-9]+)*$", description="Identifier of the edge."
     )
     role: EdgeRole
     source: str = Field(min_length=1, description="The routing point the condition comes from, as harvested.")
@@ -808,6 +891,8 @@ class CorpusEdge(StrictModel):
                 problems.append("a corpus edge's identifier starts with corpus-")
             if self.author_answer != AuthorAnswer.IN_QUESTION:
                 problems.append("a corpus edge's snapshot leaves its condition in question")
+        if self.role == EdgeRole.BOUNDARY and not self.edge_id.startswith("boundary-"):
+            problems.append("a boundary edge's identifier starts with boundary-")
         if self.role == EdgeRole.NEGATIVE_CONTROL:
             if not self.edge_id.startswith("control-"):
                 problems.append("a negative control's identifier starts with control-")

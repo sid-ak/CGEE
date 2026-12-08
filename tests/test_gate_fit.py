@@ -91,12 +91,19 @@ def test_version_2_configuration_validates() -> None:
         ({"fragility_dropped": "no separation"}, "either fragility settings or the reason P4 was dropped"),
         ({"band_lower": 0.5}, "belong to version 1 only"),
         ({"instability": None}, "has the instability-gated settings"),
+        ({"confidence": {"log_odds_threshold": 6.0}}, "confidence belongs to version 3 only"),
+        ({"schema_version": 3}, "has the confidence-gated setting"),
     ],
 )
 def test_version_2_rules(changes: dict, message: str) -> None:
-    """Version 2 needs P2's settings and exactly one of P4's settings or its drop reason, and no band."""
+    """Version 2 needs P2's settings and one of P4's settings or drop reason; P5's cutoff is version 3's."""
     with pytest.raises(ValueError, match=message):
         GateConfig.model_validate(version_2(changes))
+
+
+def test_version_3_configuration_validates() -> None:
+    """Version 3 adds P5's cutoff to version 2's settings."""
+    GateConfig.model_validate(version_2({"schema_version": 3, "confidence": {"log_odds_threshold": 6.0}}))
 
 
 def test_gated_edges_must_be_those_above_the_threshold() -> None:

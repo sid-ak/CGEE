@@ -468,3 +468,73 @@ Claude Code (Claude Opus 5.5) did the following:
 Checks:
 
 - `uv run pytest`: 251 tests passed. They cover the vote probabilities against hand counts, the threshold, k and margin, the configuration's version rules, and the predictors' signals, ranks and shuffle test.
+
+### Confidence gate (no task)
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- At the researcher's direction to keep testing the proposal's confidence gate, explained why build-warnings flips: its question turns on whether a build with warnings is "clean", and the verdict is decided by tied words early in the reasoning.
+- Drafted a boundary set of 24 edges in four evidence steps. At the researcher's questions, cut it to the edges between the ends, then to one variant per condition with a 10-replay first stage. Registered it as Experiment 8, added the `boundary` edge role and `scripts/boundary_edges.py`, and ran the busy arm. At the researcher's direction, skipped the pinned arm and recorded the amendment before analysis. One of six edges flipped.
+- Registered Experiment 9, three narrower variants testing whether a single borderline item under an unsettled word makes a condition flip, and ran it. None flipped, and the hypothesis was dropped.
+- Counted the verdict log-odds of every busy answer outside the registered tests. At the researcher's approval, wrote ADR 0008, which fixes P5's cutoff before any final run, and added P5 to the protocol and the README. The first count rounded shares to two decimals and so missed one build-warnings answer above 5; review caught it, and the cutoff became 6, which gates all 250 answers of the two flipping edges and 10.7% of the 980 others, counted exactly.
+
+Checks:
+
+- `uv run pytest`: 262 tests passed, including the boundary role's identifier rule.
+- `uv run python scripts/boundary_edges.py --check`: the committed boundary edges match the script.
+- `grep -c '"code_modified":true' data/run_log.jsonl`: 11, unchanged, so every boundary run ran on committed code.
+
+### T13 ([#20](https://github.com/sid-ak/CGEE/issues/20))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Wrote the runtime gate (`cgee.runtime`). It makes one decision under P1, P2, P4 or P5, reads every setting from the gate configuration, and escalates an unsettled vote or a branch that turns the verdict to a meaning-preserving typed rule or a person. The caller supplies how requests are sent, so one runtime serves the pinned server, the constant load and recorded answers.
+- Extended the decision record for the new policies: P2 and P4 as policies, resample and branch calls, a branched gate path, and votes that count answers with no verdict. Added gate configuration version 3 for P5's cutoff and wrote `calibration-2`.
+- Proposed finishing P4's decisions on the pinned server in a second step, because its branches run there and the GPU holds one server at a time.
+
+Checks:
+
+- `uv run pytest`: the runtime's tests pass, and disabling P4's escalation made its test fail.
+
+### T14 ([#21](https://github.com/sid-ak/CGEE/issues/21))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Copied five real answers and seven real branches from the calibration and fragility records into `tests/fixtures/recorded_calls.json`, each naming its source, and tested every gate path on them: accepted, settled, escalated to a person or a typed rule, branched, and refused configurations.
+
+Checks:
+
+- `uv run pytest tests/test_runtime.py`: all pass.
+
+### T15 ([#22](https://github.com/sid-ak/CGEE/issues/22))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Wrote the policy pilot (`cgee.policy_pilot`) and ran P1, P2, P4 and P5 on three corpus edges and the positive control, 10 decisions each, and finished P4's decisions on the pinned server.
+- The first busy run failed on its first call: it built background timelines while background requests were still running, which the record format refuses. The fix waits for those requests to finish; one live call validated it before the rerun.
+- The branch step first reused the busy step's run ID, which the run log requires to be unique. Gave the branch step its own ID. The four runs were first renamed in place; at review, which noted that raw records are never edited, removed them and ran the branch step again under the new IDs.
+- Recorded four corrections for protocol version 2 in the protocol: P2 on the positive control, P4's two-step runs, a server-time estimate of about 6 hours, and how escalations read in the flip rate.
+
+Checks:
+
+- `grep -c '"code_modified":true' data/run_log.jsonl`: 11, unchanged, so every pilot run ran on committed code.
+
+### T18 ([#25](https://github.com/sid-ak/CGEE/issues/25))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Rewrote each of the 12 corpus conditions as a rule over typed state (`cgee.predicates`), with a verdict on whether it preserves meaning and the reasoning. The test: the condition or its source names a mechanical criterion over recorded facts. Three do: drift-detected, game-logic-coverage, whose source names more than 80% coverage, and semantic-fidelity. One has no rewrite.
+
+Checks:
+
+- `uv run pytest tests/test_predicates.py`: every corpus edge has one entry, and escalation uses only meaning-preserving rules.
+
+### T19 ([#26](https://github.com/sid-ak/CGEE/issues/26))
+
+Claude Code (Claude Opus 5.5) did the following:
+
+- Wrote a minimal Attractor-style executor (`cgee.executor`) that walks a DOT pipeline with the harvest's parser and routes each bound condition through the runtime gate, stopping at the review node on an escalation. Ran the dry run on the pinned server under P5 and P4. The first dry run wrote an unlogged trace, which the run-log test refused; the executor now logs each decision as a run, the unlogged traces were removed, and the dry run was run again.
+
+Checks:
+
+- The dry runs went from start to exit, and every traced decision validated against the decision record schema.

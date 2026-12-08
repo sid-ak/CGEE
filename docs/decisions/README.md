@@ -25,3 +25,4 @@ Plans for measurements are not decisions about how the project is built, so they
 | [0005](0005-run-log.md) | Run Log: Every Attempted Run, With Its Code Version | Accepted |
 | [0006](0006-gate-mechanism.md) | Gate Mechanism: Instability-Gated Fallback and Fragility-Gated Policy | Accepted |
 | [0007](0007-evaluation-serving-condition.md) | Evaluation Serving Condition: Constant Load With a Pinned Reference | Accepted |
+| [0008](0008-confidence-gated-policy.md) | Confidence-Gated Policy on Verdict Log-Odds | Accepted |
