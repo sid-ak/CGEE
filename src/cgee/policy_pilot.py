@@ -57,8 +57,6 @@ PENDING_DIR = DATA_DIR / "p4_first_answers"
 RESULTS_PATH = Path("analysis/policy_pilot/results.md")
 CONFIG_PATH = Path("configs/gate_config.json")
 
-BUSY_POLICIES = [Policy.SINGLE_SHOT, Policy.INSTABILITY_GATED, Policy.CONFIDENCE_GATED]
-
 # How long a background request may take to finish after the request it overlapped returned.
 FINISH_TIMEOUT_SECONDS = 300
 
@@ -260,7 +258,7 @@ def report(data_dir: Path) -> str:
         "data, never counted in the final results. Do not edit by hand.",
         "",
         "| Edge | Policy | Decisions | yes / no / none / review | Minority | Flip rate | Calls per decision "
-        "| Tokens per decision | Seconds per decision |",
+        "| Generated tokens per decision | Seconds per decision |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     seconds_by_policy = {}

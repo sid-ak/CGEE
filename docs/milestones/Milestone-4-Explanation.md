@@ -62,12 +62,12 @@ The part of the architecture this milestone builds is outlined in red:
 A confidence gate can only be tested on edges that flip. Build-warnings flips because its question turns on whether a build with warnings is "clean", and the verdict is decided by tied words early in the reasoning. The experiments looked for more such edges by editing corpus snapshots part of the way toward the verdict the model did not give:
 
 - Of 9 nudged snapshots, one flipped: a drift check whose only remaining evidence is one undocumented field, 7 in 50.
-- Most nudges crossed the boundary outright, from every answer no to every answer yes. The model's boundary is narrow.
+- Three crossed the boundary outright, from every answer no to every answer yes, and five kept their verdict. The model's boundary is narrow: evidence moves the verdict from one side to the other with no replays in between.
 - A sibling of the flipping edge, with a different single item, did not flip. What flips depends on the particular evidence, not on its shape.
 
 #### P5 ([ADR 0008](../decisions/0008-confidence-gated-policy.md))
 
-The two flipping edges are the least confident in the whole set. P5 resamples a first answer whose verdict log-odds are below 6, a verdict probability below 0.9975. On the existing records that cutoff gates every answer of both flipping edges and 10.7% of the others. It was read from the same data, so it is fixed now and judged on the final runs.
+The two flipping edges are among the least confident in the whole set, with median verdict log-odds near 4. Corpus-port-relevant sits between them, at 3.75, and the two critical-issue edges are less confident still. None of those three flipped, so low confidence alone does not mean a flip. P5 resamples a first answer whose verdict log-odds are below 6, a verdict probability below 0.9975. On the existing records that cutoff gates every answer of both flipping edges and 10.7% of the others. It was read from the same data, so it is fixed now and judged on the final runs.
 
 ### Runtime Gate
 
