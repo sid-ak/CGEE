@@ -18,6 +18,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import './App.css'
 import { DecisionPanel } from './DecisionPanel'
+import { BackToStartIcon, PlayIcon, RepeatIcon } from './icons'
 import { useFlag } from './flags'
 import { FlagsProvider } from './FlagsProvider'
 import { formatCertainty, REASK_COUNT, ROUTE_WORD, type Outcome } from './gate'
@@ -186,7 +187,7 @@ function toEdges(layout: Layout, gateEntering: boolean, view: View, path: RunPat
 /** One line under the canvas saying what the current view shows. */
 function statusText(view: View, path: RunPath | null, tally: Tally): string {
   if (view.mode === 'idle') {
-    return 'Run once to follow a run, or 10 times to compare. Click a diamond for its answers.'
+    return `Play to follow one run, or repeat to compare ${RUN_COUNT}. Click a diamond for its answers.`
   }
   if (view.mode === 'replay') {
     const pathWord = tally.pathsToFinish === 1 ? 'path' : 'paths'
@@ -281,13 +282,29 @@ function Factory() {
           <p>An AI picks the route at each diamond. Every run starts from the same state.</p>
         </div>
         <div className="controls">
-          <button className="button" onClick={runOnce}>Run once</button>
-          <button className="button" onClick={() => setView({ mode: 'replay' })}>Run {RUN_COUNT} times</button>
-          <button className="button secondary" onClick={() => setView({ mode: 'idle' })} disabled={view.mode === 'idle'}>
-            Reset
+          <button
+            className="button secondary icon-button"
+            onClick={() => setView({ mode: 'idle' })}
+            disabled={view.mode === 'idle'}
+            aria-label="Back to start"
+            title="Back to start"
+          >
+            <BackToStartIcon />
+          </button>
+          <button className="button icon-button" onClick={runOnce} aria-label="Play one run" title="Play one run">
+            <PlayIcon />
           </button>
           <button
-            className="button secondary"
+            className="button icon-button"
+            onClick={() => setView({ mode: 'replay' })}
+            aria-label={`Repeat ${RUN_COUNT} runs`}
+            title={`Repeat ${RUN_COUNT} runs`}
+          >
+            <RepeatIcon />
+            <span className="icon-count">{RUN_COUNT}</span>
+          </button>
+          <button
+            className="button secondary icon-button"
             onClick={() => setScheme(scheme === 'dark' ? 'light' : 'dark')}
             aria-label={scheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={scheme === 'dark' ? 'Light mode' : 'Dark mode'}

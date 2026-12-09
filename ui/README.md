@@ -37,5 +37,6 @@ Flags are defined with their defaults in `src/flags.ts`. Each flag can be set fr
 | `src/RouteEdge.tsx` | The graph edge, coloured by route, with its label drawn by React Flow's edge label renderer |
 | `src/theme.ts` | The colours of steps and routes, shared by nodes, edges and the minimap, and the dark or light scheme |
 | `src/index.css` | The surface colours of the dark and light schemes |
+| `src/icons.tsx` | The media-player icons on the run controls |
 | `src/DecisionPanel.tsx` | The side panel showing one decision's input and answers |
 | `src/flags.ts`, `src/FlagsProvider.tsx` | The feature flags |
