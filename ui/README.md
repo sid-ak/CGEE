@@ -4,6 +4,8 @@ A browser prototype that shows CGEE in context. It draws an Attractor-style codi
 
 The CGEE confidence gate sits behind a feature flag and is off by default, so the factory is first seen running without it. With the flag on, a gate step appears in front of every decision. The gate re-asks the model when its answer is less than 99.75% sure, and sends the decision to human review if the re-asks disagree.
 
+The app opens in dark mode. The ☀ button switches to light mode, and the choice is kept between visits.
+
 All answers come from sample data in `src/sampleData.ts`. They are illustrative, not study results, and are shaped so that the study's decision records can replace them later.
 
 ## Running It
@@ -33,6 +35,7 @@ Flags are defined with their defaults in `src/flags.ts`. Each flag can be set fr
 | `src/sampleData.ts` | The sample answers: ten runs of each decision |
 | `src/StepNode.tsx` | The graph node that draws each kind of step |
 | `src/RouteEdge.tsx` | The graph edge, coloured by route, with its label drawn by React Flow's edge label renderer |
-| `src/theme.ts` | The colours of steps and routes, shared by nodes, edges and the minimap |
+| `src/theme.ts` | The colours of steps and routes, shared by nodes, edges and the minimap, and the dark or light scheme |
+| `src/index.css` | The surface colours of the dark and light schemes |
 | `src/DecisionPanel.tsx` | The side panel showing one decision's input and answers |
 | `src/flags.ts`, `src/FlagsProvider.tsx` | The feature flags |

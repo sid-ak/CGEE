@@ -1,18 +1,56 @@
-:root {
+/* Colours for the two schemes. The scheme is set as data-theme on the html element, which React Flow's
+   own stylesheet also reads. Step and route colours are in theme.ts and are the same in both. */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #e9ecef;
+  --muted: #9aa1ab;
+  --line: #2f3542;
+  --paper: #0f1218;
+  --panel: #171b23;
+  /* The base that step and edge tints are mixed with, and the base step text is mixed towards. */
+  --surface: #171b23;
+  --ink-base: white;
+  --code: #10141b;
+  --row-line: #232834;
+  --switch-off: #3a4150;
+  --accent: #4c6ef5;
+  --gate: #9775fa;
+  --gate-soft: #251d3f;
+  --person: #ff922b;
+  --yes: #38d9a9;
+  --no: #ff6b6b;
+  --xy-background-color: var(--paper);
+  --xy-background-pattern-color: #2b2f45;
+  --xy-minimap-background-color: var(--panel);
+  --xy-minimap-mask-background-color: rgb(15 18 24 / 0.7);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
   --ink: #2c2c2a;
   --muted: #6b6a64;
   --line: #d9d6cc;
   --paper: #faf9f5;
   --panel: #ffffff;
+  --surface: #ffffff;
+  --ink-base: black;
+  --code: #f4f2ec;
+  --row-line: #eeece6;
+  --switch-off: #c9c6bc;
   --accent: #3b5bdb;
-  --accent-soft: #e7ecfd;
   --gate: #6741d9;
   --gate-soft: #efe9fd;
   --person: #c2410c;
-  --person-soft: #fdeee4;
   --yes: #0f7b5f;
   --no: #b42318;
+  --xy-background-color: var(--paper);
+  --xy-background-pattern-color: #d0bfff;
+  --xy-minimap-background-color: var(--panel);
+  --xy-minimap-mask-background-color: rgb(250 249 245 / 0.7);
+}
 
+:root {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
   color: var(--ink);
   background: var(--paper);

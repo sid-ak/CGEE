@@ -25,7 +25,7 @@ import { formatCertainty, REASK_COUNT, type Outcome } from './gate'
 import { buildLayout, STEP_SIZE, tallyRuns, walk, type Layout, type RunPath, type Step, type Tally } from './pipeline'
 import { RUN_COUNT, SAMPLES } from './sampleData'
 import { RouteEdge, TRAVEL_SECONDS, type RouteEdgeData, type RouteEdgeType } from './RouteEdge'
-import { ROUTE_COLOUR, STEP_COLOUR } from './theme'
+import { ROUTE_COLOUR, STEP_COLOUR, useColourScheme } from './theme'
 import { StepNodeView, type StepNode } from './StepNode'
 
 const NODE_TYPES: NodeTypes = { step: StepNodeView }
@@ -166,6 +166,7 @@ function statusText(view: View, path: RunPath | null, tally: Tally): string {
 
 function Factory() {
   const [gateOn, setGateOn] = useFlag('confidenceGate')
+  const [scheme, setScheme] = useColourScheme()
   const [view, setView] = useState<View>({ mode: 'idle' })
   const [nextRun, setNextRun] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
@@ -210,7 +211,7 @@ function Factory() {
   }
 
   return (
-    <div className="app" data-theme="light">
+    <div className="app">
       <header className="header">
         <div className="intro">
           <h1>Software Factory</h1>
@@ -221,6 +222,14 @@ function Factory() {
           <button className="button" onClick={() => setView({ mode: 'replay' })}>Run {RUN_COUNT} times</button>
           <button className="button secondary" onClick={() => setView({ mode: 'idle' })} disabled={view.mode === 'idle'}>
             Reset
+          </button>
+          <button
+            className="button secondary"
+            onClick={() => setScheme(scheme === 'dark' ? 'light' : 'dark')}
+            aria-label={scheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={scheme === 'dark' ? 'Light mode' : 'Dark mode'}
+          >
+            {scheme === 'dark' ? '☀' : '☾'}
           </button>
         </div>
         <label className={`flag ${gateOn ? 'flag-on' : ''}`}>
@@ -252,13 +261,12 @@ function Factory() {
             fitView
             fitViewOptions={{ padding: 0.12 }}
           >
-            <Background gap={22} size={1.5} color="#d0bfff" />
+            <Background gap={22} size={1.5} />
             <MiniMap
               pannable
               zoomable
               nodeColor={(node: StepNode) => STEP_COLOUR[node.data.kind]}
               nodeBorderRadius={6}
-              maskColor="rgb(250 249 245 / 0.7)"
             />
             <Controls showInteractive={false} />
             <Panel position="top-right" className="sample-note">
