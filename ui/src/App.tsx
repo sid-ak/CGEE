@@ -21,7 +21,7 @@ import { DecisionPanel } from './DecisionPanel'
 import { BackToStartIcon, PlayIcon, RepeatIcon } from './icons'
 import { useFlag } from './flags'
 import { FlagsProvider } from './FlagsProvider'
-import { formatCertainty, REASK_COUNT, ROUTE_WORD, type Outcome } from './gate'
+import { formatCertainty, REASK_COUNT, type Outcome } from './gate'
 import { buildLayout, decisionIndex, STEP_SIZE, tallyRuns, walk, type Layout, type RunPath, type Step, type Tally } from './pipeline'
 import { RUN_COUNT, SAMPLES } from './sampleData'
 import { RouteEdge, TRAVEL_SECONDS, type RouteEdgeData, type RouteEdgeType } from './RouteEdge'
@@ -48,10 +48,12 @@ const GATE_ENTRANCE_MILLISECONDS = 4500
 type View = { mode: 'idle' } | { mode: 'single'; runIndex: number; shown: number } | { mode: 'replay' }
 
 /** The note a decision shows while a single run passes through it. */
-function singleRunNote(step: Step, outcome: Outcome, runIndex: number): string {
-  const first = SAMPLES[step.decisionId!].runs[runIndex].first
-  const sure = formatCertainty(first.certainty)
-  return outcome.step === 'not gated' ? `${outcome.route}, ${sure}` : ROUTE_WORD[outcome.route]
+function singleRunNote(step: Step, outcome: Outcome, runIndex: number): string | undefined {
+  // The route taken already shows the verdict, and with the gate on its badge shows the certainty.
+  if (outcome.step !== 'not gated') {
+    return undefined
+  }
+  return `${formatCertainty(SAMPLES[step.decisionId!].runs[runIndex].first.certainty)} sure`
 }
 
 /** What the gate did on a decision while a single run passes through it. */
@@ -71,11 +73,8 @@ function tallyNote(step: Step, tally: Tally): string | undefined {
   if (step.kind === 'finish' || step.kind === 'person') {
     return `${tally.endings[step.id] ?? 0}/${RUN_COUNT}`
   }
-  if (step.decisionId === undefined) {
-    return undefined
-  }
-  const counts = tally.decisionCounts[step.decisionId] ?? {}
-  return `yes ${counts.yes ?? 0} · no ${counts.no ?? 0}`
+  // A decision's yes and no counts are already on its links' callouts.
+  return undefined
 }
 
 /** What the gate did on a decision across every tallied run. */
