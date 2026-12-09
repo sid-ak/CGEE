@@ -22,7 +22,7 @@ import { BackToStartIcon, PlayIcon, RepeatIcon } from './icons'
 import { useFlag } from './flags'
 import { formatCertainty, REASK_COUNT, type Outcome } from './gate'
 import { buildLayout, decisionIndex, STEP_SIZE, tallyRuns, walk, type Layout, type RunPath, type Step, type Tally } from './pipeline'
-import { RUN_COUNT, SAMPLES } from './sampleData'
+import { PRODUCT, RUN_COUNT, SAMPLES } from './sampleData'
 import { RouteEdge, TRAVEL_SECONDS, type RouteEdgeData, type RouteEdgeType } from './RouteEdge'
 import { STEP_COLOUR } from './theme'
 import { StepNodeView, type StepNode } from './StepNode'
@@ -275,8 +275,8 @@ function Factory() {
     <div className="factory">
       <header className="header">
         <div className="intro">
-          <h1>Software Factory</h1>
-          <p>An AI picks the route at each diamond. Every run starts from the same state.</p>
+          <h1>{PRODUCT.name}</h1>
+          <p>{PRODUCT.description}</p>
         </div>
         <div className="controls">
           <button

@@ -28,6 +28,12 @@ export interface DecisionSample {
 
 export const RUN_COUNT = 10
 
+/** The product the factory is building, named on its page. */
+export const PRODUCT = {
+  name: 'Hexfall',
+  description: 'A browser puzzle game where falling hex tiles clear in matching rows of three.',
+}
+
 /** Build one sample run from a first verdict, its certainty, and the verdicts of any re-asks. */
 function run(verdict: Verdict, certainty: number, reasks: Verdict[] = []): DecisionRun {
   return { first: { verdict, certainty }, reasks }
