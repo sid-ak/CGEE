@@ -452,7 +452,12 @@
 
 /* The gate's entrance when it is switched on: each decision's halo and badge pop in, staggered left to
    right by --enter-index, then human review drops in and the review links draw themselves up to it.
-   Every element starts its animation when it appears, so switching the gate off needs no animation. */
+   Every element starts its animation when it appears, so switching the gate off needs no animation.
+   --gate-stagger is the gap between one decision's entrance and the next. */
+:root {
+  --gate-stagger: 400ms;
+}
+
 @keyframes gate-badge-in {
   from {
     opacity: 0;
@@ -501,28 +506,28 @@
 }
 
 .gate-badge {
-  animation: gate-badge-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-  animation-delay: calc(var(--enter-index) * 160ms);
+  animation: gate-badge-in 1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--enter-index) * var(--gate-stagger));
 }
 
 .step.is-gated .diamond {
-  animation: gate-halo-in 0.9s ease-out backwards;
-  animation-delay: calc(var(--enter-index) * 160ms);
+  animation: gate-halo-in 1.8s ease-out backwards;
+  animation-delay: calc(var(--enter-index) * var(--gate-stagger));
 }
 
 .step-person {
-  animation: review-step-in 0.5s ease-out 0.3s backwards;
+  animation: review-step-in 1s ease-out 0.9s backwards;
 }
 
 .route-edge.is-review {
   stroke-dasharray: 1;
-  animation: review-link-draw 0.6s ease-out backwards;
-  animation-delay: calc(0.45s + var(--enter-index) * 160ms);
+  animation: review-link-draw 1.2s ease-in-out backwards;
+  animation-delay: calc(1.4s + var(--enter-index) * var(--gate-stagger));
 }
 
 .edge-label.is-review {
-  animation: fade-in 0.3s ease-out backwards;
-  animation-delay: calc(0.9s + var(--enter-index) * 160ms);
+  animation: fade-in 0.6s ease-out backwards;
+  animation-delay: calc(2.4s + var(--enter-index) * var(--gate-stagger));
 }
 
 @media (prefers-reduced-motion: reduce) {
