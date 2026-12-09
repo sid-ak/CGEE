@@ -3,7 +3,7 @@
  * an HTML label (yes, no or review, and how many runs took it) drawn through the edge label renderer.
  */
 import type { CSSProperties } from 'react'
-import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, type Edge, type EdgeProps } from '@xyflow/react'
+import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, Position, type Edge, type EdgeProps } from '@xyflow/react'
 import { ROUTE_WORD, type Route } from './gate'
 import { ROUTE_COLOUR } from './theme'
 
@@ -27,6 +27,38 @@ export type RouteEdgeType = Edge<RouteEdgeData, 'route'>
 /** How long the dot takes to travel one link while a single run plays. */
 export const TRAVEL_SECONDS = 0.45
 
+/** The direction a link travels as it enters its target, by the side of the target it enters. */
+const ARRIVAL_ANGLE: Record<Position, number> = {
+  [Position.Left]: 0,
+  [Position.Top]: 90,
+  [Position.Right]: 180,
+  [Position.Bottom]: -90,
+}
+
+/**
+ * The arrowhead at the end of a link, drawn by the edge itself rather than as an SVG marker so that it
+ * can be styled and animated with the link, such as appearing only once a review link has drawn.
+ */
+function Arrowhead({ x, y, arrivesAt, colour, scale, className, style }: {
+  x: number
+  y: number
+  arrivesAt: Position
+  colour: string
+  scale: number
+  className: string
+  style: CSSProperties
+}) {
+  return (
+    <polygon
+      className={className}
+      points="-10,-5.5 0,0 -10,5.5"
+      fill={colour}
+      style={style}
+      transform={`translate(${x} ${y}) rotate(${ARRIVAL_ANGLE[arrivesAt]}) scale(${scale})`}
+    />
+  )
+}
+
 export function RouteEdge({
   id,
   sourceX,
@@ -36,7 +68,6 @@ export function RouteEdge({
   sourcePosition,
   targetPosition,
   data,
-  markerEnd,
 }: EdgeProps<RouteEdgeType>) {
   const [path, labelX, labelY] = getSmoothStepPath({
     sourceX,
@@ -64,10 +95,18 @@ export function RouteEdge({
       <BaseEdge
         id={id}
         path={path}
-        markerEnd={markerEnd}
         pathLength={1}
         className={classes.join(' ')}
         style={{ stroke: colour, strokeWidth, ...enterIndex }}
+      />
+      <Arrowhead
+        x={targetX}
+        y={targetY}
+        arrivesAt={targetPosition}
+        colour={colour}
+        scale={0.8 + strokeWidth * 0.12}
+        className={classes.join(' ').replace('route-edge', 'route-arrow')}
+        style={enterIndex}
       />
       {state === 'travelling' && (
         <circle r={6} fill={colour} className="route-token">

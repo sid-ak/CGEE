@@ -2,7 +2,8 @@
  * The software factory: an AI coding pipeline whose decision points are answered by a model.
  *
  * This module lays the pipeline out as steps and links, and walks one run through it. With the gate
- * on, every decision is gated and gains a link to human review; the layout is otherwise unchanged.
+ * on, every decision is gated and gains a link to human review, which is always placed but only
+ * shown with the gate on, so the layout does not change.
  */
 import { decide, type Outcome, type Route } from './gate'
 import { SAMPLES, RUN_COUNT, type Verdict } from './sampleData'
@@ -181,13 +182,13 @@ export function buildLayout(gateOn: boolean): Layout {
     }
   }
 
-  if (gateOn) {
-    const decisions = steps.filter((step) => step.kind === 'decision')
-    const first = decisions[0]
-    const last = decisions[decisions.length - 1]
-    const middle = (first.x + last.x + STEP_SIZE.decision.width) / 2
-    place('person', 'person', middle, PERSON_Y, TASK_LABELS.person)
-  }
+  // Human review is always placed, so the graph's bounds do not change when the gate is switched;
+  // the app hides it while the gate is off.
+  const decisions = steps.filter((step) => step.kind === 'decision')
+  const first = decisions[0]
+  const last = decisions[decisions.length - 1]
+  const middle = (first.x + last.x + STEP_SIZE.decision.width) / 2
+  place('person', 'person', middle, PERSON_Y, TASK_LABELS.person)
 
   return { steps, links }
 }

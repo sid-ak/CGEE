@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   Background,
   Controls,
-  MarkerType,
   MiniMap,
   Panel,
   ReactFlow,
@@ -25,11 +24,14 @@ import { formatCertainty, REASK_COUNT, ROUTE_WORD, type Outcome } from './gate'
 import { buildLayout, decisionIndex, STEP_SIZE, tallyRuns, walk, type Layout, type RunPath, type Step, type Tally } from './pipeline'
 import { RUN_COUNT, SAMPLES } from './sampleData'
 import { RouteEdge, TRAVEL_SECONDS, type RouteEdgeData, type RouteEdgeType } from './RouteEdge'
-import { ROUTE_COLOUR, STEP_COLOUR, useColourScheme } from './theme'
+import { STEP_COLOUR, useColourScheme } from './theme'
 import { StepNodeView, type StepNode } from './StepNode'
 
 const NODE_TYPES: NodeTypes = { step: StepNodeView }
 const EDGE_TYPES: EdgeTypes = { route: RouteEdge }
+
+/** Fit the whole graph, hidden human review included, so switching the gate does not move it. */
+const FIT_VIEW_OPTIONS = { padding: 0.08, includeHiddenNodes: true }
 
 /** How long each link of a single run takes to light up: the time its dot takes to travel it. */
 const STEP_MILLISECONDS = TRAVEL_SECONDS * 1000
@@ -134,6 +136,8 @@ function toNodes(
       type: 'step',
       position: { x: step.x, y: step.y },
       data,
+      // Human review only exists with the gate on; hidden, it still counts when the view is fitted.
+      hidden: step.kind === 'person' && !gateOn,
       width: STEP_SIZE[step.kind].width,
       height: STEP_SIZE[step.kind].height,
       draggable: false,
@@ -175,7 +179,6 @@ function toEdges(layout: Layout, gateEntering: boolean, view: View, path: RunPat
       targetHandle: link.targetHandle,
       type: 'route',
       data,
-      markerEnd: { type: MarkerType.ArrowClosed, color: ROUTE_COLOUR[link.when ?? 'plain'], width: 16, height: 16 },
     }
   })
 }
@@ -248,7 +251,7 @@ function Factory() {
     if (!nodesInitialized) {
       return
     }
-    const frame = requestAnimationFrame(() => fitView({ duration: 300, padding: 0.08 }))
+    const frame = requestAnimationFrame(() => fitView({ ...FIT_VIEW_OPTIONS, duration: 300 }))
     return () => cancelAnimationFrame(frame)
   }, [nodesInitialized, layout, selected, fitView])
 
@@ -319,7 +322,7 @@ function Factory() {
               }
             }}
             fitView
-            fitViewOptions={{ padding: 0.12 }}
+            fitViewOptions={FIT_VIEW_OPTIONS}
           >
             <Background gap={22} size={1.5} />
             <MiniMap
