@@ -1,5 +1,7 @@
 /** The navigation menu down the left, with the current page beside it. */
 import { NavLink, Outlet } from 'react-router'
+import { factoryPath } from './routes'
+import { PRODUCT } from './sampleData'
 import { useColourScheme } from './theme'
 
 /** Mark the link to the page being shown. */
@@ -16,8 +18,8 @@ export function AppShell() {
         <div className="nav-brand">CGEE</div>
         <div className="nav-section">
           <div className="nav-section-title">Factories</div>
-          <NavLink to="/factories/software" className={linkClass}>
-            Software Factory
+          <NavLink to={factoryPath(PRODUCT.slug)} className={linkClass}>
+            {PRODUCT.name}
           </NavLink>
         </div>
         <div className="nav-section">

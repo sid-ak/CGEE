@@ -31,6 +31,8 @@ export const RUN_COUNT = 10
 /** The product the factory is building, named on its page. */
 export const PRODUCT = {
   name: 'Hexfall',
+  /** The product's part of its factory's address, as in /factories/hexfall. */
+  slug: 'hexfall',
   description: 'A browser puzzle game where falling hex tiles clear in matching rows of three.',
 }
 

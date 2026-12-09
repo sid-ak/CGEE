@@ -23,7 +23,7 @@ A navigation menu on the left leads to each page:
 
 | Path | Page |
 | --- | --- |
-| `/factories/software` | The Software Factory, under the Factories section. `/` leads here. |
+| `/factories/hexfall` | The factory building Hexfall, listed by product name under Factories. `/` leads here. Each further product gets its own factory at `/factories/<product>`. |
 | `/console` | The Console, a placeholder for now. |
 
 ## Feature Flags
@@ -39,6 +39,7 @@ Flags are defined with their defaults in `src/flags.ts`. Each flag can be set fr
 | File | Contents |
 | --- | --- |
 | `src/App.tsx` | The routes, and the feature flags shared across pages |
+| `src/routes.ts` | The pages' addresses, shared by the routes and the menu |
 | `src/AppShell.tsx` | The navigation menu, with the dark or light switch, beside the current page |
 | `src/SoftwareFactory.tsx` | The Software Factory page: header, run controls, flag switch, graph and status line |
 | `src/Console.tsx` | The Console page, a placeholder |
