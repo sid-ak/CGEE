@@ -18,6 +18,8 @@ export type StepNodeData = {
   gated?: boolean
   /** What the gate did, shown in the badge. */
   gateNote?: string
+  /** The decision's place among all decisions, which staggers the gate's entrance animation. */
+  enterIndex?: number
 }
 
 export type StepNode = Node<StepNodeData, 'step'>
@@ -53,12 +55,15 @@ function Handles({ kind }: { kind: StepKind }) {
  * A node toolbar keeps its size whatever the zoom; this one is scaled by the zoom, anchored at the
  * diamond, so it stays in proportion with the graph and does not cover the step before it.
  */
-function GateBadge({ note, dimmed }: { note?: string; dimmed?: boolean }) {
+function GateBadge({ note, dimmed, enterIndex }: { note?: string; dimmed?: boolean; enterIndex: number }) {
   // The transform is [x, y, zoom]; selecting only the zoom keeps panning from re-rendering the badge.
   const zoom = useViewportStore((state) => state.transform[2])
   return (
     <NodeToolbar isVisible position={Position.Left} align="start" offset={-6}>
-      <div className={`gate-badge ${dimmed ? 'is-dimmed' : ''}`} style={{ transform: `scale(${zoom})` }}>
+      <div
+        className={`gate-badge ${dimmed ? 'is-dimmed' : ''}`}
+        style={{ transform: `scale(${zoom})`, '--enter-index': enterIndex } as CSSProperties}
+      >
         <div className="gate-badge-name">CGEE</div>
         {note && <div className="gate-badge-note">{note}</div>}
       </div>
@@ -76,9 +81,9 @@ export function StepNodeView({ data }: NodeProps<StepNode>) {
   return (
     <div
       className={classes.join(' ')}
-      style={{ '--step-colour': STEP_COLOUR[data.kind] } as CSSProperties}
+      style={{ '--step-colour': STEP_COLOUR[data.kind], '--enter-index': data.enterIndex ?? 0 } as CSSProperties}
     >
-      {data.gated && <GateBadge note={data.gateNote} dimmed={data.dimmed} />}
+      {data.gated && <GateBadge note={data.gateNote} dimmed={data.dimmed} enterIndex={data.enterIndex ?? 0} />}
       {data.kind === 'decision' && <Diamond />}
       <Handles kind={data.kind} />
       <div className="step-text">

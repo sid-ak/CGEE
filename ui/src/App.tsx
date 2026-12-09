@@ -22,7 +22,7 @@ import { DecisionPanel } from './DecisionPanel'
 import { useFlag } from './flags'
 import { FlagsProvider } from './FlagsProvider'
 import { formatCertainty, REASK_COUNT, ROUTE_WORD, type Outcome } from './gate'
-import { buildLayout, STEP_SIZE, tallyRuns, walk, type Layout, type RunPath, type Step, type Tally } from './pipeline'
+import { buildLayout, decisionIndex, STEP_SIZE, tallyRuns, walk, type Layout, type RunPath, type Step, type Tally } from './pipeline'
 import { RUN_COUNT, SAMPLES } from './sampleData'
 import { RouteEdge, TRAVEL_SECONDS, type RouteEdgeData, type RouteEdgeType } from './RouteEdge'
 import { ROUTE_COLOUR, STEP_COLOUR, useColourScheme } from './theme'
@@ -101,6 +101,7 @@ function toNodes(
       label: step.label,
       selected: step.decisionId === selected,
       gated: gateOn && step.kind === 'decision',
+      enterIndex: step.decisionId === undefined ? 0 : decisionIndex(step.decisionId),
     }
     if (view.mode === 'single' && path !== null) {
       data.active = shownSteps.has(step.id)
@@ -135,6 +136,9 @@ function toNodes(
 function toEdges(layout: Layout, view: View, path: RunPath | null, tally: Tally): RouteEdgeType[] {
   return layout.links.map((link) => {
     const data: RouteEdgeData = { route: link.when, state: 'plain' }
+    if (link.when === 'person') {
+      data.enterIndex = decisionIndex(link.source)
+    }
 
     if (view.mode === 'single' && path !== null) {
       const position = path.linkIds.indexOf(link.id)

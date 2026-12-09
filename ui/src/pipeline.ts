@@ -57,6 +57,11 @@ export const DECISIONS: Record<string, DecisionSpec> = {
   },
 }
 
+/** The place of a decision among all decisions, left to right, used to stagger the gate's entrance. */
+export function decisionIndex(decisionId: string): number {
+  return Object.keys(DECISIONS).indexOf(decisionId)
+}
+
 /** The pipeline's main line, left to right. Each decision's side step, below it, rejoins the line after it. */
 const MAIN_LINE = ['start', 'build', 'check_build', 'run_tests', 'check_coverage', 'compare_docs', 'check_drift', 'finish']
 

@@ -2,6 +2,7 @@
  * The one edge component the graph uses: a smooth-step link coloured by the route it stands for, with
  * an HTML label (yes, no or review, and how many runs took it) drawn through the edge label renderer.
  */
+import type { CSSProperties } from 'react'
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, type Edge, type EdgeProps } from '@xyflow/react'
 import { ROUTE_WORD, type Route } from './gate'
 import { ROUTE_COLOUR } from './theme'
@@ -15,6 +16,8 @@ export type RouteEdgeData = {
   /** How many of the runs took this link, shown when every run has been tallied. */
   count?: number
   total?: number
+  /** For a link to review, its decision's place among all decisions, which staggers its entrance. */
+  enterIndex?: number
 }
 
 export type RouteEdgeType = Edge<RouteEdgeData, 'route'>
@@ -47,6 +50,10 @@ export function RouteEdge({
   const colour = ROUTE_COLOUR[route ?? 'plain']
   const emphasised = state === 'taken' || state === 'travelling'
   const counted = data?.count !== undefined && data.count > 0
+  const classes = ['route-edge']
+  if (state === 'dimmed') classes.push('is-dimmed')
+  if (route === 'person') classes.push('is-review')
+  const enterIndex = { '--enter-index': data?.enterIndex ?? 0 } as CSSProperties
   const strokeWidth = counted ? 1.5 + data.count! * 0.35 : emphasised ? 2.5 : 1.5
 
   return (
@@ -55,8 +62,9 @@ export function RouteEdge({
         id={id}
         path={path}
         markerEnd={markerEnd}
-        className={state === 'dimmed' ? 'route-edge is-dimmed' : 'route-edge'}
-        style={{ stroke: colour, strokeWidth }}
+        pathLength={1}
+        className={classes.join(' ')}
+        style={{ stroke: colour, strokeWidth, ...enterIndex }}
       />
       {state === 'travelling' && (
         <circle r={6} fill={colour} className="route-token">
@@ -66,8 +74,8 @@ export function RouteEdge({
       {(route !== undefined || counted) && (
         <EdgeLabelRenderer>
           <div
-            className={`edge-label nodrag nopan ${state === 'dimmed' ? 'is-dimmed' : ''}`}
-            style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
+            className={`edge-label nodrag nopan ${state === 'dimmed' ? 'is-dimmed' : ''} ${route === 'person' ? 'is-review' : ''}`}
+            style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`, ...enterIndex }}
           >
             {route !== undefined && (
               <span className="edge-pill" style={{ background: colour }}>
