@@ -3,7 +3,7 @@
 // The account is not set here; it comes from the CLOUDFLARE_ACCOUNT_ID environment variable.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "cgee-ui",
+  "name": "cgee",
   "compatibility_date": "2026-12-09",
   "assets": {
     "directory": "./dist",
