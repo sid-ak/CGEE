@@ -236,8 +236,8 @@ function Factory() {
           <input type="checkbox" checked={gateOn} onChange={(event) => switchGate(event.target.checked)} />
           <span className="flag-switch" aria-hidden="true" />
           <span className="flag-text">
-            <span className="flag-name">CGEE gate</span>
-            <span className="flag-description">Re-ask when unsure; send to review if answers disagree.</span>
+            <span className="flag-name">CGEE</span>
+            <span className="flag-description">Confidence-Gated Edge Evaluation</span>
           </span>
         </label>
       </header>
