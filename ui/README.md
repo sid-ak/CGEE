@@ -17,6 +17,12 @@ Requires Node.js 20 or later. From this folder:
 3. `npm run build`: type-check and build the app into `dist/`.
 4. `npm run lint`: lint the source with oxlint.
 
+## Deploying
+
+The app is hosted on Cloudflare Workers as static assets, configured in `wrangler.jsonc`. Any path that is not a file is served the app's `index.html`, so a direct link such as `/factories/hexfall` opens that page. From this folder, signed in with `npx wrangler login`:
+
+1. `CLOUDFLARE_ACCOUNT_ID=<account id> npm run deploy`: build the app and upload it. The account is passed this way rather than kept in the configuration.
+
 ## Pages
 
 A navigation menu on the left leads to each page. Its menu button collapses it to a rail of icons, and the choice is kept between visits.
