@@ -65,7 +65,7 @@ export const DECISIONS: Record<string, DecisionSpec> = {
     side: 'no',
   },
   check_build: {
-    short: 'Clean and Ready?',
+    short: 'Ready?',
     question: 'Is the build clean and ready to ship?',
     yes: 'finish',
     no: 'fix_warnings',

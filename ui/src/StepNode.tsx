@@ -99,7 +99,8 @@ export function StepNodeView({ data }: NodeProps<StepNode>) {
       {data.kind === 'decision' && <Diamond />}
       <Handles kind={data.kind} />
       <div className="step-text">
-        <div className="step-label">{data.label}</div>
+        {/* A decision's title is the prompt the model is given, so it is shown in quotes. */}
+        <div className="step-label">{data.kind === 'decision' ? `“${data.label}”` : data.label}</div>
         {data.note && <div className="step-note">{data.note}</div>}
       </div>
     </div>
