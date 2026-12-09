@@ -4,7 +4,7 @@ A browser prototype that shows CGEE in context. It draws an Attractor-style codi
 
 The CGEE confidence gate sits behind a feature flag and is off by default, so the factory is first seen running without it. With the flag on, every decision is marked as gated by a CGEE badge, drawn with React Flow's node toolbar, and gains a link to human review; no other steps are added. The gate re-asks the model when its answer is less than 99.75% sure, and sends the decision to human review if the re-asks disagree.
 
-The app opens in dark mode. The ☀ button switches to light mode, and the choice is kept between visits.
+The app opens in dark mode. The Appearance setting on the Console page switches to light mode, and the choice is kept between visits.
 
 All answers come from sample data in `src/sampleData.ts`. They are illustrative, not study results, and are shaped so that the study's decision records can replace them later.
 
@@ -19,12 +19,12 @@ Requires Node.js 20 or later. From this folder:
 
 ## Pages
 
-A navigation menu on the left leads to each page:
+A navigation menu on the left leads to each page. Its menu button collapses it to a rail of icons, and the choice is kept between visits.
 
 | Path | Page |
 | --- | --- |
 | `/factories/hexfall` | The factory building Hexfall, listed by product name under Factories. `/` leads here. Each further product gets its own factory at `/factories/<product>`. |
-| `/console` | The Console, a placeholder for now. |
+| `/console` | The Console, holding settings for now: the colour scheme. |
 
 ## Feature Flags
 
@@ -40,9 +40,10 @@ Flags are defined with their defaults in `src/flags.ts`. Each flag can be set fr
 | --- | --- |
 | `src/App.tsx` | The routes, and the feature flags shared across pages |
 | `src/routes.ts` | The pages' addresses, shared by the routes and the menu |
-| `src/AppShell.tsx` | The navigation menu, with the dark or light switch, beside the current page |
+| `src/AppShell.tsx` | The collapsible navigation menu beside the current page |
+| `src/storedState.ts` | Choices kept in the browser between visits: the menu and the colour scheme |
 | `src/SoftwareFactory.tsx` | The Software Factory page: header, run controls, flag switch, graph and status line |
-| `src/Console.tsx` | The Console page, a placeholder |
+| `src/Console.tsx` | The Console page and its Appearance setting |
 | `src/pipeline.ts` | The pipeline's steps and links, their layout, and the walk of one run through them |
 | `src/gate.ts` | The confidence gate's rule for one run of one decision |
 | `src/sampleData.ts` | The sample answers: ten runs of each decision |
@@ -50,6 +51,6 @@ Flags are defined with their defaults in `src/flags.ts`. Each flag can be set fr
 | `src/RouteEdge.tsx` | The graph edge, coloured by route, with its label drawn by React Flow's edge label renderer and its run count in an edge toolbar callout |
 | `src/theme.ts` | The colours of steps and routes, shared by nodes, edges and the minimap, and the dark or light scheme |
 | `src/index.css` | The surface colours of the dark and light schemes |
-| `src/icons.tsx` | The media-player icons on the run controls |
+| `src/icons.tsx` | The icons on the run controls and in the menu |
 | `src/DecisionPanel.tsx` | The side panel showing one decision's input and answers |
 | `src/flags.ts`, `src/FlagsProvider.tsx` | The feature flags |

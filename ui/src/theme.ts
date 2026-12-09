@@ -4,8 +4,9 @@
  * Step and route colours are the same in both schemes; the surfaces they are drawn on are set per
  * scheme in index.css.
  */
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import type { Route } from './gate'
+import { readStored, useStoredState } from './storedState'
 import type { StepKind } from './pipeline'
 
 /** The colour of a link, by the route it stands for. */
@@ -18,22 +19,25 @@ export const ROUTE_COLOUR: Record<Route | 'plain', string> = {
 
 export type ColourScheme = 'dark' | 'light'
 
+export const COLOUR_SCHEMES: readonly ColourScheme[] = ['dark', 'light']
+
 const SCHEME_STORAGE_KEY = 'colourScheme'
 
-/** Return the scheme chosen on an earlier visit, or dark, the default. */
-function storedScheme(): ColourScheme {
-  return window.localStorage.getItem(SCHEME_STORAGE_KEY) === 'light' ? 'light' : 'dark'
+/** Set a scheme as data-theme on the html element, where this app's styles and React Flow's read it. */
+function applyScheme(scheme: ColourScheme): void {
+  document.documentElement.dataset.theme = scheme
 }
 
-/**
- * Return the colour scheme and a function that changes it. The scheme is kept between visits and set
- * as data-theme on the html element, where both this app's styles and React Flow's read it.
- */
+/** Apply the scheme chosen on an earlier visit, or dark, before the first page is drawn. */
+export function applyStoredColourScheme(): void {
+  applyScheme(readStored(SCHEME_STORAGE_KEY, COLOUR_SCHEMES, 'dark'))
+}
+
+/** Return the colour scheme and a function that changes it; the choice is kept between visits. */
 export function useColourScheme(): [ColourScheme, (scheme: ColourScheme) => void] {
-  const [scheme, setScheme] = useState<ColourScheme>(storedScheme)
+  const [scheme, setScheme] = useStoredState(SCHEME_STORAGE_KEY, COLOUR_SCHEMES, 'dark')
   useEffect(() => {
-    window.localStorage.setItem(SCHEME_STORAGE_KEY, scheme)
-    document.documentElement.dataset.theme = scheme
+    applyScheme(scheme)
   }, [scheme])
   return [scheme, setScheme]
 }

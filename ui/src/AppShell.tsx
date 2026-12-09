@@ -1,8 +1,16 @@
-/** The navigation menu down the left, with the current page beside it. */
+/**
+ * The navigation menu down the left, with the current page beside it. The menu collapses to a rail
+ * of icons, and the choice is kept between visits.
+ */
 import { NavLink, Outlet } from 'react-router'
+import { ConsoleIcon, FactoryIcon, MenuIcon } from './icons'
 import { factoryPath } from './routes'
 import { PRODUCT } from './sampleData'
-import { useColourScheme } from './theme'
+import { useStoredState } from './storedState'
+
+type MenuState = 'open' | 'collapsed'
+
+const MENU_STATES: readonly MenuState[] = ['open', 'collapsed']
 
 /** Mark the link to the page being shown. */
 function linkClass({ isActive }: { isActive: boolean }): string {
@@ -10,31 +18,37 @@ function linkClass({ isActive }: { isActive: boolean }): string {
 }
 
 export function AppShell() {
-  const [scheme, setScheme] = useColourScheme()
+  const [menu, setMenu] = useStoredState<MenuState>('navigationMenu', MENU_STATES, 'open')
+  const collapsed = menu === 'collapsed'
 
   return (
-    <div className="shell">
+    <div className={`shell ${collapsed ? 'is-collapsed' : ''}`}>
       <nav className="nav" aria-label="Main">
-        <div className="nav-brand">CGEE</div>
+        <div className="nav-top">
+          <button
+            className="nav-toggle"
+            onClick={() => setMenu(collapsed ? 'open' : 'collapsed')}
+            aria-label={collapsed ? 'Open the menu' : 'Collapse the menu'}
+            aria-expanded={!collapsed}
+            title={collapsed ? 'Open the menu' : 'Collapse the menu'}
+          >
+            <MenuIcon />
+          </button>
+          <span className="nav-brand">CGEE</span>
+        </div>
         <div className="nav-section">
           <div className="nav-section-title">Factories</div>
-          <NavLink to={factoryPath(PRODUCT.slug)} className={linkClass}>
-            {PRODUCT.name}
+          <NavLink to={factoryPath(PRODUCT.slug)} className={linkClass} title={PRODUCT.name}>
+            <FactoryIcon />
+            <span className="nav-label">{PRODUCT.name}</span>
           </NavLink>
         </div>
         <div className="nav-section">
-          <NavLink to="/console" className={linkClass}>
-            Console
+          <NavLink to="/console" className={linkClass} title="Console">
+            <ConsoleIcon />
+            <span className="nav-label">Console</span>
           </NavLink>
         </div>
-        <button
-          className="button secondary icon-button nav-scheme"
-          onClick={() => setScheme(scheme === 'dark' ? 'light' : 'dark')}
-          aria-label={scheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          title={scheme === 'dark' ? 'Light mode' : 'Dark mode'}
-        >
-          {scheme === 'dark' ? '☀' : '☾'}
-        </button>
       </nav>
       <div className="page">
         <Outlet />

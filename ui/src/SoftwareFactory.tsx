@@ -10,9 +10,10 @@ import {
   Panel,
   ReactFlow,
   ReactFlowProvider,
-  useNodesInitialized,
   useReactFlow,
+  useViewportStore,
   type EdgeTypes,
+  type FitViewOptions,
   type NodeTypes,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
@@ -31,7 +32,7 @@ const NODE_TYPES: NodeTypes = { step: StepNodeView }
 const EDGE_TYPES: EdgeTypes = { route: RouteEdge }
 
 /** Fit the whole graph, hidden human review included, so switching the gate does not move it. */
-const FIT_VIEW_OPTIONS = { padding: 0.08, includeHiddenNodes: true }
+const FIT_VIEW_OPTIONS: FitViewOptions = { padding: '6%', includeHiddenNodes: true }
 
 /** How long each link of a single run takes to light up: the time its dot takes to travel it. */
 const STEP_MILLISECONDS = TRAVEL_SECONDS * 1000
@@ -183,9 +184,9 @@ function toEdges(layout: Layout, gateEntering: boolean, view: View, path: RunPat
 }
 
 /** One line under the canvas saying what the current view shows. */
-function statusText(view: View, path: RunPath | null, tally: Tally): string {
+function statusText(view: View, path: RunPath | null, tally: Tally): string | null {
   if (view.mode === 'idle') {
-    return `Play to follow one run, or repeat to compare ${RUN_COUNT}. Click a diamond for its answers.`
+    return null
   }
   if (view.mode === 'replay') {
     const pathWord = tally.pathsToFinish === 1 ? 'path' : 'paths'
@@ -242,19 +243,30 @@ function Factory() {
     return () => clearTimeout(timer)
   }, [view, path])
 
-  // Refit the graph to the screen once its steps are measured, and again whenever its layout changes
-  // (the gate adds the review step) or the panel opens.
-  const nodesInitialized = useNodesInitialized()
+  // Refit the graph whenever its layout changes (the gate adds the review links). Every step has an
+  // explicit size, so the graph can be fitted from the first render without waiting to measure it.
   useEffect(() => {
-    if (!nodesInitialized) {
-      return
-    }
     const frame = requestAnimationFrame(() => fitView({ ...FIT_VIEW_OPTIONS, duration: 300 }))
     return () => cancelAnimationFrame(frame)
-  }, [nodesInitialized, layout, selected, fitView])
+  }, [layout, fitView])
 
-  const nodes = useMemo(() => toNodes(layout, gateOn, gateEntering, view, path, tally, selected),
-    [layout, gateOn, gateEntering, view, path, tally, selected],)
+  // Refit, without animating, whenever the graph's area changes size: the menu opening or collapsing,
+  // the decision panel opening or closing, or the window resizing. React Flow records the size it
+  // measured, so fitting after that record changes always fits to the new size.
+  const width = useViewportStore((state) => state.width)
+  const height = useViewportStore((state) => state.height)
+  useEffect(() => {
+    if (width === 0 || height === 0) {
+      return
+    }
+    fitView(FIT_VIEW_OPTIONS)
+  }, [width, height, fitView])
+
+  const nodes = useMemo(
+    () => toNodes(layout, gateOn, gateEntering, view, path, tally, selected),
+    [layout, gateOn, gateEntering, view, path, tally, selected],
+  )
+  const status = statusText(view, path, tally)
   const edges = useMemo(
     () => toEdges(layout, gateEntering, view, path, tally),
     [layout, gateEntering, view, path, tally],
@@ -345,7 +357,7 @@ function Factory() {
         </div>
         {selected && <DecisionPanel decisionId={selected} gateOn={gateOn} onClose={() => setSelected(null)} />}
       </main>
-      <footer className="status">{statusText(view, path, tally)}</footer>
+      {status !== null && <footer className="status">{status}</footer>}
     </div>
   )
 }
