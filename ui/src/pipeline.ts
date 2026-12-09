@@ -58,7 +58,7 @@ const TASK_LABELS: Record<string, string> = {
 /** The decisions in the order they come along the main line. */
 export const DECISIONS: Record<string, DecisionSpec> = {
   check_coverage: {
-    short: 'Checks Pass?',
+    short: 'All Pass?',
     question: 'Do all the game logic checks pass with good coverage?',
     yes: 'build',
     no: 'add_tests',
