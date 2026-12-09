@@ -21,7 +21,7 @@ import './App.css'
 import { DecisionPanel } from './DecisionPanel'
 import { useFlag } from './flags'
 import { FlagsProvider } from './FlagsProvider'
-import { formatCertainty, REASK_COUNT, type Outcome } from './gate'
+import { formatCertainty, REASK_COUNT, ROUTE_WORD, type Outcome } from './gate'
 import { buildLayout, STEP_SIZE, tallyRuns, walk, type Layout, type RunPath, type Step, type Tally } from './pipeline'
 import { RUN_COUNT, SAMPLES } from './sampleData'
 import { RouteEdge, TRAVEL_SECONDS, type RouteEdgeData, type RouteEdgeType } from './RouteEdge'
@@ -37,20 +37,23 @@ const STEP_MILLISECONDS = TRAVEL_SECONDS * 1000
 /** What the canvas is showing: the bare pipeline, one run being played, or the tally of every run. */
 type View = { mode: 'idle' } | { mode: 'single'; runIndex: number; shown: number } | { mode: 'replay' }
 
-/** The note a gate or decision shows while a single run passes through it. */
+/** The note a decision shows while a single run passes through it. */
 function singleRunNote(step: Step, outcome: Outcome, runIndex: number): string {
   const first = SAMPLES[step.decisionId!].runs[runIndex].first
   const sure = formatCertainty(first.certainty)
-  if (step.kind === 'decision') {
-    return outcome.step === 'not gated' ? `${outcome.route}, ${sure}` : outcome.route
-  }
+  return outcome.step === 'not gated' ? `${outcome.route}, ${sure}` : ROUTE_WORD[outcome.route]
+}
+
+/** What the gate did on a decision while a single run passes through it. */
+function singleRunGateNote(step: Step, outcome: Outcome, runIndex: number): string {
+  const sure = formatCertainty(SAMPLES[step.decisionId!].runs[runIndex].first.certainty)
   if (outcome.step === 'accepted') {
-    return `${sure}: accepted`
+    return `${sure} · accepted`
   }
   if (outcome.step === 'settled') {
-    return `${sure}: re-asked ×${REASK_COUNT}, agreed`
+    return `${sure} · ×${REASK_COUNT} agreed`
   }
-  return `${sure}: re-asked ×${REASK_COUNT}, split`
+  return `${sure} · ×${REASK_COUNT} split`
 }
 
 /** The note a step shows once every run has been tallied. */
@@ -62,14 +65,28 @@ function tallyNote(step: Step, tally: Tally): string | undefined {
     return undefined
   }
   const counts = tally.decisionCounts[step.decisionId] ?? {}
-  if (step.kind === 'decision') {
-    return `yes ${counts.yes ?? 0} · no ${counts.no ?? 0}`
-  }
-  return `${counts.accepted ?? 0} accepted · ${counts.settled ?? 0} agreed · ${counts.person ?? 0} review`
+  return `yes ${counts.yes ?? 0} · no ${counts.no ?? 0}`
+}
+
+/** What the gate did on a decision across every tallied run. */
+function tallyGateNote(decisionId: string, tally: Tally): string {
+  const counts = tally.decisionCounts[decisionId] ?? {}
+  const parts: string[] = []
+  if (counts.accepted) parts.push(`${counts.accepted} accepted`)
+  if (counts.settled) parts.push(`${counts.settled} agreed`)
+  if (counts.person) parts.push(`${counts.person} review`)
+  return parts.join(' · ')
 }
 
 /** Turn the layout into React Flow nodes, marked up for the current view. */
-function toNodes(layout: Layout, view: View, path: RunPath | null, tally: Tally, selected: string | null): StepNode[] {
+function toNodes(
+  layout: Layout,
+  gateOn: boolean,
+  view: View,
+  path: RunPath | null,
+  tally: Tally,
+  selected: string | null,
+): StepNode[] {
   const reached = new Set(['start'])
   for (const link of layout.links) {
     if ((tally.linkCounts[link.id] ?? 0) > 0) {
@@ -79,17 +96,28 @@ function toNodes(layout: Layout, view: View, path: RunPath | null, tally: Tally,
   const shownSteps = new Set(path === null || view.mode !== 'single' ? [] : path.stepIds.slice(0, view.shown + 1))
 
   return layout.steps.map((step) => {
-    const data: StepNode['data'] = { kind: step.kind, label: step.label, selected: step.decisionId === selected }
+    const data: StepNode['data'] = {
+      kind: step.kind,
+      label: step.label,
+      selected: step.decisionId === selected,
+      gated: gateOn && step.kind === 'decision',
+    }
     if (view.mode === 'single' && path !== null) {
       data.active = shownSteps.has(step.id)
       data.dimmed = !data.active
       const outcome = step.decisionId === undefined ? undefined : path.outcomes[step.decisionId]
       if (data.active && outcome !== undefined) {
         data.note = singleRunNote(step, outcome, view.runIndex)
+        if (data.gated) {
+          data.gateNote = singleRunGateNote(step, outcome, view.runIndex)
+        }
       }
     } else if (view.mode === 'replay') {
       data.note = tallyNote(step, tally)
       data.dimmed = !reached.has(step.id)
+      if (data.gated && step.decisionId !== undefined) {
+        data.gateNote = tallyGateNote(step.decisionId, tally)
+      }
     }
     return {
       id: step.id,
@@ -187,7 +215,7 @@ function Factory() {
   }, [view, path])
 
   // Refit the graph to the screen once its steps are measured, and again whenever its layout changes
-  // (the gate adds steps) or the panel opens.
+  // (the gate adds the review step) or the panel opens.
   const nodesInitialized = useNodesInitialized()
   useEffect(() => {
     if (!nodesInitialized) {
@@ -197,7 +225,8 @@ function Factory() {
     return () => cancelAnimationFrame(frame)
   }, [nodesInitialized, layout, selected, fitView])
 
-  const nodes = useMemo(() => toNodes(layout, view, path, tally, selected), [layout, view, path, tally, selected])
+  const nodes = useMemo(() => toNodes(layout, gateOn, view, path, tally, selected),
+    [layout, gateOn, view, path, tally, selected],)
   const edges = useMemo(() => toEdges(layout, view, path, tally), [layout, view, path, tally])
 
   function runOnce(): void {

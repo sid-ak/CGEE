@@ -2,12 +2,12 @@
  * The software factory: an AI coding pipeline whose decision points are answered by a model.
  *
  * This module lays the pipeline out as steps and links, and walks one run through it. With the gate
- * on, a gate step sits in front of every decision and can send the run to a person.
+ * on, every decision is gated and gains a link to human review; the layout is otherwise unchanged.
  */
 import { decide, type Outcome, type Route } from './gate'
 import { SAMPLES, RUN_COUNT, type Verdict } from './sampleData'
 
-export type StepKind = 'start' | 'task' | 'decision' | 'gate' | 'finish' | 'person'
+export type StepKind = 'start' | 'task' | 'decision' | 'finish' | 'person'
 
 /** A decision point: the question the model answers, and where each verdict leads. */
 interface DecisionSpec {
@@ -67,7 +67,7 @@ export const HANDLE = {
   /** A decision's exit towards its side step, and the side step's entry. */
   side: 'side',
   sideIn: 'side-in',
-  /** A gate's exit towards review, and review's entry. */
+  /** A gated decision's exit towards review, and review's entry. */
   review: 'review',
   reviewIn: 'review-in',
 } as const
@@ -76,7 +76,7 @@ export interface Step {
   id: string
   kind: StepKind
   label: string
-  /** The decision this step belongs to: the decision itself, or the gate in front of it. */
+  /** The decision this step is, for decision steps. */
   decisionId?: string
   x: number
   y: number
@@ -103,17 +103,12 @@ export const STEP_SIZE: Record<StepKind, { width: number; height: number }> = {
   finish: { width: 84, height: 40 },
   task: { width: 124, height: 44 },
   decision: { width: 136, height: 88 },
-  gate: { width: 150, height: 54 },
   person: { width: 140, height: 44 },
 }
 
 const COLUMN_GAP = 84
 const SIDE_Y = 120
 const PERSON_Y = -130
-
-export function gateId(decisionId: string): string {
-  return `gate_${decisionId}`
-}
 
 /** Return the kind of a step on the main line or beside it. */
 function kindOf(id: string): StepKind {
@@ -132,7 +127,7 @@ function mainStepAfter(decisionId: string): string {
   return MAIN_LINE[index + 1]
 }
 
-/** Lay out every step and link, with or without a gate in front of each decision. */
+/** Lay out every step and link, with or without the gate on every decision. */
 export function buildLayout(gateOn: boolean): Layout {
   const steps: Step[] = []
   const links: Link[] = []
@@ -161,13 +156,6 @@ export function buildLayout(gateOn: boolean): Layout {
     const id = MAIN_LINE[index]
     const kind = kindOf(id)
 
-    if (kind === 'decision' && gateOn) {
-      const gate = gateId(id)
-      placeOnMainLine(gate, 'gate', 'CGEE gate', id)
-      addLink(gate, id)
-      addLink(gate, 'person', { when: 'person', sourceHandle: HANDLE.review, targetHandle: HANDLE.reviewIn })
-    }
-
     const label = kind === 'decision' ? DECISIONS[id].short : TASK_LABELS[id]
     const centreX = placeOnMainLine(id, kind, label, kind === 'decision' ? id : undefined)
 
@@ -180,18 +168,19 @@ export function buildLayout(gateOn: boolean): Layout {
       addLink(id, sideStep, { when: spec.side, sourceHandle: HANDLE.side, targetHandle: HANDLE.sideIn })
       addLink(id, spec[mainVerdict], { when: mainVerdict })
       addLink(sideStep, mainStepAfter(id))
+      if (gateOn) {
+        addLink(id, 'person', { when: 'person', sourceHandle: HANDLE.review, targetHandle: HANDLE.reviewIn })
+      }
     } else if (id !== 'finish') {
-      const next = MAIN_LINE[index + 1]
-      const nextTarget = kindOf(next) === 'decision' && gateOn ? gateId(next) : next
-      addLink(id, nextTarget)
+      addLink(id, MAIN_LINE[index + 1])
     }
   }
 
   if (gateOn) {
-    const gates = steps.filter((step) => step.kind === 'gate')
-    const first = gates[0]
-    const last = gates[gates.length - 1]
-    const middle = (first.x + last.x + STEP_SIZE.gate.width) / 2
+    const decisions = steps.filter((step) => step.kind === 'decision')
+    const first = decisions[0]
+    const last = decisions[decisions.length - 1]
+    const middle = (first.x + last.x + STEP_SIZE.decision.width) / 2
     place('person', 'person', middle, PERSON_Y, TASK_LABELS.person)
   }
 

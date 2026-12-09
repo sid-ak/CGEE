@@ -1,6 +1,6 @@
 /** The one node component the graph uses: draws a pipeline step according to its kind. */
 import type { CSSProperties } from 'react'
-import { Handle, Position, type Node, type NodeProps } from '@xyflow/react'
+import { Handle, NodeToolbar, Position, useViewportStore, type Node, type NodeProps } from '@xyflow/react'
 import { HANDLE, type StepKind } from './pipeline'
 import { STEP_COLOUR } from './theme'
 
@@ -14,6 +14,10 @@ export type StepNodeData = {
   /** Off the path of the run being shown, or taken by no run. */
   dimmed?: boolean
   selected?: boolean
+  /** A decision with the CGEE gate on it, shown by a badge on its incoming side. */
+  gated?: boolean
+  /** What the gate did, shown in the badge. */
+  gateNote?: string
 }
 
 export type StepNode = Node<StepNodeData, 'step'>
@@ -36,10 +40,29 @@ function Handles({ kind }: { kind: StepKind }) {
       {entersFromLeft && <Handle type="target" position={Position.Left} id={HANDLE.in} />}
       {leavesToRight && <Handle type="source" position={Position.Right} id={HANDLE.out} />}
       {kind === 'decision' && <Handle type="source" position={Position.Bottom} id={HANDLE.side} />}
+      {kind === 'decision' && <Handle type="source" position={Position.Top} id={HANDLE.review} />}
       {kind === 'task' && <Handle type="target" position={Position.Top} id={HANDLE.sideIn} />}
-      {kind === 'gate' && <Handle type="source" position={Position.Top} id={HANDLE.review} />}
       {kind === 'person' && <Handle type="target" position={Position.Bottom} id={HANDLE.reviewIn} />}
     </>
+  )
+}
+
+/**
+ * The CGEE badge on a gated decision, drawn by the node toolbar on the decision's incoming side.
+ *
+ * A node toolbar keeps its size whatever the zoom; this one is scaled by the zoom, anchored at the
+ * diamond, so it stays in proportion with the graph and does not cover the step before it.
+ */
+function GateBadge({ note, dimmed }: { note?: string; dimmed?: boolean }) {
+  // The transform is [x, y, zoom]; selecting only the zoom keeps panning from re-rendering the badge.
+  const zoom = useViewportStore((state) => state.transform[2])
+  return (
+    <NodeToolbar isVisible position={Position.Left} align="start" offset={-6}>
+      <div className={`gate-badge ${dimmed ? 'is-dimmed' : ''}`} style={{ transform: `scale(${zoom})` }}>
+        <div className="gate-badge-name">CGEE</div>
+        {note && <div className="gate-badge-note">{note}</div>}
+      </div>
+    </NodeToolbar>
   )
 }
 
@@ -48,9 +71,14 @@ export function StepNodeView({ data }: NodeProps<StepNode>) {
   if (data.active) classes.push('is-active')
   if (data.dimmed) classes.push('is-dimmed')
   if (data.selected) classes.push('is-selected')
+  if (data.gated) classes.push('is-gated')
 
   return (
-    <div className={classes.join(' ')} style={{ '--step-colour': STEP_COLOUR[data.kind] } as CSSProperties}>
+    <div
+      className={classes.join(' ')}
+      style={{ '--step-colour': STEP_COLOUR[data.kind] } as CSSProperties}
+    >
+      {data.gated && <GateBadge note={data.gateNote} dimmed={data.dimmed} />}
       {data.kind === 'decision' && <Diamond />}
       <Handles kind={data.kind} />
       <div className="step-text">

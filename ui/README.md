@@ -2,7 +2,7 @@
 
 A browser prototype that shows CGEE in context. It draws an Attractor-style coding pipeline, the software factory, as a left-to-right node graph built with [React Flow](https://reactflow.dev/). At each decision point, a language model reads the pipeline's state and picks the next step. The prototype runs that pipeline once, or ten times from the same state, and shows where the runs go.
 
-The CGEE confidence gate sits behind a feature flag and is off by default, so the factory is first seen running without it. With the flag on, a gate step appears in front of every decision. The gate re-asks the model when its answer is less than 99.75% sure, and sends the decision to human review if the re-asks disagree.
+The CGEE confidence gate sits behind a feature flag and is off by default, so the factory is first seen running without it. With the flag on, every decision is marked as gated by a CGEE badge, drawn with React Flow's node toolbar, and gains a link to human review; no other steps are added. The gate re-asks the model when its answer is less than 99.75% sure, and sends the decision to human review if the re-asks disagree.
 
 The app opens in dark mode. The ☀ button switches to light mode, and the choice is kept between visits.
 
@@ -33,7 +33,7 @@ Flags are defined with their defaults in `src/flags.ts`. Each flag can be set fr
 | `src/pipeline.ts` | The pipeline's steps and links, their layout, and the walk of one run through them |
 | `src/gate.ts` | The confidence gate's rule for one run of one decision |
 | `src/sampleData.ts` | The sample answers: ten runs of each decision |
-| `src/StepNode.tsx` | The graph node that draws each kind of step |
+| `src/StepNode.tsx` | The graph node that draws each kind of step, and the CGEE badge on a gated decision |
 | `src/RouteEdge.tsx` | The graph edge, coloured by route, with its label drawn by React Flow's edge label renderer |
 | `src/theme.ts` | The colours of steps and routes, shared by nodes, edges and the minimap, and the dark or light scheme |
 | `src/index.css` | The surface colours of the dark and light schemes |

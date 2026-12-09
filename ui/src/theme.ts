@@ -44,6 +44,5 @@ export const STEP_COLOUR: Record<StepKind, string> = {
   finish: '#495057',
   task: '#1c7ed6',
   decision: '#f59f00',
-  gate: '#7048e8',
   person: '#f76707',
 }

@@ -223,13 +223,6 @@
   padding: 0 24px;
 }
 
-.step-gate {
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--step-colour), color-mix(in srgb, var(--step-colour) 60%, #e64980));
-  color: white;
-  cursor: pointer;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--step-colour) 35%, transparent);
-}
 
 .step-label {
   line-height: 1.25;
@@ -260,8 +253,43 @@
   stroke-width: 3;
 }
 
-.step.is-selected.step-gate {
-  box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--step-colour);
+/* A gated decision: a purple halo on the diamond, and a CGEE badge on its incoming side. */
+.step.is-gated .diamond {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--gate) 70%, transparent));
+}
+
+.step.is-gated .diamond polygon {
+  stroke: var(--gate);
+  stroke-width: 2;
+}
+
+.gate-badge {
+  transform-origin: top right;
+  display: grid;
+  gap: 1px;
+  white-space: nowrap;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--gate), color-mix(in srgb, var(--gate) 60%, #e64980));
+  color: white;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--gate) 35%, transparent);
+  font-size: 11px;
+  line-height: 1.3;
+  transition: opacity 0.25s;
+}
+
+.gate-badge.is-dimmed {
+  opacity: 0.35;
+}
+
+.gate-badge-name {
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.gate-badge-note {
+  font-weight: 500;
+  opacity: 0.9;
 }
 
 .step.is-dimmed {
