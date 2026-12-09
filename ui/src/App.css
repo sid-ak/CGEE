@@ -1,0 +1,422 @@
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+}
+
+/* Header: what this is, the run controls and the gate's feature flag. */
+.header {
+  border-top: 4px solid transparent;
+  border-image: linear-gradient(90deg, #1c7ed6, #7048e8, #f76707) 1;
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) auto minmax(280px, 380px);
+  gap: 24px;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.intro h1 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.intro p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+  max-width: 560px;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+}
+
+
+.button {
+  font: inherit;
+  font-size: 13px;
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+}
+
+.button.secondary {
+  background: white;
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.flag {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.flag-on {
+  border-color: var(--gate);
+  background: var(--gate-soft);
+}
+
+.flag input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.flag-switch {
+  flex: none;
+  position: relative;
+  width: 34px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 10px;
+  background: #c9c6bc;
+  transition: background 0.15s;
+}
+
+.flag-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+  transition: transform 0.15s;
+}
+
+.flag-on .flag-switch {
+  background: var(--gate);
+}
+
+.flag-on .flag-switch::after {
+  transform: translateX(14px);
+}
+
+.flag input:focus-visible + .flag-switch {
+  outline: 2px solid var(--gate);
+  outline-offset: 2px;
+}
+
+.flag-text {
+  display: grid;
+  gap: 2px;
+}
+
+.flag-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.flag-description {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* Body: the graph, with the decision panel beside it when one is open. */
+.body {
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 0;
+}
+
+.body.with-panel {
+  grid-template-columns: 1fr 420px;
+}
+
+.canvas {
+  min-height: 0;
+}
+
+.status {
+  padding: 10px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 13px;
+}
+
+.sample-note {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+/* Steps. Each step sets --step-colour from the shared theme; tints are mixed from it. */
+.step {
+  --tint: color-mix(in srgb, var(--step-colour) 10%, white);
+  --tint-strong: color-mix(in srgb, var(--step-colour) 24%, white);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--step-colour) 70%, black);
+  transition: opacity 0.25s, box-shadow 0.25s, background 0.25s;
+}
+
+.step-task,
+.step-person {
+  border: 1.5px solid color-mix(in srgb, var(--step-colour) 45%, white);
+  border-left: 4px solid var(--step-colour);
+  border-radius: 8px;
+  background: var(--tint);
+}
+
+.step-person {
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+.step-start,
+.step-finish {
+  border-radius: 20px;
+  background: var(--step-colour);
+  color: white;
+}
+
+.step-decision {
+  cursor: pointer;
+}
+
+.step-decision .diamond {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.step-decision .diamond polygon {
+  fill: var(--tint-strong);
+  stroke: var(--step-colour);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  transition: fill 0.25s;
+}
+
+.step-decision .step-text {
+  position: relative;
+  padding: 0 24px;
+}
+
+.step-gate {
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--step-colour), color-mix(in srgb, var(--step-colour) 60%, #e64980));
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--step-colour) 35%, transparent);
+}
+
+.step-label {
+  line-height: 1.25;
+}
+
+.step-note {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.step.is-active:not(.step-decision) {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--step-colour) 30%, transparent);
+}
+
+.step.is-active.step-task,
+.step.is-active.step-person {
+  background: var(--tint-strong);
+}
+
+.step.is-active.step-decision .diamond polygon {
+  fill: color-mix(in srgb, var(--step-colour) 45%, white);
+  stroke-width: 2.5;
+}
+
+.step.is-selected.step-decision .diamond polygon {
+  stroke-width: 3;
+}
+
+.step.is-selected.step-gate {
+  box-shadow: 0 0 0 3px white, 0 0 0 5px var(--step-colour);
+}
+
+.step.is-dimmed {
+  opacity: 0.3;
+}
+
+.react-flow__handle {
+  opacity: 0;
+}
+
+.route-edge {
+  transition: stroke-width 0.25s, opacity 0.25s;
+}
+
+.route-edge.is-dimmed {
+  opacity: 0.25;
+}
+
+.route-token {
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
+/* Edge labels, drawn as HTML over the graph by the edge label renderer. */
+.edge-label {
+  position: absolute;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  transition: opacity 0.25s;
+}
+
+.edge-label.is-dimmed {
+  opacity: 0.35;
+}
+
+.edge-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: white;
+  letter-spacing: 0.02em;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+}
+
+.edge-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: white;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+/* Decision panel. */
+.panel {
+  overflow-y: auto;
+  padding: 16px 20px 24px;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 13px;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.panel-kicker {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.panel-close {
+  padding: 0 8px;
+  font-size: 20px;
+  line-height: 1.2;
+  background: none;
+  border: none;
+  color: var(--muted);
+}
+
+.panel-title {
+  margin: 4px 0 16px;
+  font-size: 17px;
+}
+
+.panel h3 {
+  margin: 18px 0 6px;
+  font-size: 13px;
+}
+
+.panel-state-title {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.panel-state {
+  margin: 0;
+  padding: 10px;
+  border-radius: 6px;
+  background: #f4f2ec;
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.panel-rule {
+  margin: 0 0 10px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.panel-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.panel-table th,
+.panel-table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid #eeece6;
+  text-align: left;
+}
+
+.panel-table th {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.verdict {
+  font-weight: 600;
+}
+
+.verdict-yes {
+  color: var(--yes);
+}
+
+.verdict-no {
+  color: var(--no);
+}
+
+.verdict-person {
+  color: var(--person);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.panel-footnote {
+  margin-top: 16px;
+  font-size: 11px;
+  color: var(--muted);
+}

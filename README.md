@@ -43,6 +43,7 @@ The plan lives in this repository's [GitHub issues](https://github.com/sid-ak/CG
 | [`data/`](data/) | Append-only raw records from calibration, pilot and final runs |
 | [`analysis/`](analysis/) | Scripts that compute every metric from the raw records, and their outputs |
 | [`scripts/`](scripts/) | Standalone scripts: starting the model server on the serving machine, and generating the milestone diagrams |
+| [`ui/`](https://github.com/sid-ak/CGEE/tree/main/ui) | A browser prototype that draws the pipeline as a node graph and shows it running with and without the confidence gate, on sample data |
 | [`docs/requirements.md`](docs/requirements.md) | Functional requirements FR1–FR9 |
 | [`docs/decisions/`](docs/decisions/) | Architecture decision records |
 | [`docs/experiments/`](docs/experiments/README.md) | Experiments on the serving stack, each with its pre-registered plan and its results |
