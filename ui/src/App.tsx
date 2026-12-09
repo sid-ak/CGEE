@@ -197,7 +197,7 @@ function statusText(view: View, path: RunPath | null, tally: Tally): string {
     parts.push(`${tally.calls} model calls`)
     return parts.join(' · ')
   }
-  const done = path !== null && view.shown >= path.linkIds.length
+  const done = path !== null && view.shown > path.linkIds.length
   if (!done || path === null) {
     return `Run ${view.runIndex + 1} of ${RUN_COUNT}…`
   }
@@ -232,7 +232,9 @@ function Factory() {
 
   // Light up a single run one link at a time.
   useEffect(() => {
-    if (view.mode !== 'single' || path === null || view.shown >= path.linkIds.length) {
+    // One tick past the last link lets its dot arrive, then leaves no link travelling; a dot left
+    // travelling would set off again whenever React Flow re-creates the edge.
+    if (view.mode !== 'single' || path === null || view.shown > path.linkIds.length) {
       return
     }
     const timer = setTimeout(() => setView({ ...view, shown: view.shown + 1 }), STEP_MILLISECONDS)
