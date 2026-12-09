@@ -452,7 +452,8 @@
 
 /* The gate's entrance when it is switched on: each decision's halo and badge pop in, staggered left to
    right by --enter-index, then human review drops in and the review links draw themselves up to it.
-   Every element starts its animation when it appears, so switching the gate off needs no animation.
+   The animations apply only while the app marks the gate as entering, so they play once per
+   switch-on and not again when React Flow re-creates an element.
    --gate-stagger is the gap between one decision's entrance and the next. */
 :root {
   --gate-stagger: 400ms;
@@ -505,37 +506,37 @@
   }
 }
 
-.gate-badge {
+.gate-badge.is-entering {
   animation: gate-badge-in 1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   animation-delay: calc(var(--enter-index) * var(--gate-stagger));
 }
 
-.step.is-gated .diamond {
+.step.is-gated.is-entering .diamond {
   animation: gate-halo-in 1.8s ease-out backwards;
   animation-delay: calc(var(--enter-index) * var(--gate-stagger));
 }
 
-.step-person {
+.step-person.is-entering {
   animation: review-step-in 1s ease-out 0.9s backwards;
 }
 
-.route-edge.is-review {
+.route-edge.is-review.is-entering {
   stroke-dasharray: 1;
   animation: review-link-draw 1.2s ease-in-out backwards;
   animation-delay: calc(1.4s + var(--enter-index) * var(--gate-stagger));
 }
 
-.edge-label.is-review {
+.edge-label.is-review.is-entering {
   animation: fade-in 0.6s ease-out backwards;
   animation-delay: calc(2.4s + var(--enter-index) * var(--gate-stagger));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gate-badge,
-  .step.is-gated .diamond,
-  .step-person,
-  .route-edge.is-review,
-  .edge-label.is-review {
+  .gate-badge.is-entering,
+  .step.is-gated.is-entering .diamond,
+  .step-person.is-entering,
+  .route-edge.is-review.is-entering,
+  .edge-label.is-review.is-entering {
     animation: none;
   }
 }

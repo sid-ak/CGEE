@@ -34,6 +34,13 @@ const EDGE_TYPES: EdgeTypes = { route: RouteEdge }
 /** How long each link of a single run takes to light up: the time its dot takes to travel it. */
 const STEP_MILLISECONDS = TRAVEL_SECONDS * 1000
 
+/**
+ * How long the gate's entrance animation runs after the gate is switched on. Covers the last
+ * animation in App.css, the review labels, which end at 3s plus two staggers (3.8s) after the links
+ * appear, with room for the links appearing a moment after the switch.
+ */
+const GATE_ENTRANCE_MILLISECONDS = 4500
+
 /** What the canvas is showing: the bare pipeline, one run being played, or the tally of every run. */
 type View = { mode: 'idle' } | { mode: 'single'; runIndex: number; shown: number } | { mode: 'replay' }
 
@@ -82,6 +89,7 @@ function tallyGateNote(decisionId: string, tally: Tally): string {
 function toNodes(
   layout: Layout,
   gateOn: boolean,
+  gateEntering: boolean,
   view: View,
   path: RunPath | null,
   tally: Tally,
@@ -101,6 +109,7 @@ function toNodes(
       label: step.label,
       selected: step.decisionId === selected,
       gated: gateOn && step.kind === 'decision',
+      entering: gateEntering,
       enterIndex: step.decisionId === undefined ? 0 : decisionIndex(step.decisionId),
     }
     if (view.mode === 'single' && path !== null) {
@@ -133,9 +142,9 @@ function toNodes(
 }
 
 /** Turn the layout's links into React Flow edges, coloured by route and marked up for the current view. */
-function toEdges(layout: Layout, view: View, path: RunPath | null, tally: Tally): RouteEdgeType[] {
+function toEdges(layout: Layout, gateEntering: boolean, view: View, path: RunPath | null, tally: Tally): RouteEdgeType[] {
   return layout.links.map((link) => {
-    const data: RouteEdgeData = { route: link.when, state: 'plain' }
+    const data: RouteEdgeData = { route: link.when, state: 'plain', entering: gateEntering }
     if (link.when === 'person') {
       data.enterIndex = decisionIndex(link.source)
     }
@@ -202,6 +211,18 @@ function Factory() {
   const [view, setView] = useState<View>({ mode: 'idle' })
   const [nextRun, setNextRun] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
+  // True only while the gate's entrance plays. React Flow can replace an edge's elements when the
+  // graph's data changes, which would restart an animation that ran on every mount; tying it to this
+  // window plays it once per switch-on.
+  const [gateEntering, setGateEntering] = useState(false)
+
+  useEffect(() => {
+    if (!gateEntering) {
+      return
+    }
+    const timer = setTimeout(() => setGateEntering(false), GATE_ENTRANCE_MILLISECONDS)
+    return () => clearTimeout(timer)
+  }, [gateEntering])
   const { fitView } = useReactFlow()
 
   const layout = useMemo(() => buildLayout(gateOn), [gateOn])
@@ -229,9 +250,12 @@ function Factory() {
     return () => cancelAnimationFrame(frame)
   }, [nodesInitialized, layout, selected, fitView])
 
-  const nodes = useMemo(() => toNodes(layout, gateOn, view, path, tally, selected),
-    [layout, gateOn, view, path, tally, selected],)
-  const edges = useMemo(() => toEdges(layout, view, path, tally), [layout, view, path, tally])
+  const nodes = useMemo(() => toNodes(layout, gateOn, gateEntering, view, path, tally, selected),
+    [layout, gateOn, gateEntering, view, path, tally, selected],)
+  const edges = useMemo(
+    () => toEdges(layout, gateEntering, view, path, tally),
+    [layout, gateEntering, view, path, tally],
+  )
 
   function runOnce(): void {
     setView({ mode: 'single', runIndex: nextRun, shown: 0 })
@@ -240,6 +264,7 @@ function Factory() {
 
   function switchGate(on: boolean): void {
     setGateOn(on)
+    setGateEntering(on)
     setView({ mode: 'idle' })
   }
 

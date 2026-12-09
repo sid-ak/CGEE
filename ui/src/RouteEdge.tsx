@@ -18,6 +18,8 @@ export type RouteEdgeData = {
   total?: number
   /** For a link to review, its decision's place among all decisions, which staggers its entrance. */
   enterIndex?: number
+  /** The gate's entrance animation is playing. */
+  entering?: boolean
 }
 
 export type RouteEdgeType = Edge<RouteEdgeData, 'route'>
@@ -53,6 +55,7 @@ export function RouteEdge({
   const classes = ['route-edge']
   if (state === 'dimmed') classes.push('is-dimmed')
   if (route === 'person') classes.push('is-review')
+  if (data?.entering) classes.push('is-entering')
   const enterIndex = { '--enter-index': data?.enterIndex ?? 0 } as CSSProperties
   const strokeWidth = counted ? 1.5 + data.count! * 0.35 : emphasised ? 2.5 : 1.5
 
@@ -74,7 +77,7 @@ export function RouteEdge({
       {(route !== undefined || counted) && (
         <EdgeLabelRenderer>
           <div
-            className={`edge-label nodrag nopan ${state === 'dimmed' ? 'is-dimmed' : ''} ${route === 'person' ? 'is-review' : ''}`}
+            className={`edge-label nodrag nopan ${state === 'dimmed' ? 'is-dimmed' : ''} ${route === 'person' ? 'is-review' : ''} ${data?.entering ? 'is-entering' : ''}`}
             style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`, ...enterIndex }}
           >
             {route !== undefined && (
