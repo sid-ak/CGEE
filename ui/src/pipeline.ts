@@ -22,27 +22,50 @@ interface DecisionSpec {
   side: Verdict
 }
 
+/** Short words that stay lower case inside a title, as in "Clean and Ready?". */
+const MINOR_WORDS = new Set(['a', 'an', 'the', 'and', 'but', 'or', 'nor', 'of', 'to', 'in', 'on', 'at', 'for', 'by', 'with'])
+
+/**
+ * Put a step's title in title case: every word capitalised except short articles, conjunctions and
+ * prepositions inside it. The first and last words are always capitalised, and existing capitals,
+ * as in "CGEE", are kept.
+ */
+export function titleCase(text: string): string {
+  const words = text.split(' ')
+  const titled: string[] = []
+  for (let index = 0; index < words.length; index++) {
+    const word = words[index]
+    const isInside = index > 0 && index < words.length - 1
+    if (isInside && MINOR_WORDS.has(word.toLowerCase())) {
+      titled.push(word.toLowerCase())
+    } else {
+      titled.push(word.charAt(0).toUpperCase() + word.slice(1))
+    }
+  }
+  return titled.join(' ')
+}
+
 const TASK_LABELS: Record<string, string> = {
   start: 'Start',
   build: 'Build',
-  fix_warnings: 'Fix warnings',
+  fix_warnings: 'Fix Warnings',
   run_tests: 'Test',
-  add_tests: 'Add tests',
+  add_tests: 'Add Tests',
   finish: 'Finish',
-  person: 'Human review',
+  person: 'Human Review',
 }
 
 /** The decisions in the order they come along the main line. */
 export const DECISIONS: Record<string, DecisionSpec> = {
   check_coverage: {
-    short: 'Checks pass?',
+    short: 'Checks Pass?',
     question: 'Do all the game logic checks pass with good coverage?',
     yes: 'build',
     no: 'add_tests',
     side: 'no',
   },
   check_build: {
-    short: 'Clean and ready?',
+    short: 'Clean and Ready?',
     question: 'Is the build clean and ready to ship?',
     yes: 'finish',
     no: 'fix_warnings',
@@ -131,10 +154,10 @@ export function buildLayout(gateOn: boolean): Layout {
   const links: Link[] = []
   let x = 0
 
-  /** Place a step centred on `centreX` and `centreY`. */
+  /** Place a step centred on `centreX` and `centreY`, its label in title case. */
   function place(id: string, kind: StepKind, centreX: number, centreY: number, label: string, decisionId?: string): void {
     const size = STEP_SIZE[kind]
-    steps.push({ id, kind, label, decisionId, x: centreX - size.width / 2, y: centreY - size.height / 2 })
+    steps.push({ id, kind, label: titleCase(label), decisionId, x: centreX - size.width / 2, y: centreY - size.height / 2 })
   }
 
   /** Place a step on the main line, in the next column along, and return its centre. */
