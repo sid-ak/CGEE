@@ -355,12 +355,58 @@
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
 }
 
-.edge-count {
-  padding: 1px 6px;
-  border-radius: 999px;
+/* A callout with a pointer towards the link label it describes: from below when it sits above the
+   label, from the left when it sits beside it. Scaled from the side nearest the label. */
+.run-callout {
+  --callout-gap: 16px;
+  position: relative;
+  padding: 3px 8px;
+  border-radius: 6px;
   background: var(--panel);
   border: 1px solid var(--line);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.run-callout strong {
   color: var(--ink);
+  font-size: 13px;
+}
+
+.run-callout::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: none;
+  border-left: none;
+}
+
+.run-callout.is-above {
+  transform-origin: bottom center;
+  margin-bottom: var(--callout-gap);
+}
+
+.run-callout.is-above::after {
+  left: calc(50% - 4px);
+  bottom: -5px;
+  rotate: 45deg;
+}
+
+.run-callout.is-beside {
+  transform-origin: left center;
+  /* Clears half the widest link label, "review", beside which the callout sits. */
+  margin-left: calc(var(--callout-gap) * 2);
+}
+
+.run-callout.is-beside::after {
+  top: calc(50% - 4px);
+  left: -5px;
+  rotate: 135deg;
 }
 
 /* Decision panel. */

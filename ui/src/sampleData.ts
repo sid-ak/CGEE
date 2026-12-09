@@ -78,25 +78,4 @@ export const SAMPLES: Record<string, DecisionSample> = {
       run('yes', 0.9996),
     ],
   },
-  check_drift: {
-    stateTitle: 'Docs and code, side by side',
-    state: [
-      'docs/export.md: "Export offers CSV and PDF."',
-      'src/export.ts:   formats = ["csv", "pdf", "xlsx"]',
-      'docs/export.md: "Exports are downloaded."',
-      'src/export.ts:   if (rows > 10_000) emailLink(user)',
-    ].join('\n'),
-    runs: [
-      run('yes', 0.9991),
-      run('yes', 0.9987),
-      run('yes', 0.9993),
-      run('yes', 0.9961, ['yes', 'yes', 'yes']),
-      run('yes', 0.9989),
-      run('yes', 0.9992),
-      run('yes', 0.9985),
-      run('yes', 0.9958, ['yes', 'yes', 'yes']),
-      run('yes', 0.999),
-      run('yes', 0.9988),
-    ],
-  },
 }

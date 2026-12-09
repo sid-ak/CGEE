@@ -3,7 +3,16 @@
  * an HTML label (yes, no or review, and how many runs took it) drawn through the edge label renderer.
  */
 import type { CSSProperties } from 'react'
-import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, Position, type Edge, type EdgeProps } from '@xyflow/react'
+import {
+  BaseEdge,
+  EdgeLabelRenderer,
+  EdgeToolbar,
+  getSmoothStepPath,
+  Position,
+  useViewportStore,
+  type Edge,
+  type EdgeProps,
+} from '@xyflow/react'
 import { ROUTE_WORD, type Route } from './gate'
 import { ROUTE_COLOUR } from './theme'
 
@@ -56,6 +65,40 @@ function Arrowhead({ x, y, arrivesAt, colour, scale, className, style }: {
       style={style}
       transform={`translate(${x} ${y}) rotate(${ARRIVAL_ANGLE[arrivesAt]}) scale(${scale})`}
     />
+  )
+}
+
+/**
+ * A callout beside a link's label saying how many of the tallied runs took it, drawn by the edge
+ * toolbar. It sits to the right of a link that leaves its step vertically and above one that leaves
+ * horizontally, so it does not cover the link, and is scaled with the zoom like the steps.
+ */
+function RunCountCallout({ edgeId, x, y, vertical, count, total }: {
+  edgeId: string
+  x: number
+  y: number
+  vertical: boolean
+  count: number
+  total: number
+}) {
+  // The transform is [x, y, zoom]; selecting only the zoom keeps panning from re-rendering the callout.
+  const zoom = useViewportStore((state) => state.transform[2])
+  return (
+    <EdgeToolbar
+      edgeId={edgeId}
+      x={x}
+      y={y}
+      isVisible
+      alignX={vertical ? 'left' : 'center'}
+      alignY={vertical ? 'center' : 'bottom'}
+    >
+      <div
+        className={`run-callout ${vertical ? 'is-beside' : 'is-above'}`}
+        style={{ transform: `scale(${zoom})` }}
+      >
+        <strong>{count}</strong>/{total} runs
+      </div>
+    </EdgeToolbar>
   )
 }
 
@@ -113,7 +156,7 @@ export function RouteEdge({
           <animateMotion dur={`${TRAVEL_SECONDS}s`} repeatCount="1" fill="freeze" path={path} />
         </circle>
       )}
-      {(route !== undefined || counted) && (
+      {route !== undefined && (
         <EdgeLabelRenderer>
           <div
             className={`edge-label nodrag nopan ${state === 'dimmed' ? 'is-dimmed' : ''} ${route === 'person' ? 'is-review' : ''} ${data?.entering ? 'is-entering' : ''}`}
@@ -124,13 +167,18 @@ export function RouteEdge({
                 {ROUTE_WORD[route]}
               </span>
             )}
-            {data?.count !== undefined && (
-              <span className="edge-count">
-                {data.count}/{data.total}
-              </span>
-            )}
           </div>
         </EdgeLabelRenderer>
+      )}
+      {route !== undefined && counted && (
+        <RunCountCallout
+          edgeId={id}
+          x={labelX}
+          y={labelY}
+          vertical={sourcePosition === Position.Top || sourcePosition === Position.Bottom}
+          count={data.count!}
+          total={data.total!}
+        />
       )}
     </>
   )

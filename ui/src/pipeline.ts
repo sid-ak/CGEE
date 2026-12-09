@@ -28,33 +28,25 @@ const TASK_LABELS: Record<string, string> = {
   fix_warnings: 'Fix warnings',
   run_tests: 'Test',
   add_tests: 'Add tests',
-  compare_docs: 'Compare docs',
-  update_docs: 'Update docs',
   finish: 'Finish',
   person: 'Human review',
 }
 
+/** The decisions in the order they come along the main line. */
 export const DECISIONS: Record<string, DecisionSpec> = {
-  check_build: {
-    short: 'Clean and ready?',
-    question: 'Is the build clean and ready to ship?',
-    yes: 'run_tests',
-    no: 'fix_warnings',
-    side: 'no',
-  },
   check_coverage: {
     short: 'Checks pass?',
     question: 'Do all the game logic checks pass with good coverage?',
-    yes: 'compare_docs',
+    yes: 'build',
     no: 'add_tests',
     side: 'no',
   },
-  check_drift: {
-    short: 'Docs drift?',
-    question: 'Do the docs drift from the code?',
-    yes: 'update_docs',
-    no: 'finish',
-    side: 'yes',
+  check_build: {
+    short: 'Clean and ready?',
+    question: 'Is the build clean and ready to ship?',
+    yes: 'finish',
+    no: 'fix_warnings',
+    side: 'no',
   },
 }
 
@@ -64,7 +56,7 @@ export function decisionIndex(decisionId: string): number {
 }
 
 /** The pipeline's main line, left to right. Each decision's side step, below it, rejoins the line after it. */
-const MAIN_LINE = ['start', 'build', 'check_build', 'run_tests', 'check_coverage', 'compare_docs', 'check_drift', 'finish']
+const MAIN_LINE = ['start', 'run_tests', 'check_coverage', 'build', 'check_build', 'finish']
 
 /** The named connection points on a step's edges, shared by the layout and the node component. */
 export const HANDLE = {

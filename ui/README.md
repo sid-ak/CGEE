@@ -34,7 +34,7 @@ Flags are defined with their defaults in `src/flags.ts`. Each flag can be set fr
 | `src/gate.ts` | The confidence gate's rule for one run of one decision |
 | `src/sampleData.ts` | The sample answers: ten runs of each decision |
 | `src/StepNode.tsx` | The graph node that draws each kind of step, and the CGEE badge on a gated decision |
-| `src/RouteEdge.tsx` | The graph edge, coloured by route, with its label drawn by React Flow's edge label renderer |
+| `src/RouteEdge.tsx` | The graph edge, coloured by route, with its label drawn by React Flow's edge label renderer and its run count in an edge toolbar callout |
 | `src/theme.ts` | The colours of steps and routes, shared by nodes, edges and the minimap, and the dark or light scheme |
 | `src/index.css` | The surface colours of the dark and light schemes |
 | `src/icons.tsx` | The media-player icons on the run controls |
