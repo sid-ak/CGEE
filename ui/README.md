@@ -17,6 +17,15 @@ Requires Node.js 20 or later. From this folder:
 3. `npm run build`: type-check and build the app into `dist/`.
 4. `npm run lint`: lint the source with oxlint.
 
+## Pages
+
+A navigation menu on the left leads to each page:
+
+| Path | Page |
+| --- | --- |
+| `/factories/software` | The Software Factory, under the Factories section. `/` leads here. |
+| `/console` | The Console, a placeholder for now. |
+
 ## Feature Flags
 
 Flags are defined with their defaults in `src/flags.ts`. Each flag can be set from the page address, and the app writes a changed flag back to it:
@@ -29,7 +38,10 @@ Flags are defined with their defaults in `src/flags.ts`. Each flag can be set fr
 
 | File | Contents |
 | --- | --- |
-| `src/App.tsx` | The main screen: header, run controls, flag switch, graph and status line |
+| `src/App.tsx` | The routes, and the feature flags shared across pages |
+| `src/AppShell.tsx` | The navigation menu, with the dark or light switch, beside the current page |
+| `src/SoftwareFactory.tsx` | The Software Factory page: header, run controls, flag switch, graph and status line |
+| `src/Console.tsx` | The Console page, a placeholder |
 | `src/pipeline.ts` | The pipeline's steps and links, their layout, and the walk of one run through them |
 | `src/gate.ts` | The confidence gate's rule for one run of one decision |
 | `src/sampleData.ts` | The sample answers: ten runs of each decision |
