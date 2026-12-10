@@ -5,9 +5,9 @@
  */
 import { useState } from 'react'
 import type { Decision, FactoryView } from './factoryData'
-import { formatCertainty, ROUTE_WORD, verdictLetter } from './gate'
+import { firstProbability, ROUTE_WORD, verdictLetter } from './gate'
 import { KeyValueList, type KeyValueRow } from './KeyValueList'
-import { asPrompt, decisionRoute } from './pipeline'
+import { asPrompt, decisionRoute, policyFor } from './pipeline'
 
 interface DecisionPanelProps {
   factory: FactoryView
@@ -24,7 +24,7 @@ interface Row {
 
 /** Every time a recorded run reached the decision, in run order. */
 function rowsFor(factory: FactoryView, node: string, gateOn: boolean): Row[] {
-  const policy = gateOn ? factory.policies.on : factory.policies.off
+  const policy = policyFor(factory, gateOn)
   const rows: Row[] = []
   policy.passes.forEach((pass, runIndex) => {
     for (const decision of pass.decisions) {
@@ -36,7 +36,7 @@ function rowsFor(factory: FactoryView, node: string, gateOn: boolean): Row[] {
 
 /** The policy's code, tag and settings, the pipeline's limit on this step, and the description. */
 function policyRows(factory: FactoryView, node: string, gateOn: boolean): KeyValueRow[] {
-  const policy = gateOn ? factory.policies.on : factory.policies.off
+  const policy = policyFor(factory, gateOn)
   const rows: KeyValueRow[] = [
     [
       'Policy',
@@ -58,7 +58,7 @@ function policyRows(factory: FactoryView, node: string, gateOn: boolean): KeyVal
 
 /** Where the records come from: the model and conditions they were made under, and their files. */
 function sourceRows(factory: FactoryView, rows: Row[], gateOn: boolean): KeyValueRow[] {
-  const policy = gateOn ? factory.policies.on : factory.policies.off
+  const policy = policyFor(factory, gateOn)
   const sources: KeyValueRow[] = []
   const first = rows[0]?.decision
   if (first !== undefined) {
@@ -85,6 +85,7 @@ function reaskLetters(decision: Decision): string {
   return decision.reasks.map((verdict) => verdictLetter(verdict)).join('/')
 }
 
+/** The side panel for one decision: its input, its policy, the records' source and every recorded run. */
 export function DecisionPanel({ factory, node, gateOn, onClose }: DecisionPanelProps) {
   const [openRow, setOpenRow] = useState<number | null>(null)
   const rows = rowsFor(factory, node, gateOn)
@@ -141,7 +142,7 @@ export function DecisionPanel({ factory, node, gateOn, onClose }: DecisionPanelP
                   <td>
                     <span className={`verdict verdict-${verdictClass}`}>{verdictLetter(decision.first_decision)}</span>
                   </td>
-                  <td>{decision.first_probability === null ? '—' : formatCertainty(decision.first_probability)}</td>
+                  <td>{firstProbability(decision)}</td>
                   <td>
                     <span className={`verdict verdict-${route}`}>{ROUTE_WORD[route]}</span>
                   </td>

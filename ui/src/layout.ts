@@ -10,7 +10,7 @@
 import ELK from 'elkjs/lib/elk.bundled.js'
 import type { ElkExtendedEdge } from 'elkjs/lib/elk-api'
 import type { FactoryView } from './factoryData'
-import { boundDecisions, kindOf, linkRoute, STEP_SIZE, type Route, type StepKind } from './pipeline'
+import { boundDecisions, kindOf, linkRoute, reviewSteps, STEP_SIZE, titleCase, type Route, type StepKind } from './pipeline'
 
 export type Side = 'left' | 'right' | 'top' | 'bottom'
 
@@ -198,7 +198,7 @@ export async function layoutFactory(view: FactoryView): Promise<Layout> {
     const node = graph.nodes.find((candidate) => candidate.id === child.id)!
     const kind = kindOf(view, child.id, node.shape)
     const size = STEP_SIZE[kind]
-    steps.push({ id: child.id, kind, label: node.label, x: child.x ?? 0, y: child.y ?? 0 })
+    steps.push({ id: child.id, kind, label: titleCase(node.label), x: child.x ?? 0, y: child.y ?? 0 })
     centres.set(child.id, { x: (child.x ?? 0) + size.width / 2, y: (child.y ?? 0) + size.height / 2 })
   }
 
@@ -213,7 +213,7 @@ export async function layoutFactory(view: FactoryView): Promise<Layout> {
     if (!review || centre === undefined) continue
     const size = STEP_SIZE.person
     const y = top - REVIEW_RISE
-    steps.push({ id: review, kind: 'person', label: reviewLabel, x: centre.x - size.width / 2, y })
+    steps.push({ id: review, kind: 'person', label: titleCase(reviewLabel), x: centre.x - size.width / 2, y })
     centres.set(review, { x: centre.x, y: y + size.height / 2 })
   }
   const boxes = new Map<string, Box>()
@@ -236,11 +236,7 @@ export async function layoutFactory(view: FactoryView): Promise<Layout> {
     }
   }
 
-  const reviews = new Set<string>()
-  for (const decision of decisions) {
-    const review = graph.routing[decision].review
-    if (review) reviews.add(review)
-  }
+  const reviews = new Set(reviewSteps(view))
   const usedOut = new Set<string>()
   const usedIn = new Set<string>()
   const links: PlacedLink[] = []

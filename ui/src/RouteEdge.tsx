@@ -161,6 +161,7 @@ function routeThrough(points: { x: number; y: number }[]) {
   return { path, labelX, labelY, end, arrivesAt, leavesVertically }
 }
 
+/** A link drawn along its route, coloured by route, with its label, arrowhead and run count. */
 export function RouteEdge({
   id,
   sourceX,

@@ -17,7 +17,7 @@ Every factory is data in the study's own formats, exported for the UI by `cgee.e
 
 - Index: `data/factories/index.json` lists the factory manifests, in menu order.
 - Manifest: `data/factories/<slug>/factory.json` names the product, the pipeline, the edge files, which edges each routing point is decided on (with a `yes_route` for an edge that has none), and each policy's code, tag, settings, description and records files.
-- Pipeline: a DOT file in the executor's conventions. The start is the `Mdiamond` node and the exit the `Msquare`. The `hexagon` with no links out is human review, and its label names each routing point's review step. A `hexagon` with links out is a human gate inside the flow, drawn like any other step. A routing point has two conditional links, and a node's `max_retries` limits how often a pass may reach it.
+- Pipeline: a DOT file in the executor's conventions. The start is the `Mdiamond` node and the exit the `Msquare`. The `hexagon` with no links out is human review, and its label names each routing point's review step. A `hexagon` with links out is a human gate inside the flow: it is laid out with the other steps and drawn in the human-review style. A routing point has two conditional links, and a node's `max_retries` limits how often a pass may reach it.
 - Edges: corpus-edge files (`condition`, `snapshot`, and optionally `yes_route` and `snapshot_title`).
 - Records: decision records in JSON Lines. Records sharing a `pipeline_run_id` are one pass, in `pipeline_step` order. A record without one is a pass of its own.
 
@@ -25,7 +25,7 @@ The exporter reads the DOT with the harvest parser, works out each routing point
 
 ## Running It
 
-Requires Node.js 20 or later. From this folder:
+Requires Node.js 22.22 or later, the oldest version `react-router` supports. From this folder:
 
 1. `npm install`: install the dependencies.
 2. `npm run dev`: serve the app at http://localhost:5173, reloading on every change. The Worker behind `/api/*` runs too, reading the local data store described under [Data API](#data-api).

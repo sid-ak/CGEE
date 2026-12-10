@@ -23,7 +23,7 @@ import './App.css'
 import { DecisionPanel } from './DecisionPanel'
 import { useFactory, useFactoryIndex, type Decision, type FactoryView, type Pass } from './factoryData'
 import { useFlag } from './flags'
-import { formatCertainty } from './gate'
+import { firstProbability } from './gate'
 import { BackToStartIcon, PlayIcon, RepeatIcon } from './icons'
 import { layoutFactory, type Layout, type PlacedStep } from './layout'
 import {
@@ -32,6 +32,7 @@ import {
   gateStep,
   isReviewStep,
   passCalls,
+  policyFor,
   reviewSteps,
   STEP_SIZE,
   tallyPasses,
@@ -67,11 +68,6 @@ type View = { mode: 'idle' } | { mode: 'single'; runIndex: number; shown: number
  */
 function runFinished(shown: number, pass: Pass): boolean {
   return shown > pass.links.length
-}
-
-/** The token probability of a decision's first answer, or a dash when it gave none. */
-function firstProbability(decision: Decision): string {
-  return decision.first_probability === null ? '—' : formatCertainty(decision.first_probability)
 }
 
 /**
@@ -249,6 +245,7 @@ function toEdges(
   })
 }
 
+/** A loaded, laid-out factory: its header, run controls, gate switch, graph and decision panel. */
 function Factory({ factory, layout }: { factory: FactoryView; layout: Layout }) {
   const [gateOn, setGateOn] = useFlag('confidenceGate')
   const [view, setView] = useState<View>({ mode: 'idle' })
@@ -266,7 +263,7 @@ function Factory({ factory, layout }: { factory: FactoryView; layout: Layout }) 
     return () => clearTimeout(timer)
   }, [gateEntering])
 
-  const policy = gateOn ? factory.policies.on : factory.policies.off
+  const policy = policyFor(factory, gateOn)
   const tally = useMemo(() => tallyPasses(factory, policy.passes), [factory, policy])
   const pass = view.mode === 'single' ? policy.passes[view.runIndex] : null
 
@@ -400,7 +397,14 @@ function Factory({ factory, layout }: { factory: FactoryView; layout: Layout }) 
           </ReactFlow>
         </div>
         {selected && (
-          <DecisionPanel factory={factory} node={selected} gateOn={gateOn} onClose={() => setSelected(null)} />
+          // Keyed by decision and gate, so an answer opened for one run never stays open for another.
+          <DecisionPanel
+            key={`${selected}:${gateOn}`}
+            factory={factory}
+            node={selected}
+            gateOn={gateOn}
+            onClose={() => setSelected(null)}
+          />
         )}
       </main>
     </div>
@@ -419,7 +423,7 @@ function Notice({ text }: { text: string }) {
 /** Load the factory the address names, lay it out, then show it. */
 function LoadedFactory({ factoryKey }: { factoryKey: string }) {
   const loaded = useFactory(factoryKey)
-  const [layout, setLayout] = useState<{ key: string; layout: Layout } | null>(null)
+  const [layout, setLayout] = useState<Layout | null>(null)
   const [layoutError, setLayoutError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -427,7 +431,7 @@ function LoadedFactory({ factoryKey }: { factoryKey: string }) {
     let current = true
     layoutFactory(loaded.value).then(
       (result) => {
-        if (current) setLayout({ key: factoryKey, layout: result })
+        if (current) setLayout(result)
       },
       (error: Error) => {
         if (current) setLayoutError(error.message)
@@ -436,14 +440,14 @@ function LoadedFactory({ factoryKey }: { factoryKey: string }) {
     return () => {
       current = false
     }
-  }, [loaded, factoryKey])
+  }, [loaded])
 
   if (loaded.status === 'error') return <Notice text={loaded.message} />
   if (layoutError !== null) return <Notice text={`Laying out the pipeline failed: ${layoutError}`} />
-  if (loaded.status === 'loading' || layout === null || layout.key !== factoryKey) return <Notice text="Loading…" />
+  if (loaded.status === 'loading' || layout === null) return <Notice text="Loading…" />
   return (
-    <ReactFlowProvider key={factoryKey}>
-      <Factory factory={loaded.value} layout={layout.layout} />
+    <ReactFlowProvider>
+      <Factory factory={loaded.value} layout={layout} />
     </ReactFlowProvider>
   )
 }
@@ -456,5 +460,6 @@ export function SoftwareFactory() {
   if (index.status === 'loading') return <Notice text="Loading…" />
   const listing = index.value.find((factory) => factory.slug === slug)
   if (listing === undefined) return <Notice text={`There is no factory called ${slug}.`} />
-  return <LoadedFactory factoryKey={listing.key} />
+  // Keyed by factory, so nothing loaded or laid out for one factory, an error included, carries over to the next.
+  return <LoadedFactory key={listing.key} factoryKey={listing.key} />
 }

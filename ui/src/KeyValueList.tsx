@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 
 export type KeyValueRow = [label: string, value: ReactNode]
 
+/** A list of labelled values, one per row. */
 export function KeyValueList({ rows, className }: { rows: KeyValueRow[]; className?: string }) {
   return (
     <dl className={`key-values ${className ?? ''}`}>

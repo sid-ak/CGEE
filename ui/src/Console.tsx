@@ -3,6 +3,7 @@ import { COLOUR_SCHEMES, useColourScheme } from './theme'
 
 const SCHEME_LABEL = { dark: 'Dark', light: 'Light' }
 
+/** The Console page, holding the Appearance setting. */
 export function Console() {
   const [scheme, setScheme] = useColourScheme()
 

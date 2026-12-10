@@ -39,6 +39,7 @@ function summaryFor(view: RunSummaryView): { title: string; rows: KeyValueRow[] 
   }
 }
 
+/** The figures for what has just run, in a panel pinned to the graph's top-left corner. */
 export function RunSummary({ view }: { view: RunSummaryView }) {
   const { title, rows } = summaryFor(view)
   return (

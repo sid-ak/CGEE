@@ -17,6 +17,7 @@ function linkClass({ isActive }: { isActive: boolean }): string {
   return isActive ? 'nav-link is-active' : 'nav-link'
 }
 
+/** The collapsible navigation menu beside the current page, listing the factories from the index. */
 export function AppShell() {
   const [menu, setMenu] = useStoredState<MenuState>('navigationMenu', MENU_STATES, 'open')
   const collapsed = menu === 'collapsed'

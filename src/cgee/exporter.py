@@ -36,10 +36,15 @@ MANIFEST_FIELDS = ["slug", "name", "description", "data_label", "pipeline", "edg
 POLICY_FIELDS = ["code", "tag", "description", "settings", "records"]
 
 
-def file_entry(path: Path) -> dict:
-    """Return a file's KV value: its repository path, its SHA-256 and its text, unchanged."""
+def require_file(path: Path) -> None:
+    """Stop with an error naming the file when a file a factory refers to does not exist."""
     if not path.exists():
         raise FileNotFoundError(f"{path} is referenced by a factory but does not exist")
+
+
+def file_entry(path: Path) -> dict:
+    """Return a file's KV value: its repository path, its SHA-256 and its text, unchanged."""
+    require_file(path)
     raw = path.read_bytes()
     return {
         "source": path.as_posix(),
@@ -50,8 +55,7 @@ def file_entry(path: Path) -> dict:
 
 def read_json(path: Path) -> dict:
     """Read a JSON file, naming the file when it is missing."""
-    if not path.exists():
-        raise FileNotFoundError(f"{path} is referenced by a factory but does not exist")
+    require_file(path)
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -80,7 +84,7 @@ def read_pipeline(path: Path) -> dict:
     exit_node = node_with_shape(nodes, "Msquare")
 
     # Human review is where a pass ends with a person: a hexagon with no links out. A hexagon with
-    # links out is a human gate inside the flow, drawn like any other step.
+    # links out is a human gate inside the flow, laid out with the other steps.
     leaves = set()
     for edge in edges:
         leaves.add(edge["from"])
@@ -192,8 +196,7 @@ def read_records(paths: list[str]) -> list[dict]:
     records = []
     for path_text in paths:
         path = Path(path_text)
-        if not path.exists():
-            raise FileNotFoundError(f"{path} is referenced by a factory but does not exist")
+        require_file(path)
         lines = path.read_text(encoding="utf-8").splitlines()
         for number, line in enumerate(lines, start=1):
             record = DecisionRecord.model_validate_json(line)

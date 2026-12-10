@@ -38,6 +38,7 @@ const router = createBrowserRouter([
   },
 ])
 
+/** The app: the router, the menu shell around every page, and the feature flags shared by all. */
 export default function App() {
   return (
     <FlagsProvider>

@@ -14,6 +14,7 @@ export function BackToStartIcon() {
   return <Icon path="M6 6h2v12H6zm3.5 6 8.5 6V6z" />
 }
 
+/** Play: a right-pointing triangle. */
 export function PlayIcon() {
   return <Icon path="M8 5v14l11-7z" />
 }

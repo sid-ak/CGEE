@@ -1,3 +1,4 @@
+/** The page's entry point: applies the stored colour scheme and renders the app. */
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'

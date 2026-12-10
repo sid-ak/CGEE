@@ -3,8 +3,10 @@
  *
  * Every KV value is a file from the repository: its path, its SHA-256 and its text. The factory index
  * also lists the factories, and each factory manifest carries the view the UI draws: the pipeline's
- * graph, its edges, and every recorded pass under each policy. The hash is checked on arrival, so the
- * page never shows a file that differs from the one the exporter read.
+ * graph, its edges, and every recorded pass under each policy. The hash is checked on arrival, so a
+ * file whose text differs from the one the exporter read is refused. It covers that text only: the
+ * view and the list of factories are what the exporter derived from the files, and it does not cover
+ * them.
  */
 import { useEffect, useState } from 'react'
 
@@ -137,11 +139,16 @@ async function fetchStored(key: string): Promise<StoredFile> {
 // Each file is fetched once per page load and shared by everything that needs it.
 const requests = new Map<string, Promise<StoredFile>>()
 
+/**
+ * Fetch a stored file, sharing one request among everything that needs it. A failed request is
+ * forgotten, so opening the page again tries again, such as after `npm run kv:local`.
+ */
 function load(key: string): Promise<StoredFile> {
   let request = requests.get(key)
   if (request === undefined) {
     request = fetchStored(key)
     requests.set(key, request)
+    request.catch(() => requests.delete(key))
   }
   return request
 }
@@ -179,10 +186,12 @@ function useStored<Value>(key: string | null, pick: (stored: StoredFile) => Valu
   return state.loaded
 }
 
+/** The factories the index lists. */
 function pickFactories(stored: StoredFile): FactoryListing[] {
   return stored.factories ?? []
 }
 
+/** The view a factory manifest carries, or an error naming the file when it has none. */
 function pickView(stored: StoredFile): FactoryView {
   if (stored.view === undefined) {
     throw new Error(`${stored.source} has no factory view`)

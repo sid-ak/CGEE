@@ -73,6 +73,7 @@ interface GateBadgeProps {
   enterIndex: number
 }
 
+/** The CGEE badge above a gated decision, with what the gate did there. */
 function GateBadge({ note, dimmed, entering, enterIndex }: GateBadgeProps) {
   // The transform is [x, y, zoom]; selecting only the zoom keeps panning from re-rendering the badge.
   const zoom = useViewportStore((state) => state.transform[2])
@@ -89,6 +90,7 @@ function GateBadge({ note, dimmed, entering, enterIndex }: GateBadgeProps) {
   )
 }
 
+/** A step of the pipeline, drawn by its kind, with its note and, when gated, its CGEE badge. */
 export function StepNodeView({ data }: NodeProps<StepNode>) {
   const classes = ['step', `step-${data.kind}`]
   if (data.active) classes.push('is-active')
