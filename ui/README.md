@@ -16,9 +16,11 @@ The app opens in dark mode. The Appearance setting on the Console page switches 
 Every factory is data in the study's own formats, exported for the UI by `cgee.exporter`:
 
 - Index: `data/factories/index.json` lists the factory manifests, in menu order.
-- Manifest: `data/factories/<slug>/factory.json` names the product, the pipeline, the edge files, which edges each routing point is decided on (with a `yes_route` for an edge that has none), and each policy's code, tag, settings, description and records files.
+- Policy catalogue: `data/factories/policies.json` describes each policy once for every factory, under the policy tag its records carry: its code, its description, and which gate-config fields it shows as settings.
+- Manifest: `data/factories/<slug>/factory.json` names the product, the pipeline, the edge files, which edges each routing point is decided on (with a `yes_route` for an edge that has none), and for each policy its records files and, for a gated policy, the gate config its records were made with.
 - Pipeline: a DOT file in the executor's conventions. The start is the `Mdiamond` node and the exit the `Msquare`. The `hexagon` with no links out is human review, and its label names each routing point's review step. A `hexagon` with links out is a human gate inside the flow: it is laid out with the other steps and drawn in the human-review style. A routing point has two conditional links, and a node's `max_retries` limits how often a pass may reach it.
 - Edges: corpus-edge files (`condition`, `snapshot`, and optionally `yes_route` and `snapshot_title`).
+- Gate config: the study's gate config file, such as `configs/gate_config.json`. A gated policy's settings are read from it, and every record must name it by its `config_id`.
 - Records: decision records in JSON Lines. Records sharing a `pipeline_run_id` are one pass, in `pipeline_step` order. A record without one is a pass of its own.
 
 The exporter reads the DOT with the harvest parser, works out each routing point's routes with the executor's rules, validates every edge and record, and follows every pass. The UI only draws and plays what it exports; it holds no factory-specific code. Adding a factory takes a manifest, a DOT file and its records, and a line in the index.
@@ -93,6 +95,7 @@ Flags are defined with their defaults in `src/flags.ts`. Each flag can be set fr
 | `src/Console.tsx` | The Console page and its Appearance setting |
 | `src/pipeline.ts` | Step kinds, link routes, and the tally of recorded passes |
 | `src/gate.ts` | How verdicts, routes and token probabilities are written on screen |
+| `src/policies.ts` | A policy's code, tag, description and settings, from the policy catalogue and its gate config |
 | `src/StepNode.tsx` | The graph node that draws each kind of step, and the CGEE badge on a gated decision |
 | `src/RouteEdge.tsx` | The graph edge, drawn along ELK's route and coloured by route, with its label drawn by React Flow's edge label renderer and its run count in an edge toolbar callout |
 | `src/theme.ts` | The colours of steps and routes, shared by nodes, edges and the minimap, and the dark or light scheme |

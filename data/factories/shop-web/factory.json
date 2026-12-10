@@ -9,19 +9,7 @@
     "ready": {"edges": ["pilot-moderate-build-warnings"], "yes_route": "outcome=success"}
   },
   "policies": {
-    "off": {
-      "code": "P1",
-      "tag": "single_shot",
-      "description": "Asks the model once and follows its first answer.",
-      "settings": {},
-      "records": ["data/pilot/policies/policy-pilot-pilot-moderate-build-warnings-single_shot-20261207T210547Z.jsonl"]
-    },
-    "on": {
-      "code": "P5",
-      "tag": "confidence_gated",
-      "description": "Follows the first answer if its token probability reaches the acceptance threshold. Otherwise asks the model again and takes the majority of the re-asks, if it leads by the settlement margin; if not, the decision goes to human review.",
-      "settings": {"Acceptance Threshold": "99.75%", "Re-Ask Count": "3", "Settlement Margin": "1"},
-      "records": ["data/pilot/policies/policy-pilot-pilot-moderate-build-warnings-confidence_gated-20261207T211000Z.jsonl"]
-    }
+    "off": {"records": ["data/pilot/policies/policy-pilot-pilot-moderate-build-warnings-single_shot-20261207T210547Z.jsonl"]},
+    "on": {"records": ["data/pilot/policies/policy-pilot-pilot-moderate-build-warnings-confidence_gated-20261207T211000Z.jsonl"], "gate_config": "configs/gate_config.json"}
   }
 }

@@ -15,19 +15,7 @@
     "check_build": {"edges": ["sample-build", "sample-build-fixed"]}
   },
   "policies": {
-    "off": {
-      "code": "P1",
-      "tag": "single_shot",
-      "description": "Asks the model once and follows its first answer.",
-      "settings": {},
-      "records": ["data/sample/hexfall/records/single_shot.jsonl"]
-    },
-    "on": {
-      "code": "P5",
-      "tag": "confidence_gated",
-      "description": "Follows the first answer if its token probability reaches the acceptance threshold. Otherwise asks the model again; if every re-ask agrees, that answer stands, and if not, the decision goes to human review.",
-      "settings": {"Acceptance Threshold": "99.75%", "Re-Ask Count": "3", "Settlement Margin": "3"},
-      "records": ["data/sample/hexfall/records/confidence_gated.jsonl"]
-    }
+    "off": {"records": ["data/sample/hexfall/records/single_shot.jsonl"]},
+    "on": {"records": ["data/sample/hexfall/records/confidence_gated.jsonl"], "gate_config": "data/sample/hexfall/gate_config.json"}
   }
 }

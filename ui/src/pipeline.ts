@@ -3,7 +3,7 @@
  * for, and the figures of the recorded passes. Everything here is read from the exported factory
  * view; the routes themselves were worked out by the exporter from the DOT pipeline and the records.
  */
-import type { Decision, FactoryView, Pass, PolicyView } from './factoryData'
+import type { Decision, FactoryView, Pass } from './factoryData'
 
 export type StepKind = 'start' | 'finish' | 'person' | 'decision' | 'task' | 'tool' | 'fanout' | 'fanin'
 
@@ -66,9 +66,9 @@ export function kindOf(view: FactoryView, nodeId: string, shape: string): StepKi
   return 'task'
 }
 
-/** The policy whose records are shown: the gated one with the gate on, the ungated one with it off. */
-export function policyFor(view: FactoryView, gateOn: boolean): PolicyView {
-  return gateOn ? view.policies.on : view.policies.off
+/** Of a pair kept for each gate setting, the one shown: the gated one with the gate on, the other with it off. */
+export function policyFor<Value>(policies: { off: Value; on: Value }, gateOn: boolean): Value {
+  return gateOn ? policies.on : policies.off
 }
 
 /** The bound routing points, in the order the DOT lists them. */

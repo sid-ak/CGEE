@@ -8,11 +8,14 @@ import type { Decision, FactoryView } from './factoryData'
 import { firstProbability, ROUTE_WORD, verdictLetter } from './gate'
 import { KeyValueList, type KeyValueRow } from './KeyValueList'
 import { asPrompt, decisionRoute, policyFor } from './pipeline'
+import type { PolicyDetails } from './policies'
 
 interface DecisionPanelProps {
   factory: FactoryView
   node: string
   gateOn: boolean
+  /** The policy behind the records shown, from the shared catalogue and its gate config. */
+  policy: PolicyDetails
   onClose: () => void
 }
 
@@ -24,7 +27,7 @@ interface Row {
 
 /** Every time a recorded run reached the decision, in run order. */
 function rowsFor(factory: FactoryView, node: string, gateOn: boolean): Row[] {
-  const policy = policyFor(factory, gateOn)
+  const policy = policyFor(factory.policies, gateOn)
   const rows: Row[] = []
   policy.passes.forEach((pass, runIndex) => {
     for (const decision of pass.decisions) {
@@ -35,8 +38,7 @@ function rowsFor(factory: FactoryView, node: string, gateOn: boolean): Row[] {
 }
 
 /** The policy's code, tag and settings, the pipeline's limit on this step, and the description. */
-function policyRows(factory: FactoryView, node: string, gateOn: boolean): KeyValueRow[] {
-  const policy = policyFor(factory, gateOn)
+function policyRows(factory: FactoryView, node: string, policy: PolicyDetails): KeyValueRow[] {
   const rows: KeyValueRow[] = [
     [
       'Policy',
@@ -45,7 +47,7 @@ function policyRows(factory: FactoryView, node: string, gateOn: boolean): KeyVal
       </>,
     ],
   ]
-  for (const [label, value] of Object.entries(policy.settings)) {
+  for (const [label, value] of policy.settings) {
     rows.push([label, value])
   }
   const limit = factory.graph.routing[node]?.visit_limit
@@ -58,13 +60,21 @@ function policyRows(factory: FactoryView, node: string, gateOn: boolean): KeyVal
 
 /** Where the records come from: the model and conditions they were made under, and their files. */
 function sourceRows(factory: FactoryView, rows: Row[], gateOn: boolean): KeyValueRow[] {
-  const policy = policyFor(factory, gateOn)
+  const policy = policyFor(factory.policies, gateOn)
   const sources: KeyValueRow[] = []
   const first = rows[0]?.decision
   if (first !== undefined) {
     sources.push(['Model', first.model])
     if (first.load !== null) sources.push(['Load', first.load])
     if (first.answer_format !== null) sources.push(['Answer Format', first.answer_format])
+  }
+  if (policy.gate_config !== null) {
+    sources.push([
+      'Gate Config',
+      <>
+        <code>{policy.gate_config}</code>
+      </>,
+    ])
   }
   sources.push([
     'Records',
@@ -86,7 +96,7 @@ function reaskLetters(decision: Decision): string {
 }
 
 /** The side panel for one decision: its input, its policy, the records' source and every recorded run. */
-export function DecisionPanel({ factory, node, gateOn, onClose }: DecisionPanelProps) {
+export function DecisionPanel({ factory, node, gateOn, policy, onClose }: DecisionPanelProps) {
   const [openRow, setOpenRow] = useState<number | null>(null)
   const rows = rowsFor(factory, node, gateOn)
   const edgeIds = factory.graph.routing[node]?.edge_ids ?? []
@@ -113,7 +123,7 @@ export function DecisionPanel({ factory, node, gateOn, onClose }: DecisionPanelP
       ))}
 
       <h3 className="panel-kicker">Runs</h3>
-      <KeyValueList rows={policyRows(factory, node, gateOn)} className="panel-settings" />
+      <KeyValueList rows={policyRows(factory, node, policy)} className="panel-settings" />
       <div className="panel-runs">
         <table className="panel-table">
           <thead>

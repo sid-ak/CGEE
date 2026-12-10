@@ -55,6 +55,8 @@ def test_shop_web_shows_the_recorded_policy_pilot() -> None:
     first = view["policies"]["on"]["passes"][0]["decisions"][0]
     assert (first["first_decision"], first["reasks"], first["decision"]) == (False, [True, True, False], True)
     assert view["graph"]["routing"]["ready"]["yes"] == "exit"
+    on_policy = view["policies"]["on"]
+    assert (on_policy["tag"], on_policy["gate_config"]) == ("confidence_gated", "configs/gate_config.json")
 
 
 def test_hexfall_passes_loop_and_reach_review() -> None:
@@ -155,3 +157,42 @@ def test_only_a_hexagon_with_no_links_out_is_human_review(tmp_path: Path) -> Non
 
     dot_path.write_text(dot_path.read_text(encoding="utf-8").replace("review [shape=hexagon]", ""))
     assert read_pipeline(dot_path)["review"] is None
+
+
+def write_shop_web_with_policy(tmp_path: Path, on_policy: dict) -> Path:
+    """Write Shop Web's manifest with its gated policy replaced."""
+    manifest = json.loads(SHOP_WEB.read_text(encoding="utf-8"))
+    manifest["policies"]["on"] = on_policy
+    manifest_path = tmp_path / "factory.json"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    return manifest_path
+
+
+def test_records_made_with_another_gate_config_are_refused(tmp_path: Path) -> None:
+    """A gated policy's settings come from the gate config its records name, so the two must agree."""
+    on_policy = json.loads(SHOP_WEB.read_text(encoding="utf-8"))["policies"]["on"]
+    on_policy["gate_config"] = "data/sample/hexfall/gate_config.json"
+    manifest_path = write_shop_web_with_policy(tmp_path, on_policy)
+    with pytest.raises(ValueError, match="made with gate config calibration-2"):
+        export_factory(manifest_path)
+
+
+def test_a_gated_policy_needs_its_gate_config(tmp_path: Path) -> None:
+    """A policy the catalogue shows gate settings for cannot be exported without a gate config."""
+    on_policy = json.loads(SHOP_WEB.read_text(encoding="utf-8"))["policies"]["on"]
+    del on_policy["gate_config"]
+    manifest_path = write_shop_web_with_policy(tmp_path, on_policy)
+    with pytest.raises(ValueError, match="needs a gate_config"):
+        export_factory(manifest_path)
+
+
+def test_the_index_names_the_policy_catalogue() -> None:
+    """The index entry says where the policy catalogue is stored, and the catalogue is an entry."""
+    entries = build_bulk(INDEX_PATH)
+    keys = []
+    for entry in entries:
+        keys.append(entry["key"])
+    index = json.loads(entries[0]["value"])
+    assert index["policies"] == "data/factories/policies.json"
+    assert index["policies"] in keys
+    assert "configs/gate_config.json" in keys

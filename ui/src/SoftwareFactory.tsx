@@ -21,7 +21,16 @@ import {
 import '@xyflow/react/dist/style.css'
 import './App.css'
 import { DecisionPanel } from './DecisionPanel'
-import { useFactory, useFactoryIndex, type Decision, type FactoryView, type Pass } from './factoryData'
+import {
+  useFactory,
+  useFactoryIndex,
+  useGateConfig,
+  usePolicyCatalogue,
+  type Decision,
+  type FactoryView,
+  type Pass,
+} from './factoryData'
+import { policyDetails, type PolicyDetails } from './policies'
 import { useFlag } from './flags'
 import { firstProbability } from './gate'
 import { BackToStartIcon, PlayIcon, RepeatIcon } from './icons'
@@ -246,7 +255,15 @@ function toEdges(
 }
 
 /** A loaded, laid-out factory: its header, run controls, gate switch, graph and decision panel. */
-function Factory({ factory, layout }: { factory: FactoryView; layout: Layout }) {
+function Factory({
+  factory,
+  layout,
+  policies,
+}: {
+  factory: FactoryView
+  layout: Layout
+  policies: { off: PolicyDetails; on: PolicyDetails }
+}) {
   const [gateOn, setGateOn] = useFlag('confidenceGate')
   const [view, setView] = useState<View>({ mode: 'idle' })
   const [nextRun, setNextRun] = useState(0)
@@ -263,7 +280,7 @@ function Factory({ factory, layout }: { factory: FactoryView; layout: Layout }) 
     return () => clearTimeout(timer)
   }, [gateEntering])
 
-  const policy = policyFor(factory, gateOn)
+  const policy = policyFor(factory.policies, gateOn)
   const tally = useMemo(() => tallyPasses(factory, policy.passes), [factory, policy])
   const pass = view.mode === 'single' ? policy.passes[view.runIndex] : null
 
@@ -403,6 +420,7 @@ function Factory({ factory, layout }: { factory: FactoryView; layout: Layout }) 
             factory={factory}
             node={selected}
             gateOn={gateOn}
+            policy={policyFor(policies, gateOn)}
             onClose={() => setSelected(null)}
           />
         )}
@@ -423,6 +441,9 @@ function Notice({ text }: { text: string }) {
 /** Load the factory the address names, lay it out, then show it. */
 function LoadedFactory({ factoryKey }: { factoryKey: string }) {
   const loaded = useFactory(factoryKey)
+  const catalogue = usePolicyCatalogue()
+  const offConfig = useGateConfig(loaded.status === 'ready' ? loaded.value.policies.off.gate_config : null)
+  const onConfig = useGateConfig(loaded.status === 'ready' ? loaded.value.policies.on.gate_config : null)
   const [layout, setLayout] = useState<Layout | null>(null)
   const [layoutError, setLayoutError] = useState<string | null>(null)
 
@@ -442,12 +463,31 @@ function LoadedFactory({ factoryKey }: { factoryKey: string }) {
     }
   }, [loaded])
 
-  if (loaded.status === 'error') return <Notice text={loaded.message} />
+  for (const part of [loaded, catalogue, offConfig, onConfig]) {
+    if (part.status === 'error') return <Notice text={part.message} />
+  }
   if (layoutError !== null) return <Notice text={`Laying out the pipeline failed: ${layoutError}`} />
-  if (loaded.status === 'loading' || layout === null) return <Notice text="Loading…" />
+  if (
+    loaded.status !== 'ready' ||
+    catalogue.status !== 'ready' ||
+    offConfig.status !== 'ready' ||
+    onConfig.status !== 'ready' ||
+    layout === null
+  ) {
+    return <Notice text="Loading…" />
+  }
+  let policies: { off: PolicyDetails; on: PolicyDetails }
+  try {
+    policies = {
+      off: policyDetails(loaded.value.policies.off.tag, catalogue.value, offConfig.value),
+      on: policyDetails(loaded.value.policies.on.tag, catalogue.value, onConfig.value),
+    }
+  } catch (error) {
+    return <Notice text={(error as Error).message} />
+  }
   return (
     <ReactFlowProvider>
-      <Factory factory={loaded.value} layout={layout} />
+      <Factory factory={loaded.value} layout={layout} policies={policies} />
     </ReactFlowProvider>
   )
 }

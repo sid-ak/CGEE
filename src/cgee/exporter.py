@@ -5,7 +5,12 @@ study already uses:
 
 - the pipeline, as a DOT file;
 - the edge files its routing points are decided on;
-- the decision records of every pass through it, one records file or more per policy.
+- the decision records of every pass through it, one records file or more per policy;
+- for a gated policy, the gate config its records were made with.
+
+What a policy is, its code, description and which gate settings it uses, is written once for every
+factory in the policy catalogue, `data/factories/policies.json`, under the policy tag the records
+carry.
 
 The exporter reads the pipeline with the same parser and routing rules as the executor, validates
 every edge and record, and works out the path each recorded pass took. It writes one KV entry per
@@ -25,15 +30,16 @@ from pathlib import Path
 from cgee.executor import MAX_STEPS, node_with_shape, outgoing, route_target
 from cgee.harvest import parse_graph, routing_points_in_graph
 from cgee.replay import load_edge
-from cgee.schemas import CallRole, DecisionRecord
+from cgee.schemas import CallRole, DecisionRecord, GateConfig
 
 INDEX_PATH = Path("data/factories/index.json")
+POLICIES_PATH = Path("data/factories/policies.json")
 
 # The two policies a factory compares: the gate switched off, and the gate switched on.
 POLICY_KEYS = ["off", "on"]
 
 MANIFEST_FIELDS = ["slug", "name", "description", "data_label", "pipeline", "edges", "bindings", "policies"]
-POLICY_FIELDS = ["code", "tag", "description", "settings", "records"]
+POLICY_FIELDS = ["records"]
 
 
 def require_file(path: Path) -> None:
@@ -331,6 +337,54 @@ def walk_pass(graph: dict, routes: dict, one_pass: list[dict]) -> dict:
     return {"path": path, "links": links, "decisions": decisions}
 
 
+def config_value(config: dict, field: str):
+    """Return a gate config's value at a dotted field path, such as confidence.log_odds_threshold."""
+    value = config
+    for part in field.split("."):
+        if not isinstance(value, dict) or part not in value:
+            return None
+        value = value[part]
+    return value
+
+
+def check_policy(records: list[dict], policy: dict, catalogue: dict, where: str) -> str:
+    """Return the tag a policy's records share, checking it against the catalogue and the gate config.
+
+    Every record must carry the same policy tag, and the catalogue must describe it. A policy whose
+    catalogue entry shows gate settings needs the gate config its records name, with each setting in it.
+    """
+    tags = []
+    for entry in records:
+        tag = entry["record"].policy.value
+        if tag not in tags:
+            tags.append(tag)
+    if len(tags) != 1:
+        raise ValueError(f"{where}: the records carry {len(tags)} policy tags, {tags}; one is needed")
+    tag = tags[0]
+    if tag not in catalogue:
+        raise ValueError(f"{where}: policy {tag} is not in {POLICIES_PATH}")
+    settings = catalogue[tag]["settings"]
+    if len(settings) == 0:
+        return tag
+    if "gate_config" not in policy:
+        raise ValueError(f"{where}: policy {tag} shows gate settings, so it needs a gate_config")
+    config_path = Path(policy["gate_config"])
+    require_file(config_path)
+    config = GateConfig.model_validate_json(config_path.read_text(encoding="utf-8"))
+    for entry in records:
+        named = entry["record"].run.gate_config_id
+        if named != config.config_id:
+            raise ValueError(
+                f"{entry['file']}:{entry['line']} was made with gate config {named}, "
+                f"but {config_path} is {config.config_id}"
+            )
+    config_data = config.model_dump(mode="json")
+    for setting in settings:
+        if config_value(config_data, setting["field"]) is None:
+            raise ValueError(f"{config_path} has no value at {setting['field']}")
+    return tag
+
+
 def export_factory(manifest_path: Path) -> tuple[dict, list[Path]]:
     """Return a factory's view for the UI, and every file it was built from."""
     manifest = read_json(manifest_path)
@@ -347,21 +401,27 @@ def export_factory(manifest_path: Path) -> tuple[dict, list[Path]]:
         sources.append(edge_path)
     routes = bind_routes(graph, manifest["bindings"], edges_by_id)
 
+    catalogue = read_json(POLICIES_PATH)
+    sources.append(POLICIES_PATH)
     policies = {}
     pass_counts = []
     for key in POLICY_KEYS:
         policy = manifest["policies"][key]
+        records = read_records(policy["records"])
+        tag = check_policy(records, policy, catalogue, f"{manifest_path}, {key!r} policy")
         passes = []
-        for one_pass in group_passes(read_records(policy["records"])):
+        for one_pass in group_passes(records):
             passes.append(walk_pass(graph, routes, one_pass))
         pass_counts.append(len(passes))
         for records_path in policy["records"]:
             sources.append(Path(records_path))
+        gate_config = None
+        if len(catalogue[tag]["settings"]) > 0:
+            gate_config = policy["gate_config"]
+            sources.append(Path(gate_config))
         policies[key] = {
-            "code": policy["code"],
-            "tag": policy["tag"],
-            "description": policy["description"],
-            "settings": policy["settings"],
+            "tag": tag,
+            "gate_config": gate_config,
             "records": policy["records"],
             "passes": passes,
         }
@@ -428,6 +488,7 @@ def build_bulk(index_path: Path) -> list[dict]:
             entries.append({"key": key, "value": json.dumps(value)})
     index_value = file_entry(index_path)
     index_value["factories"] = listed
+    index_value["policies"] = POLICIES_PATH.as_posix()
     entries.insert(0, {"key": index_path.as_posix(), "value": json.dumps(index_value)})
     return entries
 

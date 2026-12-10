@@ -67,14 +67,34 @@ export interface Pass {
   decisions: Decision[]
 }
 
+/** One policy's records in a factory: the tag they carry, the gate config they were made with, and their passes. */
 export interface PolicyView {
-  code: string
   tag: string
-  description: string
-  settings: Record<string, string>
+  /** Where the gate config is stored, for a policy that shows gate settings; otherwise null. */
+  gate_config: string | null
   records: string[]
   passes: Pass[]
 }
+
+/** A setting a policy shows: its label, where it is in the gate config, and how it is written. */
+export interface PolicySetting {
+  label: string
+  field: string
+  format?: 'log_odds_as_probability'
+}
+
+/** What the policy catalogue says about one policy, written once for every factory. */
+export interface PolicyEntry {
+  code: string
+  description: string
+  settings: PolicySetting[]
+}
+
+/** The policy catalogue, keyed by the policy tag the records carry. */
+export type PolicyCatalogue = Record<string, PolicyEntry>
+
+/** A gate config as the study writes it, read as plain data. */
+export type GateConfigData = Record<string, unknown>
 
 export interface FactoryView {
   slug: string
@@ -107,6 +127,8 @@ interface StoredFile {
   content: string
   view?: FactoryView
   factories?: FactoryListing[]
+  /** On the index: where the policy catalogue is stored. */
+  policies?: string
 }
 
 /** Return the SHA-256 of a text, as the exporter computes it on the file's bytes. */
@@ -199,6 +221,19 @@ function pickView(stored: StoredFile): FactoryView {
   return stored.view
 }
 
+/** The file's own text, read as JSON. */
+function pickContent<Value>(stored: StoredFile): Value {
+  return JSON.parse(stored.content) as Value
+}
+
+/** Where the index says the policy catalogue is stored. */
+function pickPoliciesKey(stored: StoredFile): string {
+  if (stored.policies === undefined) {
+    throw new Error(`${stored.source} does not say where the policy catalogue is`)
+  }
+  return stored.policies
+}
+
 /** The list of factories, in menu order. */
 export function useFactoryIndex(): Loaded<FactoryListing[]> {
   return useStored(INDEX_KEY, pickFactories)
@@ -207,4 +242,19 @@ export function useFactoryIndex(): Loaded<FactoryListing[]> {
 /** One factory's view, by its manifest's key. */
 export function useFactory(key: string | null): Loaded<FactoryView> {
   return useStored(key, pickView)
+}
+
+/** The policy catalogue, from where the index says it is stored. */
+export function usePolicyCatalogue(): Loaded<PolicyCatalogue> {
+  const key = useStored(INDEX_KEY, pickPoliciesKey)
+  const catalogue = useStored(key.status === 'ready' ? key.value : null, pickContent<PolicyCatalogue>)
+  if (key.status !== 'ready') return key
+  return catalogue
+}
+
+/** A gate config by its key; ready at once with null when there is none to load. */
+export function useGateConfig(key: string | null): Loaded<GateConfigData | null> {
+  const config = useStored(key, pickContent<GateConfigData>)
+  if (key === null) return { status: 'ready', value: null }
+  return config
 }

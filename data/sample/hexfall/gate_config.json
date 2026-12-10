@@ -1,0 +1,31 @@
+{
+  "schema_version": 3,
+  "config_id": "sample-hexfall",
+  "fitted_on": "2026-12-10",
+  "fitted_for": {
+    "model": "sample",
+    "model_revision": "sample",
+    "serving_manifest": "none",
+    "batch_size": 1
+  },
+  "band_lower": null,
+  "band_upper": null,
+  "resample_count": null,
+  "settlement_margin": null,
+  "instability": {
+    "threshold": 0.0,
+    "resample_count": 3,
+    "settlement_margin": 3,
+    "edge_flip_rates": {},
+    "gated_edges": []
+  },
+  "fragility": {
+    "near_tie_gap": 0.0,
+    "branch_limit": 1,
+    "branch_load": "sequential"
+  },
+  "confidence": {
+    "log_odds_threshold": 6.0
+  },
+  "fragility_dropped": null
+}
