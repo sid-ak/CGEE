@@ -183,31 +183,6 @@ function toEdges(layout: Layout, gateEntering: boolean, view: View, path: RunPat
   })
 }
 
-/** One line under the canvas saying what the current view shows. */
-function statusText(view: View, path: RunPath | null, tally: Tally): string | null {
-  if (view.mode === 'idle') {
-    return null
-  }
-  if (view.mode === 'replay') {
-    const pathWord = tally.pathsToFinish === 1 ? 'path' : 'paths'
-    const parts = [
-      `${RUN_COUNT} runs`,
-      `${tally.endings.finish ?? 0} finished by ${tally.pathsToFinish} ${pathWord}`,
-    ]
-    if ((tally.endings.person ?? 0) > 0) {
-      parts.push(`${tally.endings.person} to review`)
-    }
-    parts.push(`${tally.calls} model calls`)
-    return parts.join(' · ')
-  }
-  const done = path !== null && view.shown > path.linkIds.length
-  if (!done || path === null) {
-    return `Run ${view.runIndex + 1} of ${RUN_COUNT}…`
-  }
-  const ending = path.stepIds[path.stepIds.length - 1] === 'person' ? 'sent to review' : 'finished'
-  return `Run ${view.runIndex + 1} of ${RUN_COUNT}: ${ending} · ${path.calls} model calls`
-}
-
 function Factory() {
   const [gateOn, setGateOn] = useFlag('confidenceGate')
   const [view, setView] = useState<View>({ mode: 'idle' })
@@ -266,7 +241,6 @@ function Factory() {
     () => toNodes(layout, gateOn, gateEntering, view, path, tally, selected),
     [layout, gateOn, gateEntering, view, path, tally, selected],
   )
-  const status = statusText(view, path, tally)
   const edges = useMemo(
     () => toEdges(layout, gateEntering, view, path, tally),
     [layout, gateEntering, view, path, tally],
@@ -357,7 +331,6 @@ function Factory() {
         </div>
         {selected && <DecisionPanel decisionId={selected} gateOn={gateOn} onClose={() => setSelected(null)} />}
       </main>
-      {status !== null && <footer className="status">{status}</footer>}
     </div>
   )
 }

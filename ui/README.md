@@ -48,7 +48,7 @@ Flags are defined with their defaults in `src/flags.ts`. Each flag can be set fr
 | `src/routes.ts` | The pages' addresses, shared by the routes and the menu |
 | `src/AppShell.tsx` | The collapsible navigation menu beside the current page |
 | `src/storedState.ts` | Choices kept in the browser between visits: the menu and the colour scheme |
-| `src/SoftwareFactory.tsx` | The Software Factory page: header, run controls, flag switch, graph and status line |
+| `src/SoftwareFactory.tsx` | The Software Factory page: header, run controls, flag switch and graph |
 | `src/Console.tsx` | The Console page and its Appearance setting |
 | `src/pipeline.ts` | The pipeline's steps and links, their layout, and the walk of one run through them |
 | `src/gate.ts` | The confidence gate's rule for one run of one decision |
