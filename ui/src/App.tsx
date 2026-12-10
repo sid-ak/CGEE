@@ -2,24 +2,37 @@
  * The app: the navigation shell and its pages, with the feature flags shared across them.
  *
  * Routes:
- * - /factories/<product>: the factory building that product; / leads to the first.
- * - /console: the Console, a placeholder for now.
+ * - /factories/<slug>: a factory from the exported index; / leads to the first one.
+ * - /console: the Console, holding settings.
  */
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import { AppShell } from './AppShell'
 import { Console } from './Console'
+import { useFactoryIndex } from './factoryData'
 import { FlagsProvider } from './FlagsProvider'
 import { factoryPath } from './routes'
-import { PRODUCT } from './sampleData'
 import { SoftwareFactory } from './SoftwareFactory'
+
+/** Send / to the first factory in the index, once the index has loaded. */
+function FirstFactory() {
+  const index = useFactoryIndex()
+  if (index.status === 'ready' && index.value.length > 0) {
+    return <Navigate to={factoryPath(index.value[0].slug)} replace />
+  }
+  return (
+    <div className="placeholder-page">
+      <p>{index.status === 'error' ? index.message : 'Loading…'}</p>
+    </div>
+  )
+}
 
 const router = createBrowserRouter([
   {
     path: '/',
     element: <AppShell />,
     children: [
-      { index: true, element: <Navigate to={factoryPath(PRODUCT.slug)} replace /> },
-      { path: factoryPath(PRODUCT.slug), element: <SoftwareFactory /> },
+      { index: true, element: <FirstFactory /> },
+      { path: 'factories/:slug', element: <SoftwareFactory /> },
       { path: 'console', element: <Console /> },
     ],
   },

@@ -35,7 +35,7 @@ The plan lives in this repository's [GitHub issues](https://github.com/sid-ak/CG
 
 | Path | Contents |
 | --- | --- |
-| [`src/cgee/`](https://github.com/sid-ak/CGEE/tree/main/src/cgee) | The Python package: the schema models, the server client, the log-probability probe and the replay runner, and later the runtime gate and calibration harness |
+| [`src/cgee/`](https://github.com/sid-ak/CGEE/tree/main/src/cgee) | The Python package: the schema models, the server client, the log-probability probe and the replay runner, the runtime gate and calibration harness, and the exporter that turns factories into the UI's data |
 | [`tests/`](https://github.com/sid-ak/CGEE/tree/main/tests) | Tests for the Python package |
 | [`schemas/`](schemas/) | JSON Schema exported from the models, and example records |
 | [`configs/`](configs/) | Serving environment manifest and fitted gate configurations |

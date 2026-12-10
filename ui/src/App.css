@@ -360,11 +360,30 @@
 }
 
 .step-task,
+.step-tool,
+.step-fanout,
+.step-fanin,
 .step-person {
   border: 1.5px solid color-mix(in srgb, var(--step-colour) 55%, var(--surface));
   border-left: 4px solid var(--step-colour);
   border-radius: 8px;
   background: var(--tint);
+}
+
+/* A tool step leans like the parallelogram it is drawn as in DOT; fan-out and fan-in get a double edge. */
+.step-tool {
+  border-radius: 4px;
+  transform: skewX(-8deg);
+}
+
+.step-tool .step-text {
+  transform: skewX(8deg);
+}
+
+.step-fanout,
+.step-fanin {
+  border-style: double;
+  border-width: 4px;
 }
 
 .step-person {
@@ -861,4 +880,23 @@
   .edge-label.is-review.is-entering {
     animation: none;
   }
+}
+
+/* Runs table rows open the run's first answer below the table. */
+.panel-table tbody tr {
+  cursor: pointer;
+}
+
+.panel-table tbody tr:hover,
+.panel-table tbody tr.is-open {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.panel-answer {
+  margin-top: 10px;
+}
+
+.panel-answer .panel-state {
+  max-height: 220px;
+  overflow-y: auto;
 }

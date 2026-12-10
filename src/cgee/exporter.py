@@ -346,7 +346,12 @@ def export_factory(manifest_path: Path) -> tuple[dict, list[Path]]:
 
     edges = {}
     for edge_id, edge in edges_by_id.items():
-        edges[edge_id] = {"condition": edge["condition"], "snapshot": edge["snapshot"]}
+        # An edge file may name what its snapshot is, such as "Build output"; otherwise its ID stands in.
+        edges[edge_id] = {
+            "condition": edge["condition"],
+            "snapshot": edge["snapshot"],
+            "title": edge.get("snapshot_title", edge_id),
+        }
 
     routing = {}
     for node, details in graph["routing"].items():
@@ -411,6 +416,7 @@ def main() -> None:
     parser.add_argument("--index", type=Path, default=INDEX_PATH, help="the factory index")
     arguments = parser.parse_args()
     entries = build_bulk(arguments.index)
+    arguments.out.parent.mkdir(parents=True, exist_ok=True)
     arguments.out.write_text(json.dumps(entries), encoding="utf-8")
     print(f"{len(entries)} entries written to {arguments.out}")
 

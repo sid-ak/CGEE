@@ -4,8 +4,8 @@
  */
 import { NavLink, Outlet } from 'react-router'
 import { ConsoleIcon, FactoryIcon, MenuIcon } from './icons'
+import { useFactoryIndex } from './factoryData'
 import { factoryPath } from './routes'
-import { PRODUCT } from './sampleData'
 import { useStoredState } from './storedState'
 
 type MenuState = 'open' | 'collapsed'
@@ -20,6 +20,8 @@ function linkClass({ isActive }: { isActive: boolean }): string {
 export function AppShell() {
   const [menu, setMenu] = useStoredState<MenuState>('navigationMenu', MENU_STATES, 'open')
   const collapsed = menu === 'collapsed'
+  const index = useFactoryIndex()
+  const factories = index.status === 'ready' ? index.value : []
 
   return (
     <div className={`shell ${collapsed ? 'is-collapsed' : ''}`}>
@@ -38,10 +40,12 @@ export function AppShell() {
         </div>
         <div className="nav-section">
           <div className="nav-section-title">Factories</div>
-          <NavLink to={factoryPath(PRODUCT.slug)} className={linkClass} title={PRODUCT.name}>
-            <FactoryIcon />
-            <span className="nav-label">{PRODUCT.name}</span>
-          </NavLink>
+          {factories.map((factory) => (
+            <NavLink key={factory.slug} to={factoryPath(factory.slug)} className={linkClass} title={factory.name}>
+              <FactoryIcon />
+              <span className="nav-label">{factory.name}</span>
+            </NavLink>
+          ))}
         </div>
         <div className="nav-section">
           <NavLink to="/console" className={linkClass} title="Console">

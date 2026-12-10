@@ -1,0 +1,199 @@
+/**
+ * The factories' data, as the exporter (`cgee.exporter`) writes it and the Worker serves it from KV.
+ *
+ * Every KV value is a file from the repository: its path, its SHA-256 and its text. The factory index
+ * also lists the factories, and each factory manifest carries the view the UI draws: the pipeline's
+ * graph, its edges, and every recorded pass under each policy. The hash is checked on arrival, so the
+ * page never shows a file that differs from the one the exporter read.
+ */
+import { useEffect, useState } from 'react'
+
+/** Where the exporter's index of factories is stored. */
+export const INDEX_KEY = 'data/factories/index.json'
+
+export interface GraphNode {
+  id: string
+  label: string
+  shape: string
+  max_retries: string | null
+}
+
+export interface GraphLink {
+  id: string
+  from: string
+  to: string
+  label: string
+  condition: string
+}
+
+/** A routing point: how its route is chosen and, when it is bound to an edge, where yes and no lead. */
+export interface RoutingPoint {
+  how: string
+  routes: number
+  yes?: string
+  no?: string
+  edge_ids?: string[]
+  visit_limit?: number | null
+}
+
+/** One recorded decision of a pass: what the model answered, what the gate did, and where it came from. */
+export interface Decision {
+  node: string
+  round: number
+  edge_id: string
+  first_decision: boolean | null
+  first_probability: number | null
+  gate_branch: string
+  votes: { holds: number; fails: number } | null
+  decision: boolean | null
+  calls: number
+  reasks: (boolean | null)[]
+  answer_text: string | null
+  file: string
+  line: number
+  model: string
+  load: string | null
+  answer_format: string | null
+}
+
+/** One recorded pass through the pipeline: the steps and links it took, and its decisions in order. */
+export interface Pass {
+  path: string[]
+  links: string[]
+  decisions: Decision[]
+}
+
+export interface PolicyView {
+  code: string
+  tag: string
+  description: string
+  settings: Record<string, string>
+  records: string[]
+  passes: Pass[]
+}
+
+export interface FactoryView {
+  slug: string
+  name: string
+  description: string
+  data_label: string
+  graph: {
+    nodes: GraphNode[]
+    links: GraphLink[]
+    start: string
+    exit: string
+    review: string | null
+    routing: Record<string, RoutingPoint>
+  }
+  edges: Record<string, { condition: string; snapshot: string; title: string }>
+  policies: { off: PolicyView; on: PolicyView }
+  run_count: number
+}
+
+export interface FactoryListing {
+  slug: string
+  name: string
+  key: string
+}
+
+/** A stored file, as the exporter wrote it. */
+interface StoredFile {
+  source: string
+  sha256: string
+  content: string
+  view?: FactoryView
+  factories?: FactoryListing[]
+}
+
+/** Return the SHA-256 of a text, as the exporter computes it on the file's bytes. */
+async function sha256Of(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  const bytes = new Uint8Array(digest)
+  let hex = ''
+  for (const byte of bytes) {
+    hex += byte.toString(16).padStart(2, '0')
+  }
+  return hex
+}
+
+/** Fetch one stored file by its repository path, and check its hash. */
+async function fetchStored(key: string): Promise<StoredFile> {
+  const response = await fetch(`/api/data/${key}`)
+  if (response.status === 404) {
+    throw new Error(`No data for ${key}. Run \`npm run kv:local\` to load the factories.`)
+  }
+  if (!response.ok) {
+    throw new Error(`Loading ${key} failed: ${response.status} ${response.statusText}`)
+  }
+  const stored = (await response.json()) as StoredFile
+  if ((await sha256Of(stored.content)) !== stored.sha256) {
+    throw new Error(`${key} does not match its recorded SHA-256, so it is not shown.`)
+  }
+  return stored
+}
+
+// Each file is fetched once per page load and shared by everything that needs it.
+const requests = new Map<string, Promise<StoredFile>>()
+
+function load(key: string): Promise<StoredFile> {
+  let request = requests.get(key)
+  if (request === undefined) {
+    request = fetchStored(key)
+    requests.set(key, request)
+  }
+  return request
+}
+
+export type Loaded<Value> = { status: 'loading' } | { status: 'ready'; value: Value } | { status: 'error'; message: string }
+
+/** Load a value derived from one stored file, following its progress. */
+function useStored<Value>(key: string | null, pick: (stored: StoredFile) => Value): Loaded<Value> {
+  const [state, setState] = useState<{ key: string | null; loaded: Loaded<Value> }>({ key, loaded: { status: 'loading' } })
+
+  useEffect(() => {
+    if (key === null) {
+      return
+    }
+    let current = true
+    // Picking runs in its own step, so an error while picking reaches the error handler below.
+    load(key).then(pick).then(
+      (value) => {
+        if (current) setState({ key, loaded: { status: 'ready', value } })
+      },
+      (error: Error) => {
+        if (current) setState({ key, loaded: { status: 'error', message: error.message } })
+      },
+    )
+    return () => {
+      current = false
+    }
+    // `pick` is a plain reader of the stored file; the key alone decides what to load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+
+  if (state.key !== key) {
+    return { status: 'loading' }
+  }
+  return state.loaded
+}
+
+function pickFactories(stored: StoredFile): FactoryListing[] {
+  return stored.factories ?? []
+}
+
+function pickView(stored: StoredFile): FactoryView {
+  if (stored.view === undefined) {
+    throw new Error(`${stored.source} has no factory view`)
+  }
+  return stored.view
+}
+
+/** The list of factories, in menu order. */
+export function useFactoryIndex(): Loaded<FactoryListing[]> {
+  return useStored(INDEX_KEY, pickFactories)
+}
+
+/** One factory's view, by its manifest's key. */
+export function useFactory(key: string | null): Loaded<FactoryView> {
+  return useStored(key, pickView)
+}
