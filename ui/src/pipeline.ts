@@ -256,8 +256,6 @@ export interface RunPath {
   /** Every time the run reached a decision, in order. */
   visits: DecisionVisit[]
   calls: number
-  /** How many of those visits asked the model; a visit past the round cap does not. */
-  decisionsAsked: number
 }
 
 /** Pick the link out of a step, given the route its decision took, if the step belongs to one. */
@@ -286,7 +284,7 @@ function decideVisit(decisionId: string, runIndex: number, round: number, gateOn
 /** Walk one sample run from start to the finish or to human review, looping where a fix sends it. */
 export function walk(layout: Layout, runIndex: number, gateOn: boolean): RunPath {
   const stepsById = new Map(layout.steps.map((step) => [step.id, step]))
-  const path: RunPath = { linkIds: [], stepIds: ['start'], visits: [], calls: 0, decisionsAsked: 0 }
+  const path: RunPath = { linkIds: [], stepIds: ['start'], visits: [], calls: 0 }
   const rounds: Record<string, number> = {}
   let current = 'start'
 
@@ -299,9 +297,6 @@ export function walk(layout: Layout, runIndex: number, gateOn: boolean): RunPath
       const outcome = decideVisit(decisionId, runIndex, rounds[decisionId], gateOn)
       path.visits.push({ decisionId, round: rounds[decisionId], outcome, stepIndex: path.stepIds.length - 1 })
       path.calls += outcome.calls
-      if (outcome.calls > 0) {
-        path.decisionsAsked += 1
-      }
       route = outcome.route
     }
     const outgoing = layout.links.filter((link) => link.source === current)
@@ -324,8 +319,6 @@ export interface Tally {
   /** For each decision, across every round of every run, how many took each route and each gate step. */
   decisionCounts: Record<string, Record<string, number>>
   calls: number
-  /** How many decisions asked the model, across every run. */
-  decisionsAsked: number
   /** How many different paths, loops included, the runs that reached the finish took. */
   pathsToFinish: number
 }
@@ -337,7 +330,7 @@ function increment(counts: Record<string, number>, key: string): void {
 
 /** Walk every sample run and count what happened. */
 export function tallyRuns(layout: Layout, gateOn: boolean): Tally {
-  const tally: Tally = { linkCounts: {}, endings: {}, decisionCounts: {}, calls: 0, decisionsAsked: 0, pathsToFinish: 0 }
+  const tally: Tally = { linkCounts: {}, endings: {}, decisionCounts: {}, calls: 0, pathsToFinish: 0 }
   const pathsToFinish = new Set<string>()
   for (let runIndex = 0; runIndex < RUN_COUNT; runIndex++) {
     const path = walk(layout, runIndex, gateOn)
@@ -353,7 +346,6 @@ export function tallyRuns(layout: Layout, gateOn: boolean): Tally {
       increment(tally.decisionCounts[visit.decisionId], visit.outcome.step)
     }
     tally.calls += path.calls
-    tally.decisionsAsked += path.decisionsAsked
     if (ending === 'finish') {
       pathsToFinish.add(path.linkIds.join(' '))
     }
