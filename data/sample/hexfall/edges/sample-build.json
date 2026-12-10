@@ -1,0 +1,8 @@
+{
+  "edge_id": "sample-build",
+  "source": "sample",
+  "condition": "The build is clean and ready to ship.",
+  "yes_route": "outcome=success",
+  "snapshot_title": "Build output",
+  "snapshot": "$ npm run build\n\u2713 412 modules transformed.\nwarning: 'legacyTotal' is assigned a value but never used\nwarning: 'fetchWithRetry' is deprecated\n(!) Some chunks are larger than 500 kB after minification\n\u2713 built in 6.92s\n"
+}

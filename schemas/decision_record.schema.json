@@ -522,6 +522,33 @@
       "default": null,
       "description": "The load the decision was asked under. Version 2."
     },
+    "pipeline_run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Identifier shared by every decision of one pass through a pipeline.",
+      "title": "Pipeline Run Id"
+    },
+    "pipeline_step": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Position of this decision within its pass through the pipeline, from 0.",
+      "title": "Pipeline Step"
+    },
     "policy": {
       "$ref": "#/$defs/Policy"
     },

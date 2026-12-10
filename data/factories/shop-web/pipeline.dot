@@ -1,0 +1,15 @@
+// The Shop Web factory: build the storefront, ask whether the build is clean and ready to ship, and
+// fix the warnings when it is not. The routing point is bound to the seeded build-warnings edge, whose
+// build output is the state the model reads. The fix does not loop back: the recorded state never changes.
+digraph shop_web {
+    start        [shape=Mdiamond, label="Start"]
+    exit         [shape=Msquare, label="Finish"]
+    build        [label="Build"]
+    ready        [shape=diamond, label="Ready?"]
+    fix_warnings [label="Fix Warnings"]
+
+    start -> build -> ready
+    ready -> exit         [condition="outcome=success"]
+    ready -> fix_warnings [condition="outcome=fail"]
+    fix_warnings -> exit
+}

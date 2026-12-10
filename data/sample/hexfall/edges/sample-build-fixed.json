@@ -1,0 +1,8 @@
+{
+  "edge_id": "sample-build-fixed",
+  "source": "sample",
+  "condition": "The build is clean and ready to ship.",
+  "yes_route": "outcome=success",
+  "snapshot_title": "Build output after Fix Warnings",
+  "snapshot": "$ npm run build\n\u2713 412 modules transformed.\n\u2713 built in 6.41s\n"
+}

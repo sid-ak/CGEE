@@ -15,11 +15,13 @@ docs_dir: .
 site_dir: site
 
 # Files under the repository root that are not published: the local working notes, the build
-# output itself, and the copies of the corpus sources, whose own links point to files not copied.
+# output itself, the UI prototype (whose installed packages carry their own Markdown files), and the
+# copies of the corpus sources, whose own links point to files not copied.
 # The sources' README and pin list stay published. Hidden folders (.venv, .github) are skipped by default.
 exclude_docs: |
   /local/
   /site/
+  /ui/
   /corpus/sources/*/
 
 theme:
@@ -91,6 +93,7 @@ nav:
       - docs/decisions/0006-gate-mechanism.md
       - docs/decisions/0007-evaluation-serving-condition.md
       - docs/decisions/0008-confidence-gated-policy.md
+      - docs/decisions/0009-pipeline-run-link.md
       - Template: docs/decisions/template.md
   - Data and Code:
       - Schemas: schemas/README.md
