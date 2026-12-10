@@ -19,9 +19,12 @@ function FirstFactory() {
   if (index.status === 'ready' && index.value.length > 0) {
     return <Navigate to={factoryPath(index.value[0].slug)} replace />
   }
+  let message = 'Loading…'
+  if (index.status === 'error') message = index.message
+  if (index.status === 'ready') message = 'No factories are listed in the index.'
   return (
     <div className="placeholder-page">
-      <p>{index.status === 'error' ? index.message : 'Loading…'}</p>
+      <p>{message}</p>
     </div>
   )
 }

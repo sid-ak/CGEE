@@ -167,7 +167,9 @@ function toNodes(
       label: step.label,
       selected: step.id === selected,
       gated: gateOn && isDecision,
-      entering: gateEntering,
+      // Only what the gate adds makes an entrance: its decisions' badges and the review steps. A human
+      // gate that is part of the pipeline was there all along.
+      entering: gateEntering && (isDecision || isReviewStep(factory, step.id)),
       enterIndex: isDecision ? decisions.indexOf(step.id) : 0,
     }
     if (view.mode === 'single' && pass !== null) {
