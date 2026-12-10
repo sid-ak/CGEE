@@ -79,12 +79,20 @@ def read_pipeline(path: Path) -> dict:
     start = node_with_shape(nodes, "Mdiamond")
     exit_node = node_with_shape(nodes, "Msquare")
 
+    # Human review is where a pass ends with a person: a hexagon with no links out. A hexagon with
+    # links out is a human gate inside the flow, drawn like any other step.
+    leaves = set()
+    for edge in edges:
+        leaves.add(edge["from"])
     review = None
     for name, node in nodes.items():
-        if node["attributes"].get("shape") == "hexagon":
-            if review is not None:
-                raise ValueError(f"{path} has more than one hexagon, so its human review is unclear")
-            review = name
+        if node["attributes"].get("shape") != "hexagon" or name in leaves:
+            continue
+        if review is not None:
+            raise ValueError(
+                f"{path} has more than one hexagon with no links out, so its human review is unclear"
+            )
+        review = name
 
     # A node can appear only in links; it is still a node of the graph.
     names = list(nodes)

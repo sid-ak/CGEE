@@ -176,7 +176,7 @@ function toNodes(
       position: { x: step.x, y: step.y },
       data,
       // Hidden, human review still counts when the view is fitted.
-      hidden: step.kind === 'person' && reviewHidden,
+      hidden: step.id === factory.graph.review && reviewHidden,
       width: STEP_SIZE[step.kind].width,
       height: STEP_SIZE[step.kind].height,
       draggable: false,

@@ -17,7 +17,7 @@ Every factory is data in the study's own formats, exported for the UI by `cgee.e
 
 - Index: `data/factories/index.json` lists the factory manifests, in menu order.
 - Manifest: `data/factories/<slug>/factory.json` names the product, the pipeline, the edge files, which edges each routing point is decided on (with a `yes_route` for an edge that has none), and each policy's code, tag, settings, description and records files.
-- Pipeline: a DOT file in the executor's conventions. The start is the `Mdiamond` node, the exit the `Msquare`, human review a `hexagon`. A routing point has two conditional links, and a node's `max_retries` limits how often a pass may reach it.
+- Pipeline: a DOT file in the executor's conventions. The start is the `Mdiamond` node and the exit the `Msquare`. Human review is the `hexagon` with no links out; a `hexagon` with links out is a human gate inside the flow, drawn like any other step. A routing point has two conditional links, and a node's `max_retries` limits how often a pass may reach it.
 - Edges: corpus-edge files (`condition`, `snapshot`, and optionally `yes_route` and `snapshot_title`).
 - Records: decision records in JSON Lines. Records sharing a `pipeline_run_id` are one pass, in `pipeline_step` order. A record without one is a pass of its own.
 

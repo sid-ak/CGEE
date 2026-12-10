@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from cgee.exporter import INDEX_PATH, build_bulk, export_factory
+from cgee.exporter import INDEX_PATH, build_bulk, export_factory, read_pipeline
 
 HEXFALL = Path("data/factories/hexfall/factory.json")
 SHOP_WEB = Path("data/factories/shop-web/factory.json")
@@ -124,3 +124,26 @@ def test_a_pass_beyond_max_retries_is_refused(tmp_path: Path) -> None:
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     with pytest.raises(ValueError, match="max_retries allows 1"):
         export_factory(manifest_path)
+
+
+def test_only_a_hexagon_with_no_links_out_is_human_review(tmp_path: Path) -> None:
+    """A hexagon that leads on is a human gate in the flow; the one that leads nowhere is review."""
+    dot_path = tmp_path / "pipeline.dot"
+    dot_path.write_text(
+        """digraph g {
+    start [shape=Mdiamond]
+    exit [shape=Msquare]
+    approve [shape=hexagon]
+    review [shape=hexagon]
+    work [shape=box]
+    start -> approve
+    approve -> work [label="Approve"]
+    approve -> exit [label="Reject"]
+    work -> exit
+}""",
+        encoding="utf-8",
+    )
+    assert read_pipeline(dot_path)["review"] == "review"
+
+    dot_path.write_text(dot_path.read_text(encoding="utf-8").replace("review [shape=hexagon]", ""))
+    assert read_pipeline(dot_path)["review"] is None
