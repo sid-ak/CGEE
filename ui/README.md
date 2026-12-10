@@ -58,5 +58,7 @@ Flags are defined with their defaults in `src/flags.ts`. Each flag can be set fr
 | `src/theme.ts` | The colours of steps and routes, shared by nodes, edges and the minimap, and the dark or light scheme |
 | `src/index.css` | The surface colours of the dark and light schemes |
 | `src/icons.tsx` | The icons on the run controls and in the menu |
+| `src/RunSummary.tsx` | The figures for what has just run, in a panel pinned to the graph's top-left corner |
+| `src/KeyValueList.tsx` | The labelled-value list used by the run summary and the decision panel |
 | `src/DecisionPanel.tsx` | The side panel showing one decision's input and answers |
 | `src/flags.ts`, `src/FlagsProvider.tsx` | The feature flags |

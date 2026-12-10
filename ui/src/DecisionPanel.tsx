@@ -1,6 +1,7 @@
 /** The side panel for one decision: the prompt, what the model is shown, the policy, and every run. */
 import { decide, formatCertainty, policyFor, REASK_COUNT, ROUTE_WORD, SURE_ENOUGH, VERDICT_LETTER } from './gate'
 import { asPrompt, DECISIONS } from './pipeline'
+import { KeyValueList, type KeyValueRow } from './KeyValueList'
 import { SAMPLES } from './sampleData'
 
 interface DecisionPanelProps {
@@ -9,10 +10,17 @@ interface DecisionPanelProps {
   onClose: () => void
 }
 
-/** The policy's settings, after its name, as label and value pairs; the thresholds only apply with the gate on. */
-function policySettings(gateOn: boolean): [string, string][] {
+/** The policy's name and settings as labelled rows; the thresholds only apply with the gate on. */
+function policyRows(gateOn: boolean): KeyValueRow[] {
   const policy = policyFor(gateOn)
-  const settings: [string, string][] = []
+  const settings: KeyValueRow[] = [
+    [
+      'Policy',
+      <>
+        {policy.code} · <code>{policy.tag}</code>
+      </>,
+    ],
+  ]
   if (gateOn) {
     settings.push(['Acceptance Threshold', formatCertainty(SURE_ENOUGH)])
     settings.push(['Re-Ask Count', String(REASK_COUNT)])
@@ -24,7 +32,6 @@ function policySettings(gateOn: boolean): [string, string][] {
 export function DecisionPanel({ decisionId, gateOn, onClose }: DecisionPanelProps) {
   const spec = DECISIONS[decisionId]
   const sample = SAMPLES[decisionId]
-  const policy = policyFor(gateOn)
 
   return (
     <aside className="panel">
@@ -41,20 +48,7 @@ export function DecisionPanel({ decisionId, gateOn, onClose }: DecisionPanelProp
       <pre className="panel-state">{sample.state}</pre>
 
       <h3 className="panel-kicker">Runs</h3>
-      <dl className="panel-settings">
-        <div className="panel-setting">
-          <dt>Policy</dt>
-          <dd>
-            {policy.code} · <code>{policy.tag}</code>
-          </dd>
-        </div>
-        {policySettings(gateOn).map(([label, value]) => (
-          <div key={label} className="panel-setting">
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <KeyValueList rows={policyRows(gateOn)} className="panel-settings" />
       <div className="panel-runs">
         <table className="panel-table">
           <thead>

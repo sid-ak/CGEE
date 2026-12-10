@@ -24,6 +24,7 @@ import { useFlag } from './flags'
 import { formatCertainty, REASK_COUNT, type Outcome } from './gate'
 import { buildLayout, decisionIndex, STEP_SIZE, tallyRuns, walk, type Layout, type RunPath, type Step, type Tally } from './pipeline'
 import { PRODUCT, RUN_COUNT, SAMPLES } from './sampleData'
+import { RunSummary, type RunSummaryView } from './RunSummary'
 import { RouteEdge, TRAVEL_SECONDS, type RouteEdgeData, type RouteEdgeType } from './RouteEdge'
 import { STEP_COLOUR } from './theme'
 import { StepNodeView, type StepNode } from './StepNode'
@@ -43,6 +44,14 @@ const STEP_MILLISECONDS = TRAVEL_SECONDS * 1000
  * appear, with room for the links appearing a moment after the switch.
  */
 const GATE_ENTRANCE_MILLISECONDS = 4500
+
+/**
+ * Whether a single run has finished playing. One tick past the last link lets its dot arrive, then
+ * leaves no link travelling.
+ */
+function runFinished(shown: number, path: RunPath): boolean {
+  return shown > path.linkIds.length
+}
 
 /** What the canvas is showing: the bare pipeline, one run being played, or the tally of every run. */
 type View = { mode: 'idle' } | { mode: 'single'; runIndex: number; shown: number } | { mode: 'replay' }
@@ -211,7 +220,7 @@ function Factory() {
   useEffect(() => {
     // One tick past the last link lets its dot arrive, then leaves no link travelling; a dot left
     // travelling would set off again whenever React Flow re-creates the edge.
-    if (view.mode !== 'single' || path === null || view.shown > path.linkIds.length) {
+    if (view.mode !== 'single' || path === null || runFinished(view.shown, path)) {
       return
     }
     const timer = setTimeout(() => setView({ ...view, shown: view.shown + 1 }), STEP_MILLISECONDS)
@@ -236,6 +245,14 @@ function Factory() {
     }
     fitView(FIT_VIEW_OPTIONS)
   }, [width, height, fitView])
+
+  // What the run summary shows: nothing until something runs.
+  let summary: RunSummaryView | null = null
+  if (view.mode === 'single' && path !== null) {
+    summary = { mode: 'single', runIndex: view.runIndex, done: runFinished(view.shown, path), path }
+  } else if (view.mode === 'replay') {
+    summary = { mode: 'replay', tally }
+  }
 
   const nodes = useMemo(
     () => toNodes(layout, gateOn, gateEntering, view, path, tally, selected),
@@ -324,6 +341,7 @@ function Factory() {
               nodeBorderRadius={6}
             />
             <Controls showInteractive={false} />
+            {summary !== null && <RunSummary view={summary} />}
             <Panel position="top-right" className="sample-note">
               Sample data
             </Panel>

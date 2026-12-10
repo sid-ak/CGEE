@@ -638,33 +638,66 @@
   white-space: pre-wrap;
 }
 
-/* The policy's settings: label on the left, value on the right. */
-.panel-settings {
+/* A list of labelled values: label on the left, value on the right. */
+.key-values {
   display: grid;
   gap: 6px;
-  margin: 0 0 12px;
+  margin: 0;
 }
 
-.panel-setting {
+.key-value {
   display: grid;
   grid-template-columns: 140px 1fr;
   gap: 10px;
 }
 
-.panel-setting dt {
+.key-value dt {
   color: var(--muted);
 }
 
-.panel-setting dd {
+.key-value dd {
   margin: 0;
   line-height: 1.45;
 }
 
-.panel-setting code {
+.key-value code {
   font-size: 12px;
   padding: 1px 5px;
   border-radius: 4px;
   background: var(--code);
+}
+
+.panel-settings {
+  margin-bottom: 12px;
+}
+
+/* The run summary pinned to the graph's top-left corner. */
+.run-summary {
+  min-width: 210px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+  font-size: 12px;
+}
+
+.run-summary-title {
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.run-summary .key-value {
+  grid-template-columns: 110px auto;
+}
+
+.run-summary .key-value dd {
+  font-weight: 600;
+  text-align: right;
 }
 
 /* The runs table shows five runs at a time under a fixed header, and scrolls for the rest. */
