@@ -60,9 +60,9 @@ Each stored value is a repository file: `{"source": "<path>", "sha256": "<of the
 
 1. `npm run kv:export`: run the exporter from the repository root into `.wrangler/kv-bulk.json`.
 2. `npm run kv:local`: export, then load the local store under `.wrangler/state/`, which `npm run dev` reads. Restarting the dev server is not needed.
-3. `npm run kv:remote`: export, then load the deployed namespace. This writes to the Cloudflare account, so it is run only on explicit request.
+3. `CLOUDFLARE_ACCOUNT_ID=<account id> npm run kv:remote`: export, then load the deployed namespace. This writes to the Cloudflare account, so it is run only on explicit request.
 
-The namespace `id` in `wrangler.jsonc` is a placeholder. The local store works with it as it is. Before the first remote load, a real namespace is created with `npx wrangler kv namespace create DATA` and its `id` replaces the placeholder; like a remote load, this happens only on explicit request.
+The `DATA` binding is the `cgee-data` namespace, created once with `CLOUDFLARE_ACCOUNT_ID=<account id> npx wrangler kv namespace create cgee-data`. Its `id` is in `wrangler.jsonc`, and the local store under `.wrangler/state/` is kept under the same `id`.
 
 ## Pages
 
