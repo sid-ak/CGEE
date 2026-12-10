@@ -7,6 +7,14 @@ export const SURE_ENOUGH = 0.9975
 /** How many more times the gate asks when the first answer is not sure enough. */
 export const REASK_COUNT = 3
 
+/**
+ * What the same decisions would cost if every one were re-asked, uncertain or not: the first call and
+ * the re-asks for each. The confidence gate exists to stay well below this.
+ */
+export function callsIfAlwaysReAsked(decisionsAsked: number): number {
+  return decisionsAsked * (1 + REASK_COUNT)
+}
+
 /** Where a decision sends the run: down its yes or no edge, or to a person. */
 export type Route = Verdict | 'person'
 
