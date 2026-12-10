@@ -790,11 +790,9 @@
    its yes and no links draw on from it.
    The animations apply only while the app marks the gate as entering, so they play once per
    switch-on and not again when React Flow re-creates an element.
-   --gate-stagger is the gap between one decision's entrance and the next. --link-after delays a
-   link out of a review step until the link into it has drawn. */
-:root {
-  --gate-stagger: 400ms;
-}
+   --gate-stagger, set on the canvas by the app so its entrance window can count it, is the gap
+   between one decision's entrance and the next. --link-after delays a link out of a review step
+   until the link into it has drawn. */
 
 @keyframes gate-badge-in {
   from {

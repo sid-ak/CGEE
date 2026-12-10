@@ -3,7 +3,7 @@
  * them all, and the CGEE confidence gate behind a feature flag. Which factory is shown comes from the
  * address; everything drawn comes from the factory's exported data.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useParams } from 'react-router'
 import {
   Background,
@@ -62,12 +62,21 @@ const FIT_VIEW_OPTIONS: FitViewOptions = { padding: '6%', includeHiddenNodes: tr
 /** How long each link of a single run takes to light up: the time its dot takes to travel it. */
 const STEP_MILLISECONDS = TRAVEL_SECONDS * 1000
 
+/** The gap between one decision's entrance and the next, given to App.css as --gate-stagger. */
+const GATE_STAGGER_MILLISECONDS = 400
+
 /**
- * How long the gate's entrance animation runs after the gate is switched on. Covers the last
- * animation in App.css, the labels on the links out of review, which end at 4.2s plus two staggers
- * (5s) after the links appear, with room for the links appearing a moment after the switch.
+ * How long the gate's entrance runs for its first decision. Covers the last animation in App.css,
+ * the labels on the links out of review, which end 4.2s after the links appear, with room for the
+ * links appearing a moment after the switch.
  */
-const GATE_ENTRANCE_MILLISECONDS = 5500
+const GATE_ENTRANCE_BASE_MILLISECONDS = 4700
+
+/** How long the gate's entrance runs: the first decision's entrance, then one stagger per decision after it. */
+function gateEntranceMilliseconds(decisionCount: number): number {
+  const laterDecisions = Math.max(decisionCount - 1, 0)
+  return GATE_ENTRANCE_BASE_MILLISECONDS + laterDecisions * GATE_STAGGER_MILLISECONDS
+}
 
 /** What the canvas is showing: the bare pipeline, one pass being played, or the tally of every pass. */
 type View = { mode: 'idle' } | { mode: 'single'; runIndex: number; shown: number } | { mode: 'replay' }
@@ -280,11 +289,12 @@ function Factory({
   const [gateEntering, setGateEntering] = useState(false)
   const { fitView } = useReactFlow()
 
+  const entranceMilliseconds = gateEntranceMilliseconds(boundDecisions(factory).length)
   useEffect(() => {
     if (!gateEntering) return
-    const timer = setTimeout(() => setGateEntering(false), GATE_ENTRANCE_MILLISECONDS)
+    const timer = setTimeout(() => setGateEntering(false), entranceMilliseconds)
     return () => clearTimeout(timer)
-  }, [gateEntering])
+  }, [gateEntering, entranceMilliseconds])
 
   const policy = policyFor(factory.policies, gateOn)
   const tally = useMemo(() => tallyPasses(factory, policy.passes), [factory, policy])
@@ -395,7 +405,10 @@ function Factory({
       </header>
 
       <main className={`body ${selected ? 'with-panel' : ''}`}>
-        <div className="canvas">
+        <div
+          className="canvas"
+          style={{ '--gate-stagger': `${GATE_STAGGER_MILLISECONDS}ms` } as CSSProperties}
+        >
           <ReactFlow
             nodes={nodes}
             edges={edges}
