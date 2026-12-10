@@ -786,13 +786,13 @@
 }
 
 /* The gate's entrance when it is switched on: each decision's halo and badge pop in, staggered left to
-   right by --enter-index, then human review drops in and the review links draw themselves up to it.
+   right by --enter-index, then human review drops in, the review links draw themselves up to it, and
+   its yes and no links draw on from it.
    The animations apply only while the app marks the gate as entering, so they play once per
    switch-on and not again when React Flow re-creates an element.
-   --gate-stagger is the gap between one decision's entrance and the next. */
-:root {
-  --gate-stagger: 400ms;
-}
+   --gate-stagger, set on the canvas by the app so its entrance window can count it, is the gap
+   between one decision's entrance and the next. --link-after delays a link out of a review step
+   until the link into it has drawn. */
 
 @keyframes gate-badge-in {
   from {
@@ -855,29 +855,37 @@
   animation: review-step-in 1s ease-out 0.9s backwards;
 }
 
-.route-edge.is-review.is-entering {
+.is-into-review {
+  --link-after: 0s;
+}
+
+.is-out-of-review {
+  --link-after: 1.2s;
+}
+
+.route-edge.is-entering {
   stroke-dasharray: 1;
   animation: review-link-draw 1.2s ease-in-out backwards;
-  animation-delay: calc(1.4s + var(--enter-index) * var(--gate-stagger));
+  animation-delay: calc(1.4s + var(--link-after) + var(--enter-index) * var(--gate-stagger));
 }
 
-.route-arrow.is-review.is-entering {
+.route-arrow.is-entering {
   animation: fade-in 0.3s ease-out backwards;
-  animation-delay: calc(2.5s + var(--enter-index) * var(--gate-stagger));
+  animation-delay: calc(2.5s + var(--link-after) + var(--enter-index) * var(--gate-stagger));
 }
 
-.edge-label.is-review.is-entering {
+.edge-label.is-entering {
   animation: fade-in 0.6s ease-out backwards;
-  animation-delay: calc(2.4s + var(--enter-index) * var(--gate-stagger));
+  animation-delay: calc(2.4s + var(--link-after) + var(--enter-index) * var(--gate-stagger));
 }
 
 @media (prefers-reduced-motion: reduce) {
   .gate-badge.is-entering,
   .step.is-gated.is-entering .diamond,
   .step-person.is-entering,
-  .route-edge.is-review.is-entering,
-  .route-arrow.is-review.is-entering,
-  .edge-label.is-review.is-entering {
+  .route-edge.is-entering,
+  .route-arrow.is-entering,
+  .edge-label.is-entering {
     animation: none;
   }
 }

@@ -17,6 +17,9 @@ import { ROUTE_WORD } from './gate'
 import type { Route } from './pipeline'
 import { ROUTE_COLOUR } from './theme'
 
+/** Which side of a human-review step a link the gate adds is on, which orders its entrance. */
+export type ReviewEntrance = 'into-review' | 'out-of-review'
+
 /** How a link is drawn in the current view. */
 export type EdgeState = 'plain' | 'taken' | 'travelling' | 'dimmed'
 
@@ -28,10 +31,13 @@ export type RouteEdgeData = {
   /** How many of the runs took this link, shown when every run has been tallied. */
   count?: number
   total?: number
-  /** For a link to review, its decision's place among all decisions, which staggers its entrance. */
+  /** For a link the gate adds, its decision's place among all decisions, which staggers its entrance. */
   enterIndex?: number
-  /** The gate's entrance animation is playing. */
-  entering?: boolean
+  /**
+   * Set only while the gate's entrance plays, on a link the gate adds: a link into a human-review step
+   * draws first, then the links out of it.
+   */
+  entering?: ReviewEntrance
   /** The route the layout drew for this link, from its start to its end; absent for a link the layout left out. */
   points?: { x: number; y: number }[]
   /** Where the label goes, when the layout placed it rather than leaving it to the route. */
@@ -209,10 +215,11 @@ export function RouteEdge({
   const colour = ROUTE_COLOUR[route ?? 'plain']
   const emphasised = state === 'taken' || state === 'travelling'
   const counted = data?.count !== undefined && data.count > 0
-  const classes = ['route-edge']
-  if (state === 'dimmed') classes.push('is-dimmed')
-  if (route === 'person') classes.push('is-review')
-  if (data?.entering) classes.push('is-entering')
+  // The classes the link, its arrowhead and its label share.
+  const shared: string[] = []
+  if (state === 'dimmed') shared.push('is-dimmed')
+  if (data?.entering) shared.push('is-entering', `is-${data.entering}`)
+  const sharedClasses = shared.join(' ')
   const enterIndex = { '--enter-index': data?.enterIndex ?? 0 } as CSSProperties
   const strokeWidth = counted ? 1.5 + data.count! * 0.35 : emphasised ? 2.5 : 1.5
 
@@ -222,7 +229,7 @@ export function RouteEdge({
         id={id}
         path={path}
         pathLength={1}
-        className={classes.join(' ')}
+        className={`route-edge ${sharedClasses}`}
         style={{ stroke: colour, strokeWidth, ...enterIndex }}
       />
       <Arrowhead
@@ -231,7 +238,7 @@ export function RouteEdge({
         arrivesAt={arrivesAt}
         colour={colour}
         scale={0.8 + strokeWidth * 0.12}
-        className={classes.join(' ').replace('route-edge', 'route-arrow')}
+        className={`route-arrow ${sharedClasses}`}
         style={enterIndex}
       />
       {state === 'travelling' && (
@@ -242,7 +249,7 @@ export function RouteEdge({
       {(route !== undefined || data?.label) && (
         <EdgeLabelRenderer>
           <div
-            className={`edge-label nodrag nopan ${state === 'dimmed' ? 'is-dimmed' : ''} ${route === 'person' ? 'is-review' : ''} ${data?.entering ? 'is-entering' : ''}`}
+            className={`edge-label nodrag nopan ${sharedClasses}`}
             style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`, ...enterIndex }}
           >
             <span className="edge-pill" style={{ background: colour }}>
