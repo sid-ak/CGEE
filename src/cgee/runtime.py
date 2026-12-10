@@ -148,8 +148,13 @@ def decide(
     typed_rule: TypedRule | None = None,
     run_id: str = "runtime",
     replay_index: int = 0,
+    pipeline_run_id: str | None = None,
+    pipeline_step: int | None = None,
 ) -> DecisionRecord:
-    """Make one routing decision for the edge under the policy and return its decision record."""
+    """Make one routing decision for the edge under the policy and return its decision record.
+
+    A decision made during a pass through a pipeline names that pass and its position in it.
+    """
     if policy not in RUNTIME_POLICIES:
         raise ValueError(
             f"the runtime decides {', '.join(p.value for p in RUNTIME_POLICIES)}, not {policy.value}"
@@ -214,6 +219,8 @@ def decide(
         "edge_id": edge["edge_id"],
         "replay_index": replay_index,
         "recorded_at": datetime.now(timezone.utc),
+        "pipeline_run_id": pipeline_run_id,
+        "pipeline_step": pipeline_step,
         "condition": edge["condition"],
         "snapshot_hash": snapshot_hash(edge["snapshot"]),
         "first_decision": first.verdict,

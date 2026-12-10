@@ -1,0 +1,26 @@
+// Cloudflare Workers hosting for the UI: the built app served as static assets, plus a small Worker in
+// worker/index.ts that answers /api/* from the DATA key-value namespace. Every other path skips the
+// Worker. A path that is not a file, such as /factories/hexfall, gets index.html, so the app's own
+// router handles it. The Cloudflare Vite plugin reads this file: `npm run dev` runs the Worker, and
+// `npm run build` writes the assets to dist/client and the Worker to dist/cgee, with the
+// configuration `wrangler deploy` uses.
+// The account is not set here; it comes from the CLOUDFLARE_ACCOUNT_ID environment variable.
+// The DATA id is a placeholder: local development keeps its own store under .wrangler/ and needs no
+// real namespace. A real one is created, and its id put here, only before the first remote load.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cgee",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-09",
+  "assets": {
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "DATA",
+      "id": "dd9655a60a8f48f3b0cc565deb8416d8"
+    }
+  ]
+}

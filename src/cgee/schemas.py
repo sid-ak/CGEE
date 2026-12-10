@@ -490,6 +490,17 @@ class DecisionRecord(StrictModel):
     replay_index: int = Field(ge=0, description="Position of this replay within its edge's series, from 0.")
     recorded_at: AwareDatetime = Field(description="When the decision finished, with a time zone.")
 
+    # Which pass through a pipeline the decision was made in. Empty for a decision made on its own.
+    pipeline_run_id: str | None = Field(
+        default=None,
+        description="Identifier shared by every decision of one pass through a pipeline.",
+    )
+    pipeline_step: int | None = Field(
+        default=None,
+        ge=0,
+        description="Position of this decision within its pass through the pipeline, from 0.",
+    )
+
     # What was decided on.
     condition: str = Field(description="The edge condition as evaluated, in natural language.")
     snapshot_hash: str = Field(
@@ -542,6 +553,9 @@ class DecisionRecord(StrictModel):
 
         if branch not in BRANCHES_BY_POLICY[self.policy]:
             problems.append(f"policy {self.policy.value} cannot produce gate branch {branch.value}")
+
+        if (self.pipeline_run_id is None) != (self.pipeline_step is None):
+            problems.append("pipeline_run_id and pipeline_step are given together or not at all")
 
         if self.policy in GATED_POLICIES and self.run.gate_config_id is None:
             problems.append(

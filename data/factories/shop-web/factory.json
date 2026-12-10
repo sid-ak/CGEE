@@ -1,0 +1,15 @@
+{
+  "slug": "shop-web",
+  "name": "Shop Web",
+  "description": "A storefront web app. Its build output, with two warnings and a large chunk, is the state the model judges.",
+  "data_label": "Recorded data",
+  "pipeline": "data/factories/shop-web/pipeline.dot",
+  "edges": ["corpus/pilot/moderate-build-warnings.json"],
+  "bindings": {
+    "ready": {"edges": ["pilot-moderate-build-warnings"], "yes_route": "outcome=success"}
+  },
+  "policies": {
+    "off": {"records": ["data/pilot/policies/policy-pilot-pilot-moderate-build-warnings-single_shot-20261207T210547Z.jsonl"]},
+    "on": {"records": ["data/pilot/policies/policy-pilot-pilot-moderate-build-warnings-confidence_gated-20261207T211000Z.jsonl"], "gate_config": "configs/gate_config.json"}
+  }
+}
