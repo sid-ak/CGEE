@@ -23,8 +23,12 @@ export const VERDICT_LETTER: Record<Verdict, string> = {
   no: 'N',
 }
 
-/** The routing policy in force: its tag, as the study's records name it, and what it does. */
+/**
+ * The routing policy in force: its code in the study's documents (shown in the UI only, as an
+ * exception to keeping those codes out of code), its tag as the study's records name it, and what it does.
+ */
 export interface PolicyInfo {
+  code: string
   tag: string
   description: string
 }
@@ -32,9 +36,10 @@ export interface PolicyInfo {
 /** The policy a decision is routed by, with the gate off or on. */
 export function policyFor(gateOn: boolean): PolicyInfo {
   if (!gateOn) {
-    return { tag: 'single_shot', description: 'Asks the model once and follows its first answer.' }
+    return { code: 'P1', tag: 'single_shot', description: 'Asks the model once and follows its first answer.' }
   }
   return {
+    code: 'P5',
     tag: 'confidence_gated',
     description:
       'Follows the first answer if its token probability reaches the acceptance threshold. Otherwise re-asks the ' +
