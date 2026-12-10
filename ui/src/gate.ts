@@ -48,7 +48,7 @@ export function policyFor(gateOn: boolean): PolicyInfo {
 }
 
 /** What the gate did with the decision. */
-export type GateStep = 'not gated' | 'accepted' | 'settled' | 'sent to a person'
+export type GateStep = 'not gated' | 'accepted' | 'settled' | 'sent to a person' | 'round limit'
 
 export interface Outcome {
   route: Route

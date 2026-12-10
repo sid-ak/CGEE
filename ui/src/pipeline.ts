@@ -1,12 +1,13 @@
 /**
  * The software factory: an AI coding pipeline whose decision points are answered by a model.
  *
- * This module lays the pipeline out as steps and links, and walks one run through it. With the gate
- * on, every decision is gated and gains a link to human review, which is always placed but only
- * shown with the gate on, so the layout does not change.
+ * This module lays the pipeline out as steps and links, and walks one run through it. Each fix step
+ * loops back to the step that re-produces its decision's evidence, so a decision can be asked in
+ * several rounds, up to a cap. Every decision has a link to human review, which the app shows with
+ * the gate on; the layout is the same either way.
  */
 import { decide, type Outcome, type Route } from './gate'
-import { SAMPLES, RUN_COUNT, type Verdict } from './sampleData'
+import { answerFor, RUN_COUNT, type Verdict } from './sampleData'
 
 export type StepKind = 'start' | 'task' | 'decision' | 'finish' | 'person'
 
@@ -20,6 +21,8 @@ interface DecisionSpec {
   no: string
   /** The verdict whose step sits beside the main line rather than on it. */
   side: Verdict
+  /** Where the side step loops back to: the step that produces fresh evidence for the decision. */
+  retry: string
 }
 
 /** Short words that stay lower case inside a title, as in "Clean and Ready?". */
@@ -68,6 +71,7 @@ export const DECISIONS: Record<string, DecisionSpec> = {
     yes: 'build',
     no: 'add_tests',
     side: 'no',
+    retry: 'run_tests',
   },
   check_build: {
     short: 'Ready?',
@@ -75,6 +79,7 @@ export const DECISIONS: Record<string, DecisionSpec> = {
     yes: 'finish',
     no: 'fix_warnings',
     side: 'no',
+    retry: 'build',
   },
 }
 
@@ -94,9 +99,10 @@ export const HANDLE = {
   side: 'side',
   sideIn: 'side-in',
   /**
-   * Where a side step's link comes back into the main line: the bottom of the next step, so it does
-   * not share an entry with the decision's own link to that step and draw over its end.
+   * A side step's loop back to the main line: out of its left, into the bottom of the step it
+   * retries, so it does not share an entry with any other link into that step.
    */
+  loopOut: 'loop-out',
   rejoinIn: 'rejoin-in',
   /** A gated decision's exit towards review, and review's entry. */
   review: 'review',
@@ -152,14 +158,14 @@ function kindOf(id: string): StepKind {
   return 'task'
 }
 
-/** Return the next step on the main line after a decision's side step. */
-function mainStepAfter(decisionId: string): string {
-  const index = MAIN_LINE.indexOf(decisionId)
-  return MAIN_LINE[index + 1]
-}
+/** How many times a run may reach one decision; the round after that goes to human review. */
+export const MAX_ROUNDS = 3
 
-/** Lay out every step and link, with or without the gate on every decision. */
-export function buildLayout(gateOn: boolean): Layout {
+/**
+ * Lay out every step and link. The layout is the same with the gate on or off: links to human review
+ * always exist, and the app hides them, with the review step, while the gate is off.
+ */
+export function buildLayout(): Layout {
   const steps: Step[] = []
   const links: Link[] = []
   let x = 0
@@ -198,10 +204,9 @@ export function buildLayout(gateOn: boolean): Layout {
       place(sideStep, 'task', centreX, SIDE_Y, TASK_LABELS[sideStep])
       addLink(id, sideStep, { when: spec.side, sourceHandle: HANDLE.side, targetHandle: HANDLE.sideIn })
       addLink(id, spec[mainVerdict], { when: mainVerdict })
-      addLink(sideStep, mainStepAfter(id), { targetHandle: HANDLE.rejoinIn })
-      if (gateOn) {
-        addLink(id, 'person', { when: 'person', sourceHandle: HANDLE.review, targetHandle: HANDLE.reviewIn })
-      }
+      // The fix loops back to re-produce the evidence, so the decision is asked again on the new state.
+      addLink(sideStep, spec.retry, { sourceHandle: HANDLE.loopOut, targetHandle: HANDLE.rejoinIn })
+      addLink(id, 'person', { when: 'person', sourceHandle: HANDLE.review, targetHandle: HANDLE.reviewIn })
     } else if (id !== 'finish') {
       addLink(id, MAIN_LINE[index + 1])
     }
@@ -218,11 +223,31 @@ export function buildLayout(gateOn: boolean): Layout {
   return { steps, links }
 }
 
+/** One time a run reached a decision: which round it was there, and what was decided. */
+export interface DecisionVisit {
+  decisionId: string
+  round: number
+  outcome: Outcome
+  /** Where in the run's steps the decision was reached. */
+  stepIndex: number
+}
+
+/** The run's most recent visit to a decision among its first `shown` links, if it has reached it yet. */
+export function latestVisit(path: RunPath, decisionId: string, shown: number): DecisionVisit | undefined {
+  let latest: DecisionVisit | undefined
+  for (const visit of path.visits) {
+    if (visit.decisionId === decisionId && visit.stepIndex <= shown) {
+      latest = visit
+    }
+  }
+  return latest
+}
+
 export interface RunPath {
   linkIds: string[]
   stepIds: string[]
-  /** The outcome of every decision the run reached, by decision id. */
-  outcomes: Record<string, Outcome>
+  /** Every time the run reached a decision, in order. */
+  visits: DecisionVisit[]
   calls: number
 }
 
@@ -238,10 +263,22 @@ function chooseLink(outgoing: Link[], route: Route | undefined): Link | undefine
   return outgoing.find((link) => link.when === undefined)
 }
 
-/** Walk one sample run from start to the finish or to a person. */
+/**
+ * Decide one visit to a decision. Each round is asked on that round's state; past the round cap the
+ * run goes to human review without asking again.
+ */
+function decideVisit(decisionId: string, runIndex: number, round: number, gateOn: boolean): Outcome {
+  if (round > MAX_ROUNDS) {
+    return { route: 'person', step: 'round limit', calls: 0 }
+  }
+  return decide(answerFor(decisionId, runIndex, round), gateOn)
+}
+
+/** Walk one sample run from start to the finish or to human review, looping where a fix sends it. */
 export function walk(layout: Layout, runIndex: number, gateOn: boolean): RunPath {
   const stepsById = new Map(layout.steps.map((step) => [step.id, step]))
-  const path: RunPath = { linkIds: [], stepIds: ['start'], outcomes: {}, calls: 0 }
+  const path: RunPath = { linkIds: [], stepIds: ['start'], visits: [], calls: 0 }
+  const rounds: Record<string, number> = {}
   let current = 'start'
 
   while (current !== 'finish' && current !== 'person') {
@@ -249,12 +286,11 @@ export function walk(layout: Layout, runIndex: number, gateOn: boolean): RunPath
     let route: Route | undefined
     if (step?.decisionId !== undefined) {
       const decisionId = step.decisionId
-      if (path.outcomes[decisionId] === undefined) {
-        const outcome = decide(SAMPLES[decisionId].runs[runIndex], gateOn)
-        path.outcomes[decisionId] = outcome
-        path.calls += outcome.calls
-      }
-      route = path.outcomes[decisionId].route
+      rounds[decisionId] = (rounds[decisionId] ?? 0) + 1
+      const outcome = decideVisit(decisionId, runIndex, rounds[decisionId], gateOn)
+      path.visits.push({ decisionId, round: rounds[decisionId], outcome, stepIndex: path.stepIds.length - 1 })
+      path.calls += outcome.calls
+      route = outcome.route
     }
     const outgoing = layout.links.filter((link) => link.source === current)
     const link = chooseLink(outgoing, route)
@@ -269,14 +305,14 @@ export function walk(layout: Layout, runIndex: number, gateOn: boolean): RunPath
 }
 
 export interface Tally {
-  /** How many runs took each link. */
+  /** How many runs took each link at least once. */
   linkCounts: Record<string, number>
-  /** How many runs ended at each place: the finish or a person. */
+  /** How many runs ended at each place: the finish or human review. */
   endings: Record<string, number>
-  /** For each decision, how many runs took each route and each gate step. */
+  /** For each decision, across every round of every run, how many took each route and each gate step. */
   decisionCounts: Record<string, Record<string, number>>
   calls: number
-  /** How many different paths the runs that reached the finish took. */
+  /** How many different paths, loops included, the runs that reached the finish took. */
   pathsToFinish: number
 }
 
@@ -291,15 +327,16 @@ export function tallyRuns(layout: Layout, gateOn: boolean): Tally {
   const pathsToFinish = new Set<string>()
   for (let runIndex = 0; runIndex < RUN_COUNT; runIndex++) {
     const path = walk(layout, runIndex, gateOn)
-    for (const linkId of path.linkIds) {
+    // A run that loops takes some links more than once; it counts once for each.
+    for (const linkId of new Set(path.linkIds)) {
       increment(tally.linkCounts, linkId)
     }
     const ending = path.stepIds[path.stepIds.length - 1]
     increment(tally.endings, ending)
-    for (const [decisionId, outcome] of Object.entries(path.outcomes)) {
-      tally.decisionCounts[decisionId] ??= {}
-      increment(tally.decisionCounts[decisionId], outcome.route)
-      increment(tally.decisionCounts[decisionId], outcome.step)
+    for (const visit of path.visits) {
+      tally.decisionCounts[visit.decisionId] ??= {}
+      increment(tally.decisionCounts[visit.decisionId], visit.outcome.route)
+      increment(tally.decisionCounts[visit.decisionId], visit.outcome.step)
     }
     tally.calls += path.calls
     if (ending === 'finish') {

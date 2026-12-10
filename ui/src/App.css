@@ -453,7 +453,8 @@
   transform-origin: top right;
   display: grid;
   gap: 1px;
-  white-space: nowrap;
+  /* Narrow enough that a long tally wraps rather than covering the step before the diamond. */
+  max-width: 112px;
   padding: 3px 8px;
   border-radius: 8px;
   background: linear-gradient(135deg, var(--gate), color-mix(in srgb, var(--gate) 60%, #e64980));
@@ -628,6 +629,10 @@
   margin-bottom: 4px;
 }
 
+.panel-input + .panel-input {
+  margin-top: 10px;
+}
+
 .panel-state {
   margin: 0;
   padding: 10px;
@@ -717,13 +722,16 @@
 .panel-table th,
 .panel-table td {
   height: var(--run-row-height);
-  padding: 0 8px;
+  padding: 0 6px;
   border-bottom: 1px solid var(--row-line);
   text-align: left;
   white-space: nowrap;
 }
 
 .panel-table th {
+  /* Headers may wrap, so six columns fit the panel's width. */
+  white-space: normal;
+  line-height: 1.2;
   position: sticky;
   top: 0;
   background: var(--panel);

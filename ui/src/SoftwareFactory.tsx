@@ -21,9 +21,22 @@ import './App.css'
 import { DecisionPanel } from './DecisionPanel'
 import { BackToStartIcon, PlayIcon, RepeatIcon } from './icons'
 import { useFlag } from './flags'
-import { formatCertainty, REASK_COUNT, type Outcome } from './gate'
-import { buildLayout, decisionIndex, STEP_SIZE, tallyRuns, walk, type Layout, type RunPath, type Step, type Tally } from './pipeline'
-import { PRODUCT, RUN_COUNT, SAMPLES } from './sampleData'
+import { formatCertainty, REASK_COUNT } from './gate'
+import {
+  buildLayout,
+  decisionIndex,
+  latestVisit,
+  MAX_ROUNDS,
+  STEP_SIZE,
+  tallyRuns,
+  walk,
+  type DecisionVisit,
+  type Layout,
+  type RunPath,
+  type Step,
+  type Tally,
+} from './pipeline'
+import { answerFor, PRODUCT, RUN_COUNT } from './sampleData'
 import { RunSummary, type RunSummaryView } from './RunSummary'
 import { RouteEdge, TRAVEL_SECONDS, type RouteEdgeData, type RouteEdgeType } from './RouteEdge'
 import { STEP_COLOUR } from './theme'
@@ -56,18 +69,34 @@ function runFinished(shown: number, path: RunPath): boolean {
 /** What the canvas is showing: the bare pipeline, one run being played, or the tally of every run. */
 type View = { mode: 'idle' } | { mode: 'single'; runIndex: number; shown: number } | { mode: 'replay' }
 
-/** The note a decision shows while a single run passes through it. */
-function singleRunNote(step: Step, outcome: Outcome, runIndex: number): string | undefined {
-  // The route taken already shows the verdict, and with the gate on its badge shows the certainty.
-  if (outcome.step !== 'not gated') {
-    return undefined
+/** The token probability of a visit's first answer, as a percentage. */
+function visitCertainty(visit: DecisionVisit, runIndex: number): string {
+  return formatCertainty(answerFor(visit.decisionId, runIndex, visit.round).first.certainty)
+}
+
+/**
+ * The note a decision shows while a single run passes through it: which round it is, after the
+ * first, and with the gate off the answer's token probability. The route taken already shows the
+ * verdict, and with the gate on its badge shows the probability.
+ */
+function singleRunNote(visit: DecisionVisit, runIndex: number): string | undefined {
+  const parts: string[] = []
+  if (visit.round > 1) {
+    parts.push(`Round ${visit.round}`)
   }
-  return `${formatCertainty(SAMPLES[step.decisionId!].runs[runIndex].first.certainty)} sure`
+  if (visit.outcome.step === 'not gated') {
+    parts.push(visitCertainty(visit, runIndex))
+  }
+  return parts.length > 0 ? parts.join(' · ') : undefined
 }
 
 /** What the gate did on a decision while a single run passes through it. */
-function singleRunGateNote(step: Step, outcome: Outcome, runIndex: number): string {
-  const sure = formatCertainty(SAMPLES[step.decisionId!].runs[runIndex].first.certainty)
+function singleRunGateNote(visit: DecisionVisit, runIndex: number): string {
+  const outcome = visit.outcome
+  if (outcome.step === 'round limit') {
+    return `round limit of ${MAX_ROUNDS} reached`
+  }
+  const sure = visitCertainty(visit, runIndex)
   if (outcome.step === 'accepted') {
     return `${sure} · accepted`
   }
@@ -100,6 +129,7 @@ function tallyGateNote(decisionId: string, tally: Tally): string {
 function toNodes(
   layout: Layout,
   gateOn: boolean,
+  reviewHidden: boolean,
   gateEntering: boolean,
   view: View,
   path: RunPath | null,
@@ -126,11 +156,11 @@ function toNodes(
     if (view.mode === 'single' && path !== null) {
       data.active = shownSteps.has(step.id)
       data.dimmed = !data.active
-      const outcome = step.decisionId === undefined ? undefined : path.outcomes[step.decisionId]
-      if (data.active && outcome !== undefined) {
-        data.note = singleRunNote(step, outcome, view.runIndex)
+      const visit = step.decisionId === undefined ? undefined : latestVisit(path, step.decisionId, view.shown)
+      if (visit !== undefined) {
+        data.note = singleRunNote(visit, view.runIndex)
         if (data.gated) {
-          data.gateNote = singleRunGateNote(step, outcome, view.runIndex)
+          data.gateNote = singleRunGateNote(visit, view.runIndex)
         }
       }
     } else if (view.mode === 'replay') {
@@ -145,8 +175,8 @@ function toNodes(
       type: 'step',
       position: { x: step.x, y: step.y },
       data,
-      // Human review only exists with the gate on; hidden, it still counts when the view is fitted.
-      hidden: step.kind === 'person' && !gateOn,
+      // Hidden, human review still counts when the view is fitted.
+      hidden: step.kind === 'person' && reviewHidden,
       width: STEP_SIZE[step.kind].width,
       height: STEP_SIZE[step.kind].height,
       draggable: false,
@@ -155,7 +185,14 @@ function toNodes(
 }
 
 /** Turn the layout's links into React Flow edges, coloured by route and marked up for the current view. */
-function toEdges(layout: Layout, gateEntering: boolean, view: View, path: RunPath | null, tally: Tally): RouteEdgeType[] {
+function toEdges(
+  layout: Layout,
+  reviewHidden: boolean,
+  gateEntering: boolean,
+  view: View,
+  path: RunPath | null,
+  tally: Tally,
+): RouteEdgeType[] {
   return layout.links.map((link) => {
     const data: RouteEdgeData = { route: link.when, state: 'plain', entering: gateEntering }
     if (link.when === 'person') {
@@ -163,10 +200,12 @@ function toEdges(layout: Layout, gateEntering: boolean, view: View, path: RunPat
     }
 
     if (view.mode === 'single' && path !== null) {
-      const position = path.linkIds.indexOf(link.id)
-      if (position >= 0 && position === view.shown - 1) {
+      // A run that loops takes some links more than once: a link is taken once any of its passes
+      // has been shown, and travelling while the run is on it now.
+      const linksShown = path.linkIds.slice(0, view.shown)
+      if (path.linkIds[view.shown - 1] === link.id) {
         data.state = 'travelling'
-      } else if (position >= 0 && position < view.shown) {
+      } else if (linksShown.includes(link.id)) {
         data.state = 'taken'
       } else {
         data.state = 'dimmed'
@@ -187,6 +226,7 @@ function toEdges(layout: Layout, gateEntering: boolean, view: View, path: RunPat
       sourceHandle: link.sourceHandle,
       targetHandle: link.targetHandle,
       type: 'route',
+      hidden: link.target === 'person' && reviewHidden,
       data,
     }
   })
@@ -211,7 +251,7 @@ function Factory() {
   }, [gateEntering])
   const { fitView } = useReactFlow()
 
-  const layout = useMemo(() => buildLayout(gateOn), [gateOn])
+  const layout = useMemo(() => buildLayout(), [])
   const tally = useMemo(() => tallyRuns(layout, gateOn), [layout, gateOn])
   const runIndex = view.mode === 'single' ? view.runIndex : null
   const path = useMemo(() => (runIndex === null ? null : walk(layout, runIndex, gateOn)), [layout, runIndex, gateOn])
@@ -254,13 +294,19 @@ function Factory() {
     summary = { mode: 'replay', tally }
   }
 
+  // Human review is shown with the gate on, or when a run without the gate reaches it at the round cap.
+  const reviewUsed =
+    (view.mode === 'single' && path !== null && path.stepIds[path.stepIds.length - 1] === 'person') ||
+    (view.mode === 'replay' && (tally.endings.person ?? 0) > 0)
+  const reviewHidden = !gateOn && !reviewUsed
+
   const nodes = useMemo(
-    () => toNodes(layout, gateOn, gateEntering, view, path, tally, selected),
-    [layout, gateOn, gateEntering, view, path, tally, selected],
+    () => toNodes(layout, gateOn, reviewHidden, gateEntering, view, path, tally, selected),
+    [layout, gateOn, reviewHidden, gateEntering, view, path, tally, selected],
   )
   const edges = useMemo(
-    () => toEdges(layout, gateEntering, view, path, tally),
-    [layout, gateEntering, view, path, tally],
+    () => toEdges(layout, reviewHidden, gateEntering, view, path, tally),
+    [layout, reviewHidden, gateEntering, view, path, tally],
   )
 
   function runOnce(): void {
@@ -347,7 +393,9 @@ function Factory() {
             </Panel>
           </ReactFlow>
         </div>
-        {selected && <DecisionPanel decisionId={selected} gateOn={gateOn} onClose={() => setSelected(null)} />}
+        {selected && (
+          <DecisionPanel decisionId={selected} layout={layout} gateOn={gateOn} onClose={() => setSelected(null)} />
+        )}
       </main>
     </div>
   )

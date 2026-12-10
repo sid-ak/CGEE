@@ -1,6 +1,6 @@
 # UI Prototype
 
-A browser prototype that shows CGEE in context. It draws an Attractor-style coding pipeline, the software factory, as a left-to-right node graph built with [React Flow](https://reactflow.dev/). At each decision point, a language model reads the pipeline's state and picks the next step. The prototype runs that pipeline once, or ten times from the same state, and shows where the runs go.
+A browser prototype that shows CGEE in context. It draws an Attractor-style coding pipeline, the software factory, as a left-to-right node graph built with [React Flow](https://reactflow.dev/). At each decision point, a language model reads the pipeline's state and picks the next step. When a check fails, its fix step loops back to re-run the step the check reads, such as Add Tests back to Test, and the model is asked again on the new state; a run that reaches the same decision a fourth time goes to human review. The prototype runs that pipeline once, or ten times from the same state, and shows where the runs go.
 
 The CGEE confidence gate sits behind a feature flag and is off by default, so the factory is first seen running without it. With the flag on, every decision is marked as gated by a CGEE badge, drawn with React Flow's node toolbar, and gains a link to human review; no other steps are added. The gate re-asks the model when its answer is less than 99.75% sure, and sends the decision to human review if the re-asks disagree.
 
