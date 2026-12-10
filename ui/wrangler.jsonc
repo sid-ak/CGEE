@@ -5,8 +5,8 @@
 // `npm run build` writes the assets to dist/client and the Worker to dist/cgee, with the
 // configuration `wrangler deploy` uses.
 // The account is not set here; it comes from the CLOUDFLARE_ACCOUNT_ID environment variable.
-// The DATA id is a placeholder: local development keeps its own store under .wrangler/ and needs no
-// real namespace. A real one is created, and its id put here, only before the first remote load.
+// The DATA id is the cgee-data namespace's. Local development keeps its own store under
+// .wrangler/state/ under the same id, so `npm run dev` never reads or writes the remote namespace.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "cgee",
