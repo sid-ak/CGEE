@@ -148,6 +148,17 @@ def visit_limit(graph: dict, node: str) -> int | None:
     return None
 
 
+def review_step(graph: dict, node: str) -> str | None:
+    """Return the ID of a routing point's own human-review step, or None when the pipeline has no review.
+
+    Each routing point gets its own review step, so the person deciding there leads on to that point's
+    yes and no targets.
+    """
+    if graph["review"] is None:
+        return None
+    return f"{graph['review']}@{node}"
+
+
 def bind_routes(graph: dict, bindings: dict, edges_by_id: dict) -> dict:
     """Return each bound routing point's yes and no targets, worked out as the executor does."""
     routes = {}
@@ -171,6 +182,7 @@ def bind_routes(graph: dict, bindings: dict, edges_by_id: dict) -> dict:
             "yes": route_target(leaving, yes_route, True),
             "no": route_target(leaving, yes_route, False),
             "edge_ids": binding["edges"],
+            "review": review_step(graph, node),
         }
     return routes
 
@@ -262,7 +274,7 @@ def walk_pass(graph: dict, routes: dict, one_pass: list[dict]) -> dict:
     """Follow one recorded pass from start to exit or to human review, and return its path.
 
     Each routing point the pass reaches takes the next of its records, in step order. A decision
-    escalated to a person ends the pass at the review node.
+    escalated to a person ends the pass at that routing point's review step.
     """
     node = graph["start"]
     path = [node]
@@ -289,12 +301,13 @@ def walk_pass(graph: dict, routes: dict, one_pass: list[dict]) -> dict:
                 )
             decisions.append(decision_summary(entry, node, visits[node]))
             if record.decision is None:
-                if graph["review"] is None:
+                review = routes[node]["review"]
+                if review is None:
                     raise ValueError(
                         f"{entry['file']}:{entry['line']} went to a person, but there is no hexagon"
                     )
-                links.append(f"{node}->{graph['review']}")
-                path.append(graph["review"])
+                links.append(f"{node}->{review}")
+                path.append(review)
                 break
             if record.decision:
                 next_node = routes[node]["yes"]
@@ -368,6 +381,7 @@ def export_factory(manifest_path: Path) -> tuple[dict, list[Path]]:
             routing[node]["yes"] = routes[node]["yes"]
             routing[node]["no"] = routes[node]["no"]
             routing[node]["edge_ids"] = routes[node]["edge_ids"]
+            routing[node]["review"] = routes[node]["review"]
             routing[node]["visit_limit"] = visit_limit(graph, node)
 
     view = {

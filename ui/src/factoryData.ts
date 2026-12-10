@@ -33,6 +33,8 @@ export interface RoutingPoint {
   yes?: string
   no?: string
   edge_ids?: string[]
+  /** This routing point's own human-review step, where a person decides instead of the model. */
+  review?: string | null
   visit_limit?: number | null
 }
 

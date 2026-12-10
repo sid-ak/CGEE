@@ -34,6 +34,8 @@ export type RouteEdgeData = {
   entering?: boolean
   /** The route the layout drew for this link, from its start to its end; absent for a link the layout left out. */
   points?: { x: number; y: number }[]
+  /** Where the label goes, when the layout placed it rather than leaving it to the route. */
+  labelAt?: { x: number; y: number }
 }
 
 export type RouteEdgeType = Edge<RouteEdgeData, 'route'>
@@ -196,6 +198,10 @@ export function RouteEdge({
       targetPosition,
       borderRadius: 12,
     })
+  }
+  if (data?.labelAt !== undefined) {
+    labelX = data.labelAt.x
+    labelY = data.labelAt.y
   }
   const state = data?.state ?? 'plain'
   const route = data?.route

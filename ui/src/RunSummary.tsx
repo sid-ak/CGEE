@@ -8,7 +8,7 @@ import type { Tally } from './pipeline'
 
 export type RunSummaryView =
   | { mode: 'single'; runIndex: number; runCount: number; done: boolean; endedAtReview: boolean; calls: number }
-  | { mode: 'replay'; runCount: number; tally: Tally; exit: string; review: string | null }
+  | { mode: 'replay'; runCount: number; tally: Tally; exit: string; reviews: string[] }
 
 /** The summary's title and rows for the view being shown. */
 function summaryFor(view: RunSummaryView): { title: string; rows: KeyValueRow[] } {
@@ -26,7 +26,8 @@ function summaryFor(view: RunSummaryView): { title: string; rows: KeyValueRow[] 
     }
   }
   const tally = view.tally
-  const toReview = view.review === null ? 0 : (tally.endings[view.review] ?? 0)
+  let toReview = 0
+  for (const review of view.reviews) toReview += tally.endings[review] ?? 0
   return {
     title: `${view.runCount} Runs`,
     rows: [

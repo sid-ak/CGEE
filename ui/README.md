@@ -7,7 +7,7 @@ There are two factories:
 - Hexfall: a sample pipeline with two checks, whose fixes loop back to re-produce the evidence their check reads. Its records are illustrative.
 - Shop Web: one check, the build-warnings decision, shown from the study's own policy-pilot records under the constant load.
 
-The CGEE confidence gate sits behind a feature flag and is off by default, so a factory is first seen without it. Switching it on shows the records made with the gate: every routing point gets a CGEE badge, drawn with React Flow's node toolbar, and a link to human review. The policy each factory used, and its settings, are shown in the decision panel.
+The CGEE confidence gate sits behind a feature flag and is off by default, so a factory is first seen without it. Switching it on shows the records made with the gate: every routing point gets a CGEE badge, drawn with React Flow's node toolbar, and its own human-review step above it. A person there decides in the model's place, so the review step leads on to the routing point's yes and no targets. The records do not say which one the person chose, so a run sent to review is shown ending there. The policy each factory used, and its settings, are shown in the decision panel.
 
 The app opens in dark mode. The Appearance setting on the Console page switches to light mode, and the choice is kept between visits.
 
@@ -17,7 +17,7 @@ Every factory is data in the study's own formats, exported for the UI by `cgee.e
 
 - Index: `data/factories/index.json` lists the factory manifests, in menu order.
 - Manifest: `data/factories/<slug>/factory.json` names the product, the pipeline, the edge files, which edges each routing point is decided on (with a `yes_route` for an edge that has none), and each policy's code, tag, settings, description and records files.
-- Pipeline: a DOT file in the executor's conventions. The start is the `Mdiamond` node and the exit the `Msquare`. Human review is the `hexagon` with no links out; a `hexagon` with links out is a human gate inside the flow, drawn like any other step. A routing point has two conditional links, and a node's `max_retries` limits how often a pass may reach it.
+- Pipeline: a DOT file in the executor's conventions. The start is the `Mdiamond` node and the exit the `Msquare`. The `hexagon` with no links out is human review, and its label names each routing point's review step. A `hexagon` with links out is a human gate inside the flow, drawn like any other step. A routing point has two conditional links, and a node's `max_retries` limits how often a pass may reach it.
 - Edges: corpus-edge files (`condition`, `snapshot`, and optionally `yes_route` and `snapshot_title`).
 - Records: decision records in JSON Lines. Records sharing a `pipeline_run_id` are one pass, in `pipeline_step` order. A record without one is a pass of its own.
 
@@ -89,7 +89,7 @@ Flags are defined with their defaults in `src/flags.ts`. Each flag can be set fr
 | `src/storedState.ts` | Choices kept in the browser between visits: the menu and the colour scheme |
 | `src/SoftwareFactory.tsx` | A factory's page: header, run controls, flag switch, graph, and playback of the recorded passes |
 | `src/factoryData.ts` | Loads the exported factories from `/api/data/`, checking each file's SHA-256 |
-| `src/layout.ts` | Lays the graph out with ELK, routes its links, and places human review |
+| `src/layout.ts` | Lays the graph out with ELK, routes its links, and places each routing point's review step and its exits |
 | `src/Console.tsx` | The Console page and its Appearance setting |
 | `src/pipeline.ts` | Step kinds, link routes, and the tally of recorded passes |
 | `src/gate.ts` | How verdicts, routes and token probabilities are written on screen |

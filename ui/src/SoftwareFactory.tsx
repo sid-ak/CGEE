@@ -26,7 +26,17 @@ import { useFlag } from './flags'
 import { formatCertainty } from './gate'
 import { BackToStartIcon, PlayIcon, RepeatIcon } from './icons'
 import { layoutFactory, type Layout, type PlacedStep } from './layout'
-import { boundDecisions, decisionSteps, gateStep, passCalls, STEP_SIZE, tallyPasses, type Tally } from './pipeline'
+import {
+  boundDecisions,
+  decisionSteps,
+  gateStep,
+  isReviewStep,
+  passCalls,
+  reviewSteps,
+  STEP_SIZE,
+  tallyPasses,
+  type Tally,
+} from './pipeline'
 import { RouteEdge, TRAVEL_SECONDS, type RouteEdgeData, type RouteEdgeType } from './RouteEdge'
 import { RunSummary, type RunSummaryView } from './RunSummary'
 import { StepNodeView, type StepNode } from './StepNode'
@@ -165,7 +175,7 @@ function toNodes(
       }
     } else if (view.mode === 'replay') {
       data.dimmed = !reached.has(step.id)
-      if (step.id === factory.graph.exit || step.id === factory.graph.review) {
+      if (step.id === factory.graph.exit || isReviewStep(factory, step.id)) {
         data.note = `${tally.endings[step.id] ?? 0}/${factory.run_count}`
       }
       if (data.gated) data.gateNote = tallyGateNote(step.id, tally)
@@ -176,7 +186,7 @@ function toNodes(
       position: { x: step.x, y: step.y },
       data,
       // Hidden, human review still counts when the view is fitted.
-      hidden: step.id === factory.graph.review && reviewHidden,
+      hidden: isReviewStep(factory, step.id) && reviewHidden,
       width: STEP_SIZE[step.kind].width,
       height: STEP_SIZE[step.kind].height,
       draggable: false,
@@ -200,6 +210,7 @@ function toEdges(
       route: link.route,
       label: link.label,
       points: link.points,
+      labelAt: link.labelAt,
       state: 'plain',
       entering: gateEntering,
     }
@@ -232,7 +243,7 @@ function toEdges(
       sourceHandle: link.sourceHandle,
       targetHandle: link.targetHandle,
       type: 'route',
-      hidden: link.target === factory.graph.review && reviewHidden,
+      hidden: (isReviewStep(factory, link.source) || isReviewStep(factory, link.target)) && reviewHidden,
       data,
     }
   })
@@ -284,18 +295,23 @@ function Factory({ factory, layout }: { factory: FactoryView; layout: Layout }) 
       runIndex: view.runIndex,
       runCount: factory.run_count,
       done: runFinished(view.shown, pass),
-      endedAtReview: pass.path[pass.path.length - 1] === factory.graph.review,
+      endedAtReview: isReviewStep(factory, pass.path[pass.path.length - 1]),
       calls: passCalls(pass),
     }
   } else if (view.mode === 'replay') {
-    summary = { mode: 'replay', runCount: factory.run_count, tally, exit: factory.graph.exit, review: factory.graph.review }
+    summary = {
+      mode: 'replay',
+      runCount: factory.run_count,
+      tally,
+      exit: factory.graph.exit,
+      reviews: reviewSteps(factory),
+    }
   }
 
   // Human review is shown with the gate on, or when a run without the gate reaches it.
-  const review = factory.graph.review
   const reviewUsed =
-    (view.mode === 'single' && pass !== null && pass.path[pass.path.length - 1] === review) ||
-    (view.mode === 'replay' && review !== null && (tally.endings[review] ?? 0) > 0)
+    (view.mode === 'single' && pass !== null && isReviewStep(factory, pass.path[pass.path.length - 1])) ||
+    (view.mode === 'replay' && reviewSteps(factory).some((review) => (tally.endings[review] ?? 0) > 0))
   const reviewHidden = !gateOn && !reviewUsed
 
   const nodes = useMemo(

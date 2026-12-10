@@ -77,19 +77,41 @@ export function boundDecisions(view: FactoryView): string[] {
   return bound
 }
 
-/** The route a link stands for: out of a bound routing point to its yes or no target, or to review. */
-export function linkRoute(view: FactoryView, from: string, to: string): Route | undefined {
-  const point = view.graph.routing[from]
-  if (point?.yes === undefined) return undefined
-  if (to === view.graph.review) return 'person'
-  if (to === point.yes) return 'yes'
-  if (to === point.no) return 'no'
+/** The routing point a human-review step decides for, or undefined when the step is not a review step. */
+export function reviewedDecision(view: FactoryView, stepId: string): string | undefined {
+  for (const [node, point] of Object.entries(view.graph.routing)) {
+    if (point.review === stepId) return node
+  }
   return undefined
 }
 
-/** The ID of the link from a routing point to human review, which the gate adds to the DOT's links. */
-export function reviewLinkId(view: FactoryView, from: string): string {
-  return `${from}->${view.graph.review}`
+/** Whether a step is a routing point's human-review step. */
+export function isReviewStep(view: FactoryView, stepId: string): boolean {
+  return reviewedDecision(view, stepId) !== undefined
+}
+
+/** Every routing point's human-review step, in the order the DOT lists the routing points. */
+export function reviewSteps(view: FactoryView): string[] {
+  const steps: string[] = []
+  for (const decision of boundDecisions(view)) {
+    const review = view.graph.routing[decision].review
+    if (review) steps.push(review)
+  }
+  return steps
+}
+
+/**
+ * The route a link stands for: out of a bound routing point to its yes or no target or to its review
+ * step, or out of a review step to the same yes or no target, chosen by a person.
+ */
+export function linkRoute(view: FactoryView, from: string, to: string): Route | undefined {
+  const reviewed = reviewedDecision(view, from)
+  const point = view.graph.routing[reviewed ?? from]
+  if (point?.yes === undefined) return undefined
+  if (reviewed === undefined && to === point.review) return 'person'
+  if (to === point.yes) return 'yes'
+  if (to === point.no) return 'no'
+  return undefined
 }
 
 /** Where a recorded decision sent the run. */

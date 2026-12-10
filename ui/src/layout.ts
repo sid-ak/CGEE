@@ -2,14 +2,15 @@
  * Lay out a factory's graph with ELK's layered algorithm, left to right, and choose where each link
  * leaves and enters its steps.
  *
- * Human review is kept out of ELK's layers and placed above the routing points it serves, so the
- * gate's review links rise to it rather than running off to the right. Handles are chosen from the
- * positions ELK gives, and no two links share an entry or an exit, so neither covers the other.
+ * Each routing point's human-review step is kept out of ELK's layers and placed straight above it, so
+ * the gate's link rises to it, and its exits to the routing point's yes and no targets run above the
+ * graph and down into them. Handles are chosen from the positions ELK gives, and no two links share an
+ * entry or an exit, so neither covers the other.
  */
 import ELK from 'elkjs/lib/elk.bundled.js'
 import type { ElkExtendedEdge } from 'elkjs/lib/elk-api'
 import type { FactoryView } from './factoryData'
-import { boundDecisions, kindOf, linkRoute, reviewLinkId, STEP_SIZE, type Route, type StepKind } from './pipeline'
+import { boundDecisions, kindOf, linkRoute, STEP_SIZE, type Route, type StepKind } from './pipeline'
 
 export type Side = 'left' | 'right' | 'top' | 'bottom'
 
@@ -31,6 +32,8 @@ export interface PlacedLink {
   route?: Route
   /** The route ELK drew, from start to end, for every link it laid out; review links have none. */
   points?: { x: number; y: number }[]
+  /** Where the link's label goes, when not at the middle of its longest straight run. */
+  labelAt?: { x: number; y: number }
 }
 
 export interface Layout {
@@ -96,8 +99,52 @@ function pipelineOrder(ids: string[], links: { id: string; from: string; to: str
   return ordered
 }
 
-/** How far above the routing points human review sits. */
+/** How far above the highest step the review steps sit. */
 const REVIEW_RISE = 130
+
+/** How far below a review step's centre its exits' labels sit: in the gap between the review row and the graph. */
+const EXIT_LABEL_DROP = 50
+
+/** How far right of a target a review exit turns down, when it enters from the side: half a layer gap. */
+const EXIT_GAP = 35
+
+type Point = { x: number; y: number }
+type Box = { x: number; y: number; width: number; height: number }
+
+/** Whether a straight, level or upright segment passes through the inside of a box. */
+function crosses(from: Point, to: Point, box: Box): boolean {
+  const left = Math.min(from.x, to.x)
+  const right = Math.max(from.x, to.x)
+  const high = Math.min(from.y, to.y)
+  const low = Math.max(from.y, to.y)
+  return left < box.x + box.width && right > box.x && high < box.y + box.height && low > box.y
+}
+
+/** Whether a route passes through none of the boxes. */
+function routeIsClear(points: Point[], boxes: Box[]): boolean {
+  for (let index = 1; index < points.length; index++) {
+    for (const box of boxes) {
+      if (crosses(points[index - 1], points[index], box)) return false
+    }
+  }
+  return true
+}
+
+/**
+ * The route of a review step's exit: out of its right side along the review row, then down into the
+ * target's top. When a step sits in the way, such as one stacked above the target, the route turns
+ * down just right of the target instead and enters its right side.
+ */
+function reviewExit(review: Box, target: Box, obstacles: Box[]): { points: Point[]; entry: Side } {
+  const start = { x: review.x + review.width, y: review.y + review.height / 2 }
+  const top = { x: target.x + target.width / 2, y: target.y }
+  const fromAbove = [start, { x: top.x, y: start.y }, top]
+  if (routeIsClear(fromAbove, obstacles)) return { points: fromAbove, entry: 'top' }
+  const turn = target.x + target.width + EXIT_GAP
+  const middle = target.y + target.height / 2
+  const fromSide = [start, { x: turn, y: start.y }, { x: turn, y: middle }, { x: target.x + target.width, y: middle }]
+  return { points: fromSide, entry: 'right' }
+}
 
 /** A handle's ID: which way the link goes through it, and the side of the step it is on. */
 export function handleId(direction: 'in' | 'out', side: Side): string {
@@ -155,41 +202,45 @@ export async function layoutFactory(view: FactoryView): Promise<Layout> {
     centres.set(child.id, { x: (child.x ?? 0) + size.width / 2, y: (child.y ?? 0) + size.height / 2 })
   }
 
-  // Human review sits above the middle of the routing points it serves, and above the highest step.
+  // Each routing point's review step sits straight above it, in one row above the highest step.
+  let top = Infinity
+  for (const step of steps) top = Math.min(top, step.y)
+  const reviewLabel = graph.nodes.find((candidate) => candidate.id === graph.review)?.label ?? 'Human Review'
   const decisions = boundDecisions(view)
-  if (graph.review !== null && decisions.length > 0) {
-    let left = Infinity
-    let right = -Infinity
-    let top = Infinity
-    for (const step of steps) {
-      top = Math.min(top, step.y)
-      if (decisions.includes(step.id)) {
-        left = Math.min(left, step.x)
-        right = Math.max(right, step.x + STEP_SIZE.decision.width)
-      }
-    }
-    const reviewNode = graph.nodes.find((candidate) => candidate.id === graph.review)!
+  for (const decision of decisions) {
+    const review = graph.routing[decision].review
+    const centre = centres.get(decision)
+    if (!review || centre === undefined) continue
     const size = STEP_SIZE.person
-    const x = (left + right) / 2 - size.width / 2
     const y = top - REVIEW_RISE
-    steps.push({ id: reviewNode.id, kind: 'person', label: reviewNode.label, x, y })
-    centres.set(reviewNode.id, { x: x + size.width / 2, y: y + size.height / 2 })
+    steps.push({ id: review, kind: 'person', label: reviewLabel, x: centre.x - size.width / 2, y })
+    centres.set(review, { x: centre.x, y: y + size.height / 2 })
+  }
+  const boxes = new Map<string, Box>()
+  for (const step of steps) {
+    boxes.set(step.id, { x: step.x, y: step.y, ...STEP_SIZE[step.kind] })
   }
 
-  // Every link of the DOT, plus a review link from each bound routing point when there is a review step.
+  // The DOT's links, then for each review step the link into it and its exits to the routing point's
+  // yes and no targets, taken when a person decides.
   const allLinks: { id: string; from: string; to: string; label: string }[] = []
-  for (const link of graph.links) {
+  for (const link of laidLinks) {
     allLinks.push({ id: link.id, from: link.from, to: link.to, label: link.label })
   }
-  if (graph.review !== null) {
-    for (const decision of decisions) {
-      const id = reviewLinkId(view, decision)
-      if (!allLinks.some((link) => link.id === id)) {
-        allLinks.push({ id, from: decision, to: graph.review, label: '' })
-      }
+  for (const decision of decisions) {
+    const point = graph.routing[decision]
+    if (!point.review) continue
+    allLinks.push({ id: `${decision}->${point.review}`, from: decision, to: point.review, label: '' })
+    for (const target of [point.yes!, point.no!]) {
+      allLinks.push({ id: `${point.review}->${target}`, from: point.review, to: target, label: '' })
     }
   }
 
+  const reviews = new Set<string>()
+  for (const decision of decisions) {
+    const review = graph.routing[decision].review
+    if (review) reviews.add(review)
+  }
   const usedOut = new Set<string>()
   const usedIn = new Set<string>()
   const links: PlacedLink[] = []
@@ -198,9 +249,26 @@ export async function layoutFactory(view: FactoryView): Promise<Layout> {
     const to = centres.get(link.to)
     if (from === undefined || to === undefined) continue
     const route = linkRoute(view, link.from, link.to)
-    const sides = sidesFor(to.x - from.x, to.y - from.y, route)
-    const out = sides.out.find((side) => !usedOut.has(`${link.from}:${side}`)) ?? sides.out[0]
-    const entry = sides.in.find((side) => !usedIn.has(`${link.to}:${side}`)) ?? sides.in[0]
+    let out: Side
+    let entry: Side
+    let points = routes.get(link.id)
+    let labelAt: Point | undefined
+    if (reviews.has(link.from)) {
+      const obstacles: Box[] = []
+      for (const [id, box] of boxes) {
+        if (id !== link.from && id !== link.to) obstacles.push(box)
+      }
+      const exit = reviewExit(boxes.get(link.from)!, boxes.get(link.to)!, obstacles)
+      out = 'right'
+      entry = exit.entry
+      points = exit.points
+      // Every exit turns down once, so its label sits on that turn, just below the review row.
+      labelAt = { x: points[1].x, y: points[0].y + EXIT_LABEL_DROP }
+    } else {
+      const sides = sidesFor(to.x - from.x, to.y - from.y, route)
+      out = sides.out.find((side) => !usedOut.has(`${link.from}:${side}`)) ?? sides.out[0]
+      entry = sides.in.find((side) => !usedIn.has(`${link.to}:${side}`)) ?? sides.in[0]
+    }
     usedOut.add(`${link.from}:${out}`)
     usedIn.add(`${link.to}:${entry}`)
     links.push({
@@ -211,7 +279,8 @@ export async function layoutFactory(view: FactoryView): Promise<Layout> {
       targetHandle: handleId('in', entry),
       label: link.label,
       route,
-      points: routes.get(link.id),
+      points,
+      labelAt,
     })
   }
   return { steps, links }

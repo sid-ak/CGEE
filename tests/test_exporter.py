@@ -58,12 +58,20 @@ def test_shop_web_shows_the_recorded_policy_pilot() -> None:
 
 
 def test_hexfall_passes_loop_and_reach_review() -> None:
-    """The sample's passes loop through a fix and back, and the gate sends five of them to review."""
+    """The sample's passes loop through a fix and back, and the gate sends five to each check's review."""
     view, _sources = export_factory(HEXFALL)
     off = tally(view, "off")
     on = tally(view, "on")
     assert (off["endings"], off["calls"]) == ({"exit": 10}, 24)
-    assert (on["endings"], on["calls"]) == ({"exit": 5, "review": 5}, 55)
+    reviews = {"review@check_coverage": 0, "review@check_build": 0}
+    for ending, count in on["endings"].items():
+        if ending != "exit":
+            reviews[ending] += count
+    assert (on["endings"]["exit"], sum(reviews.values()), on["calls"]) == (5, 5, 55)
+    for one_pass in view["policies"]["on"]["passes"]:
+        if one_pass["path"][-1] != "exit":
+            assert one_pass["path"][-1] == "review@" + one_pass["path"][-2]
+    assert view["graph"]["routing"]["check_build"]["review"] == "review@check_build"
     looped = view["policies"]["on"]["passes"][1]
     assert looped["path"].count("check_build") == 2
     assert [decision["round"] for decision in looped["decisions"]] == [1, 1, 2]
