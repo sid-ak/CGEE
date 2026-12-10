@@ -1,6 +1,6 @@
 # Data
 
-Records produced by runs. Every record in this folder, pilot runs included, is raw: an append-only JSON Lines file that is never edited. Cleaning and aggregation happen in derived files under `analysis/`, so that every reported number can be traced back to the replays that produced it.
+Records produced by runs. Every record in this folder, pilot runs included, is raw: an append-only JSON Lines file that is never edited. The one exception is `sample/`, which holds hand-written data rather than records. Cleaning and aggregation happen in derived files under `analysis/`, so that every reported number can be traced back to the replays that produced it.
 
 | Folder | Contents |
 | --- | --- |
@@ -14,6 +14,7 @@ Records produced by runs. Every record in this folder, pilot runs included, is r
 | `raw/final/` | Final runs of the policies, at the replay counts of the [evaluation protocol](../docs/protocol_v1.md) |
 | `smoke/` | Replays of the provisional smoke-test edge, which check the serving setup and the replay runner |
 | `run_log.jsonl` | The run log: every run attempted, completed or failed |
+| `sample/` | Illustrative answers for the UI prototype in `ui/`, one JSON file per product, such as `hexfall.json`. They are written by hand and may be edited; they are not run output, and no analysis reads them |
 
 Pilot records files follow the pilot record schema in `schemas/`, every other records file follows the decision-record schema there, and the run log follows the run log entry schema.
 

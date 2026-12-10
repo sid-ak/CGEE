@@ -7,7 +7,7 @@
  * the gate on; the layout is the same either way.
  */
 import { decide, type Outcome, type Route } from './gate'
-import { answerFor, RUN_COUNT, type Verdict } from './sampleData'
+import { answerFor, RUN_COUNT, SAMPLES, type Verdict } from './sampleData'
 
 export type StepKind = 'start' | 'task' | 'decision' | 'finish' | 'person'
 
@@ -81,6 +81,13 @@ export const DECISIONS: Record<string, DecisionSpec> = {
     side: 'no',
     retry: 'build',
   },
+}
+
+// Every decision is asked from the sample file, so a decision missing from it stops the app here.
+for (const decisionId of Object.keys(DECISIONS)) {
+  if (SAMPLES[decisionId] === undefined) {
+    throw new Error(`data/sample/hexfall.json has no answers for the decision ${decisionId}`)
+  }
 }
 
 /** The place of a decision among all decisions, left to right, used to stagger the gate's entrance. */

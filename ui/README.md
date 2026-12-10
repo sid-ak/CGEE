@@ -6,7 +6,7 @@ The CGEE confidence gate sits behind a feature flag and is off by default, so th
 
 The app opens in dark mode. The Appearance setting on the Console page switches to light mode, and the choice is kept between visits.
 
-All answers come from sample data in `src/sampleData.ts`. They are illustrative, not study results, and are shaped so that the study's decision records can replace them later.
+All answers come from sample data in `data/sample/hexfall.json` at the repository root. They are illustrative, not study results. `src/sampleData.ts` loads the file and checks every field as it does, so a mistake in the file stops the app with a message naming the field. Editing the file while `npm run dev` is running updates the app at once.
 
 ## Running It
 
@@ -52,7 +52,7 @@ Flags are defined with their defaults in `src/flags.ts`. Each flag can be set fr
 | `src/Console.tsx` | The Console page and its Appearance setting |
 | `src/pipeline.ts` | The pipeline's steps and links, their layout, and the walk of one run through them |
 | `src/gate.ts` | The confidence gate's rule for one run of one decision |
-| `src/sampleData.ts` | The sample answers: ten runs of each decision |
+| `src/sampleData.ts` | Loads and checks the sample answers from `data/sample/hexfall.json` |
 | `src/StepNode.tsx` | The graph node that draws each kind of step, and the CGEE badge on a gated decision |
 | `src/RouteEdge.tsx` | The graph edge, coloured by route, with its label drawn by React Flow's edge label renderer and its run count in an edge toolbar callout |
 | `src/theme.ts` | The colours of steps and routes, shared by nodes, edges and the minimap, and the dark or light scheme |
