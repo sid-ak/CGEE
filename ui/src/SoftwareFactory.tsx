@@ -30,7 +30,7 @@ import {
   type FactoryView,
   type Pass,
 } from './factoryData'
-import { policyDetails, type PolicyDetails } from './policies'
+import { policyDetails, reviewLabel, type PolicyDetails } from './policies'
 import { useFlag } from './flags'
 import { firstProbability } from './gate'
 import { BackToStartIcon, PlayIcon, RepeatIcon } from './icons'
@@ -448,9 +448,9 @@ function LoadedFactory({ factoryKey }: { factoryKey: string }) {
   const [layoutError, setLayoutError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (loaded.status !== 'ready') return
+    if (loaded.status !== 'ready' || catalogue.status !== 'ready') return
     let current = true
-    layoutFactory(loaded.value).then(
+    layoutFactory(loaded.value, reviewLabel(loaded.value, catalogue.value)).then(
       (result) => {
         if (current) setLayout(result)
       },
@@ -461,7 +461,7 @@ function LoadedFactory({ factoryKey }: { factoryKey: string }) {
     return () => {
       current = false
     }
-  }, [loaded])
+  }, [loaded, catalogue])
 
   for (const part of [loaded, catalogue, offConfig, onConfig]) {
     if (part.status === 'error') return <Notice text={part.message} />

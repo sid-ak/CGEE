@@ -3,7 +3,7 @@
  * read from the gate config its records were made with. Both are stored once and shared by every
  * factory.
  */
-import type { GateConfigData, PolicyCatalogue, PolicySetting } from './factoryData'
+import type { FactoryView, GateConfigData, PolicyCatalogue, PolicySetting } from './factoryData'
 import { formatCertainty } from './gate'
 
 /** A policy ready to show. */
@@ -47,4 +47,16 @@ export function policyDetails(tag: string, catalogue: PolicyCatalogue, config: G
     settings.push([setting.label, formatSetting(valueAt(config, setting.field), setting)])
   }
   return { code: entry.code, tag, description: entry.description, settings }
+}
+
+/**
+ * The name of the review step each routing point escalates to: from the catalogue entry of the
+ * factory's policy that escalates, the gated one first. Null when neither does.
+ */
+export function reviewLabel(view: FactoryView, catalogue: PolicyCatalogue): string | null {
+  for (const policy of [view.policies.on, view.policies.off]) {
+    const label = catalogue[policy.tag]?.escalates_to
+    if (label !== undefined) return label
+  }
+  return null
 }

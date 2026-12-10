@@ -165,21 +165,17 @@ function sidesFor(dx: number, dy: number, route: Route | undefined): { out: Side
 }
 
 /** Lay out a factory: ELK positions for every step, human review above, and handles for every link. */
-export async function layoutFactory(view: FactoryView): Promise<Layout> {
+export async function layoutFactory(view: FactoryView, reviewLabel: string | null): Promise<Layout> {
   const graph = view.graph
-  const laidLinks = graph.links.filter((link) => link.to !== graph.review && link.from !== graph.review)
-  const ids: string[] = []
-  for (const node of graph.nodes) {
-    if (node.id !== graph.review) ids.push(node.id)
-  }
+  const ids = graph.nodes.map((node) => node.id)
   const nodes = []
-  for (const id of pipelineOrder(ids, laidLinks, graph.start)) {
+  for (const id of pipelineOrder(ids, graph.links, graph.start)) {
     const node = graph.nodes.find((candidate) => candidate.id === id)!
     const size = STEP_SIZE[kindOf(view, node.id, node.shape)]
     nodes.push({ id: node.id, width: size.width, height: size.height })
   }
   const edges: ElkExtendedEdge[] = []
-  for (const link of laidLinks) {
+  for (const link of graph.links) {
     edges.push({ id: link.id, sources: [link.from], targets: [link.to] })
   }
   const laidOut = await elk.layout({ id: 'root', layoutOptions: ELK_OPTIONS, children: nodes, edges })
@@ -205,12 +201,11 @@ export async function layoutFactory(view: FactoryView): Promise<Layout> {
   // Each routing point's review step sits straight above it, in one row above the highest step.
   let top = Infinity
   for (const step of steps) top = Math.min(top, step.y)
-  const reviewLabel = graph.nodes.find((candidate) => candidate.id === graph.review)?.label ?? 'Human Review'
   const decisions = boundDecisions(view)
   for (const decision of decisions) {
     const review = graph.routing[decision].review
     const centre = centres.get(decision)
-    if (!review || centre === undefined) continue
+    if (!review || reviewLabel === null || centre === undefined) continue
     const size = STEP_SIZE.person
     const y = top - REVIEW_RISE
     steps.push({ id: review, kind: 'person', label: titleCase(reviewLabel), x: centre.x - size.width / 2, y })
@@ -224,7 +219,7 @@ export async function layoutFactory(view: FactoryView): Promise<Layout> {
   // The DOT's links, then for each review step the link into it and its exits to the routing point's
   // yes and no targets, taken when a person decides.
   const allLinks: { id: string; from: string; to: string; label: string }[] = []
-  for (const link of laidLinks) {
+  for (const link of graph.links) {
     allLinks.push({ id: link.id, from: link.from, to: link.to, label: link.label })
   }
   for (const decision of decisions) {

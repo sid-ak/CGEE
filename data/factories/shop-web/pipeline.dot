@@ -4,7 +4,6 @@
 digraph shop_web {
     start        [shape=Mdiamond, label="Start"]
     exit         [shape=Msquare, label="Finish"]
-    review       [shape=hexagon, label="Human Review"]
     build        [label="Build"]
     ready        [shape=diamond, label="Ready?"]
     fix_warnings [label="Fix Warnings"]

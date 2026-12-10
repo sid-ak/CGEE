@@ -58,7 +58,7 @@ export function kindOf(view: FactoryView, nodeId: string, shape: string): StepKi
   const graph = view.graph
   if (nodeId === graph.start) return 'start'
   if (nodeId === graph.exit) return 'finish'
-  if (nodeId === graph.review || shape === 'hexagon') return 'person'
+  if (shape === 'hexagon') return 'person'
   if (shape === 'diamond' || graph.routing[nodeId]?.yes !== undefined) return 'decision'
   if (shape === 'parallelogram') return 'tool'
   if (shape === 'component') return 'fanout'

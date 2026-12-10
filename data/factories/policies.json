@@ -7,6 +7,7 @@
   "confidence_gated": {
     "code": "P5",
     "description": "Follows the first answer if its token probability reaches the acceptance threshold. Otherwise asks the model again and takes the majority of the re-asks, if it leads by the settlement margin; if not, the decision goes to human review.",
+    "escalates_to": "Human Review",
     "settings": [
       {"label": "Acceptance Threshold", "field": "confidence.log_odds_threshold", "format": "log_odds_as_probability"},
       {"label": "Re-Ask Count", "field": "instability.resample_count"},

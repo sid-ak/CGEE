@@ -82,27 +82,14 @@ def read_pipeline(path: Path) -> dict:
     """Read a DOT pipeline into the graph the UI draws.
 
     The graph lists every node with its label and shape, every link with its label and condition,
-    the start, exit and human-review nodes, and each routing point with how its route is chosen.
+    the start and exit nodes, and each routing point with how its route is chosen. A hexagon is a
+    human gate inside the flow and is read like any other node: human review is not part of the
+    pipeline but of the policy that escalates to it.
     """
     text = path.read_text(encoding="utf-8")
     nodes, edges = parse_graph(text)
     start = node_with_shape(nodes, "Mdiamond")
     exit_node = node_with_shape(nodes, "Msquare")
-
-    # Human review is where a pass ends with a person: a hexagon with no links out. A hexagon with
-    # links out is a human gate inside the flow, laid out with the other steps.
-    leaves = set()
-    for edge in edges:
-        leaves.add(edge["from"])
-    review = None
-    for name, node in nodes.items():
-        if node["attributes"].get("shape") != "hexagon" or name in leaves:
-            continue
-        if review is not None:
-            raise ValueError(
-                f"{path} has more than one hexagon with no links out, so its human review is unclear"
-            )
-        review = name
 
     # A node can appear only in links; it is still a node of the graph.
     names = list(nodes)
@@ -144,7 +131,6 @@ def read_pipeline(path: Path) -> dict:
         "links": graph_links,
         "start": start,
         "exit": exit_node,
-        "review": review,
         "routing": routing,
         "dot_edges": edges,
     }
@@ -158,19 +144,22 @@ def visit_limit(graph: dict, node: str) -> int | None:
     return None
 
 
-def review_step(graph: dict, node: str) -> str | None:
-    """Return the ID of a routing point's own human-review step, or None when the pipeline has no review.
+def review_step(node: str, escalates: bool) -> str | None:
+    """Return the ID of a routing point's own human-review step, or None when no policy escalates.
 
     Each routing point gets its own review step, so the person deciding there leads on to that point's
     yes and no targets.
     """
-    if graph["review"] is None:
+    if not escalates:
         return None
-    return f"{graph['review']}@{node}"
+    return f"review@{node}"
 
 
-def bind_routes(graph: dict, bindings: dict, edges_by_id: dict) -> dict:
-    """Return each bound routing point's yes and no targets, worked out as the executor does."""
+def bind_routes(graph: dict, bindings: dict, edges_by_id: dict, escalates: bool) -> dict:
+    """Return each bound routing point's yes and no targets, worked out as the executor does.
+
+    When one of the factory's policies escalates to a person, each also gets its own review step.
+    """
     routes = {}
     for node, binding in bindings.items():
         if node not in graph["routing"]:
@@ -192,7 +181,7 @@ def bind_routes(graph: dict, bindings: dict, edges_by_id: dict) -> dict:
             "yes": route_target(leaving, yes_route, True),
             "no": route_target(leaving, yes_route, False),
             "edge_ids": binding["edges"],
-            "review": review_step(graph, node),
+            "review": review_step(node, escalates),
         }
     return routes
 
@@ -313,7 +302,8 @@ def walk_pass(graph: dict, routes: dict, one_pass: list[dict]) -> dict:
                 review = routes[node]["review"]
                 if review is None:
                     raise ValueError(
-                        f"{entry['file']}:{entry['line']} went to a person, but there is no hexagon"
+                        f"{entry['file']}:{entry['line']} went to a person, "
+                        "but neither policy's catalogue entry names a review step to escalate to"
                     )
                 links.append(f"{node}->{review}")
                 path.append(review)
@@ -399,16 +389,28 @@ def export_factory(manifest_path: Path) -> tuple[dict, list[Path]]:
         edge = load_edge(edge_path)
         edges_by_id[edge["edge_id"]] = edge
         sources.append(edge_path)
-    routes = bind_routes(graph, manifest["bindings"], edges_by_id)
 
+    # Each policy's records and tag come first: whether a policy escalates to a person, which its
+    # catalogue entry says, decides whether the routing points get review steps.
     catalogue = read_json(POLICIES_PATH)
     sources.append(POLICIES_PATH)
+    records_by_key = {}
+    tags = {}
+    escalates = False
+    for key in POLICY_KEYS:
+        policy = manifest["policies"][key]
+        records_by_key[key] = read_records(policy["records"])
+        tags[key] = check_policy(records_by_key[key], policy, catalogue, f"{manifest_path}, {key!r} policy")
+        if "escalates_to" in catalogue[tags[key]]:
+            escalates = True
+    routes = bind_routes(graph, manifest["bindings"], edges_by_id, escalates)
+
     policies = {}
     pass_counts = []
     for key in POLICY_KEYS:
         policy = manifest["policies"][key]
-        records = read_records(policy["records"])
-        tag = check_policy(records, policy, catalogue, f"{manifest_path}, {key!r} policy")
+        records = records_by_key[key]
+        tag = tags[key]
         passes = []
         for one_pass in group_passes(records):
             passes.append(walk_pass(graph, routes, one_pass))
@@ -457,7 +459,6 @@ def export_factory(manifest_path: Path) -> tuple[dict, list[Path]]:
             "links": graph["links"],
             "start": graph["start"],
             "exit": graph["exit"],
-            "review": graph["review"],
             "routing": routing,
         },
         "edges": edges,

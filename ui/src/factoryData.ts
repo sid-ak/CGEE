@@ -88,6 +88,8 @@ export interface PolicyEntry {
   code: string
   description: string
   settings: PolicySetting[]
+  /** For a policy that can send a decision to a person: the name of the review step it sends it to. */
+  escalates_to?: string
 }
 
 /** The policy catalogue, keyed by the policy tag the records carry. */
@@ -106,7 +108,6 @@ export interface FactoryView {
     links: GraphLink[]
     start: string
     exit: string
-    review: string | null
     routing: Record<string, RoutingPoint>
   }
   edges: Record<string, { condition: string; snapshot: string; title: string }>

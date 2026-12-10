@@ -4,7 +4,6 @@
 digraph hexfall {
     start          [shape=Mdiamond, label="Start"]
     exit           [shape=Msquare, label="Finish"]
-    review         [shape=hexagon, label="Human Review"]
     run_tests      [label="Test"]
     check_coverage [shape=diamond, label="All Pass?", max_retries=2]
     add_tests      [label="Add Tests"]

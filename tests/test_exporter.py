@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from cgee.exporter import INDEX_PATH, build_bulk, export_factory, read_pipeline
+from cgee import exporter
+from cgee.exporter import INDEX_PATH, build_bulk, export_factory
 
 HEXFALL = Path("data/factories/hexfall/factory.json")
 SHOP_WEB = Path("data/factories/shop-web/factory.json")
@@ -116,7 +117,7 @@ def test_an_unbound_routing_point_on_a_pass_is_refused(tmp_path: Path) -> None:
 def test_a_three_way_routing_point_cannot_be_bound(tmp_path: Path) -> None:
     """Only a yes-or-no routing point can be bound to an edge condition."""
     dot = SHOP_WEB_DOT.replace(
-        "fix_warnings -> exit", 'fix_warnings -> exit\n    ready -> review [condition="outcome=retry"]'
+        "fix_warnings -> exit", 'fix_warnings -> exit\n    ready -> hold [condition="outcome=retry"]'
     )
     manifest_path = write_factory(tmp_path, dot, BOUND)
     with pytest.raises(ValueError, match="3 routes"):
@@ -136,27 +137,18 @@ def test_a_pass_beyond_max_retries_is_refused(tmp_path: Path) -> None:
         export_factory(manifest_path)
 
 
-def test_only_a_hexagon_with_no_links_out_is_human_review(tmp_path: Path) -> None:
-    """A hexagon that leads on is a human gate in the flow; the one that leads nowhere is review."""
-    dot_path = tmp_path / "pipeline.dot"
-    dot_path.write_text(
-        """digraph g {
-    start [shape=Mdiamond]
-    exit [shape=Msquare]
-    approve [shape=hexagon]
-    review [shape=hexagon]
-    work [shape=box]
-    start -> approve
-    approve -> work [label="Approve"]
-    approve -> exit [label="Reject"]
-    work -> exit
-}""",
-        encoding="utf-8",
-    )
-    assert read_pipeline(dot_path)["review"] == "review"
+def test_review_steps_come_from_the_policy_that_escalates(tmp_path: Path, monkeypatch) -> None:
+    """Without a policy that names a review step, there are none, and an escalated record is refused."""
+    catalogue = json.loads(exporter.POLICIES_PATH.read_text(encoding="utf-8"))
+    del catalogue["confidence_gated"]["escalates_to"]
+    catalogue_path = tmp_path / "policies.json"
+    catalogue_path.write_text(json.dumps(catalogue), encoding="utf-8")
+    monkeypatch.setattr(exporter, "POLICIES_PATH", catalogue_path)
 
-    dot_path.write_text(dot_path.read_text(encoding="utf-8").replace("review [shape=hexagon]", ""))
-    assert read_pipeline(dot_path)["review"] is None
+    view, _sources = export_factory(SHOP_WEB)
+    assert view["graph"]["routing"]["ready"]["review"] is None
+    with pytest.raises(ValueError, match="names a review step"):
+        export_factory(HEXFALL)
 
 
 def write_shop_web_with_policy(tmp_path: Path, on_policy: dict) -> Path:
