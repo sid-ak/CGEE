@@ -46,6 +46,9 @@ function Handles({ kind }: { kind: StepKind }) {
       {kind === 'decision' && <Handle type="source" position={Position.Bottom} id={HANDLE.side} />}
       {kind === 'decision' && <Handle type="source" position={Position.Top} id={HANDLE.review} />}
       {kind === 'task' && <Handle type="target" position={Position.Top} id={HANDLE.sideIn} />}
+      {(kind === 'task' || kind === 'finish') && (
+        <Handle type="target" position={Position.Bottom} id={HANDLE.rejoinIn} />
+      )}
       {kind === 'person' && <Handle type="target" position={Position.Bottom} id={HANDLE.reviewIn} />}
     </>
   )

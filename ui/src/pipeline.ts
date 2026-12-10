@@ -88,6 +88,11 @@ export const HANDLE = {
   /** A decision's exit towards its side step, and the side step's entry. */
   side: 'side',
   sideIn: 'side-in',
+  /**
+   * Where a side step's link comes back into the main line: the bottom of the next step, so it does
+   * not share an entry with the decision's own link to that step and draw over its end.
+   */
+  rejoinIn: 'rejoin-in',
   /** A gated decision's exit towards review, and review's entry. */
   review: 'review',
   reviewIn: 'review-in',
@@ -188,7 +193,7 @@ export function buildLayout(gateOn: boolean): Layout {
       place(sideStep, 'task', centreX, SIDE_Y, TASK_LABELS[sideStep])
       addLink(id, sideStep, { when: spec.side, sourceHandle: HANDLE.side, targetHandle: HANDLE.sideIn })
       addLink(id, spec[mainVerdict], { when: mainVerdict })
-      addLink(sideStep, mainStepAfter(id))
+      addLink(sideStep, mainStepAfter(id), { targetHandle: HANDLE.rejoinIn })
       if (gateOn) {
         addLink(id, 'person', { when: 'person', sourceHandle: HANDLE.review, targetHandle: HANDLE.reviewIn })
       }
