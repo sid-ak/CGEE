@@ -1,6 +1,6 @@
-/** The side panel for one decision: what the model is shown, and every sample answer. */
-import { decide, formatCertainty, REASK_COUNT, ROUTE_WORD, SURE_ENOUGH } from './gate'
-import { DECISIONS } from './pipeline'
+/** The side panel for one decision: the prompt, what the model is shown, the policy, and every run. */
+import { decide, formatCertainty, policyFor, REASK_COUNT, ROUTE_WORD, SURE_ENOUGH, VERDICT_LETTER } from './gate'
+import { asPrompt, DECISIONS } from './pipeline'
 import { SAMPLES } from './sampleData'
 
 interface DecisionPanelProps {
@@ -9,17 +9,16 @@ interface DecisionPanelProps {
   onClose: () => void
 }
 
-/** Explain the rule that turns answers into a route, in the words the panel's table uses. */
-function RuleText({ gateOn }: { gateOn: boolean }) {
-  if (!gateOn) {
-    return <p className="panel-rule">Gate off: the first answer is used as it is.</p>
+/** The policy's settings as label and value pairs; the gate's thresholds only apply with it on. */
+function policySettings(gateOn: boolean): [string, string][] {
+  const policy = policyFor(gateOn)
+  const settings: [string, string][] = [['Policy', policy.tag]]
+  if (gateOn) {
+    settings.push(['Acceptance Threshold', formatCertainty(SURE_ENOUGH)])
+    settings.push(['Re-Ask Count', String(REASK_COUNT)])
   }
-  return (
-    <p className="panel-rule">
-      Accepted at {formatCertainty(SURE_ENOUGH)} sure or more. Otherwise re-asked {REASK_COUNT} times: if all agree,
-      that answer stands; if not, it goes to human review.
-    </p>
-  )
+  settings.push(['Policy Description', policy.description])
+  return settings
 }
 
 export function DecisionPanel({ decisionId, gateOn, onClose }: DecisionPanelProps) {
@@ -29,50 +28,58 @@ export function DecisionPanel({ decisionId, gateOn, onClose }: DecisionPanelProp
   return (
     <aside className="panel">
       <div className="panel-header">
-        <div className="panel-kicker">Decision</div>
+        <h3 className="panel-kicker">Decision</h3>
         <button className="panel-close" onClick={onClose} aria-label="Close">
           ×
         </button>
       </div>
-      <h2 className="panel-title">{spec.question}</h2>
+      <h2 className="panel-title">{asPrompt(spec.question)}</h2>
 
-      <h3>What the model is shown</h3>
+      <h3 className="panel-kicker">Model Input</h3>
       <div className="panel-state-title">{sample.stateTitle}</div>
       <pre className="panel-state">{sample.state}</pre>
 
-      <h3>Its answers, run by run</h3>
-      <RuleText gateOn={gateOn} />
-      <table className="panel-table">
-        <thead>
-          <tr>
-            <th>Run</th>
-            <th>First answer</th>
-            {gateOn && <th>Asked again</th>}
-            <th>Route</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sample.runs.map((run, index) => {
-            const outcome = decide(run, gateOn)
-            const askedAgain = outcome.calls > 1 ? run.reasks.join(', ') : '—'
-            return (
-              <tr key={index}>
-                <td>{index + 1}</td>
-                <td>
-                  <span className={`verdict verdict-${run.first.verdict}`}>{run.first.verdict}</span>{' '}
-                  <span className="muted">{formatCertainty(run.first.certainty)} sure</span>
-                </td>
-                {gateOn && <td className="muted">{askedAgain}</td>}
-                <td>
-                  <span className={`verdict verdict-${outcome.route}`}>
-                    {ROUTE_WORD[outcome.route]}
-                  </span>
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+      <h3 className="panel-kicker">Runs</h3>
+      <dl className="panel-settings">
+        {policySettings(gateOn).map(([label, value]) => (
+          <div key={label} className="panel-setting">
+            <dt>{label}</dt>
+            <dd>{label === 'Policy' ? <code>{value}</code> : value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="panel-runs">
+        <table className="panel-table">
+          <thead>
+            <tr>
+              <th>Run</th>
+              <th>First Answer</th>
+              <th>Token Probability</th>
+              <th>Route</th>
+              {gateOn && <th>Re-Asks</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {sample.runs.map((run, index) => {
+              const outcome = decide(run, gateOn)
+              const reasks = outcome.calls > 1 ? run.reasks.map((verdict) => VERDICT_LETTER[verdict]).join('/') : '—'
+              return (
+                <tr key={index}>
+                  <td>{index + 1}</td>
+                  <td>
+                    <span className={`verdict verdict-${run.first.verdict}`}>{VERDICT_LETTER[run.first.verdict]}</span>
+                  </td>
+                  <td>{formatCertainty(run.first.certainty)}</td>
+                  <td>
+                    <span className={`verdict verdict-${outcome.route}`}>{ROUTE_WORD[outcome.route]}</span>
+                  </td>
+                  {gateOn && <td className="muted">{reasks}</td>}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
       <p className="panel-footnote">Sample data for the prototype, not study results.</p>
     </aside>
   )

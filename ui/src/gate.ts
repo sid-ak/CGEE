@@ -17,6 +17,31 @@ export const ROUTE_WORD: Record<Route, string> = {
   person: 'review',
 }
 
+/** A verdict as one letter, for compact tables. */
+export const VERDICT_LETTER: Record<Verdict, string> = {
+  yes: 'Y',
+  no: 'N',
+}
+
+/** The routing policy in force: its tag, as the study's records name it, and what it does. */
+export interface PolicyInfo {
+  tag: string
+  description: string
+}
+
+/** The policy a decision is routed by, with the gate off or on. */
+export function policyFor(gateOn: boolean): PolicyInfo {
+  if (!gateOn) {
+    return { tag: 'single_shot', description: 'Asks the model once and follows its first answer.' }
+  }
+  return {
+    tag: 'confidence_gated',
+    description:
+      'Follows the first answer if its token probability reaches the acceptance threshold. Otherwise re-asks the ' +
+      'model; if every re-ask agrees, that answer stands, and if not, the decision goes to human review.',
+  }
+}
+
 /** What the gate did with the decision. */
 export type GateStep = 'not gated' | 'accepted' | 'settled' | 'sent to a person'
 

@@ -596,10 +596,16 @@
 }
 
 .panel-kicker {
+  margin: 0;
   font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--muted);
+}
+
+.panel > .panel-kicker {
+  margin: 22px 0 8px;
 }
 
 .panel-close {
@@ -612,13 +618,8 @@
 }
 
 .panel-title {
-  margin: 4px 0 16px;
+  margin: 4px 0 0;
   font-size: 17px;
-}
-
-.panel h3 {
-  margin: 18px 0 6px;
-  font-size: 13px;
 }
 
 .panel-state-title {
@@ -637,10 +638,42 @@
   white-space: pre-wrap;
 }
 
-.panel-rule {
-  margin: 0 0 10px;
+/* The policy's settings: label on the left, value on the right. */
+.panel-settings {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+
+.panel-setting {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 10px;
+}
+
+.panel-setting dt {
   color: var(--muted);
+}
+
+.panel-setting dd {
+  margin: 0;
   line-height: 1.45;
+}
+
+.panel-setting code {
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--code);
+}
+
+/* The runs table shows five runs at a time under a fixed header, and scrolls for the rest. */
+.panel-runs {
+  --run-row-height: 30px;
+  max-height: calc(var(--run-row-height) * 6);
+  overflow-y: auto;
+  border: 1px solid var(--row-line);
+  border-radius: 6px;
 }
 
 .panel-table {
@@ -650,12 +683,17 @@
 
 .panel-table th,
 .panel-table td {
-  padding: 5px 6px;
+  height: var(--run-row-height);
+  padding: 0 8px;
   border-bottom: 1px solid var(--row-line);
   text-align: left;
+  white-space: nowrap;
 }
 
 .panel-table th {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
   font-size: 11px;
   font-weight: 600;
   color: var(--muted);

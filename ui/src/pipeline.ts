@@ -45,6 +45,11 @@ export function titleCase(text: string): string {
   return titled.join(' ')
 }
 
+/** Show a decision's text as the prompt the model is given: in double quotes. */
+export function asPrompt(text: string): string {
+  return `“${text}”`
+}
+
 const TASK_LABELS: Record<string, string> = {
   start: 'Start',
   build: 'Build',

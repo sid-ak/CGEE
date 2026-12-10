@@ -1,7 +1,7 @@
 /** The one node component the graph uses: draws a pipeline step according to its kind. */
 import type { CSSProperties } from 'react'
 import { Handle, NodeToolbar, Position, useViewportStore, type Node, type NodeProps } from '@xyflow/react'
-import { HANDLE, type StepKind } from './pipeline'
+import { asPrompt, HANDLE, type StepKind } from './pipeline'
 import { STEP_COLOUR } from './theme'
 
 export type StepNodeData = {
@@ -103,7 +103,7 @@ export function StepNodeView({ data }: NodeProps<StepNode>) {
       <Handles kind={data.kind} />
       <div className="step-text">
         {/* A decision's title is the prompt the model is given, so it is shown in quotes. */}
-        <div className="step-label">{data.kind === 'decision' ? `“${data.label}”` : data.label}</div>
+        <div className="step-label">{data.kind === 'decision' ? asPrompt(data.label) : data.label}</div>
         {data.note && <div className="step-note">{data.note}</div>}
       </div>
     </div>
