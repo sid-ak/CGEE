@@ -225,9 +225,10 @@ def test_executor_routes_each_condition_and_stops_at_review_on_escalation() -> N
         "corpus-drift-detected": "build_warnings_unsure_yes",
     }
 
-    def decide_edge(edge: dict) -> DecisionRecord:
-        """Answer each condition with a recorded answer under P1."""
-        return run(edge, Policy.SINGLE_SHOT, recorded(answers[edge["edge_id"]]), None)
+    def decide_edge(edge: dict, step: int) -> DecisionRecord:
+        """Answer each condition with a recorded answer under P1, as one pass through the pipeline."""
+        ask = recorded(answers[edge["edge_id"]])
+        return run(edge, Policy.SINGLE_SHOT, ask, None, pipeline_run_id="pass-test", pipeline_step=step)
 
     path, records = run_pipeline(graph, bindings, decide_edge)
     assert path == [
@@ -241,8 +242,12 @@ def test_executor_routes_each_condition_and_stops_at_review_on_escalation() -> N
         "exit",
     ]
     assert [record.decision for record in records] == [False, True]
+    assert [(record.pipeline_run_id, record.pipeline_step) for record in records] == [
+        ("pass-test", 0),
+        ("pass-test", 1),
+    ]
 
-    def escalate(edge: dict) -> DecisionRecord:
+    def escalate(edge: dict, step: int) -> DecisionRecord:
         """Send every condition to a person, as a split vote with k = 2 would."""
         names = ("build_warnings_unsure_yes", "build_warnings_unsure_yes", "build_warnings_no")
         gate = config(["pilot-moderate-build-warnings"], k=2)
@@ -269,3 +274,17 @@ def test_pilot_report_counts_routes_reviews_and_cost(tmp_path: Path) -> None:
     text = report(tmp_path)
     assert "| pilot-moderate-build-warnings | single_shot | 2 | 1 / 1 / 0 / 0 | 1 | 1.000 | 1.00 |" in text
     assert "| pilot-moderate-build-warnings | instability_gated | 1 | 0 / 0 / 0 / 1 | 0 |  | 3.00 |" in text
+
+
+def test_pipeline_fields_are_optional_and_go_together() -> None:
+    """A record made on its own has no pipeline fields; a record with only one of the two is refused."""
+    record = run(BUILD_WARNINGS, Policy.SINGLE_SHOT, recorded("build_warnings_no"), None)
+    assert (record.pipeline_run_id, record.pipeline_step) == (None, None)
+    only_id = record.model_dump(mode="json")
+    only_id["pipeline_run_id"] = "pass-test"
+    with pytest.raises(ValueError, match="given together or not at all"):
+        DecisionRecord.model_validate(only_id)
+    without_fields = record.model_dump(mode="json")
+    del without_fields["pipeline_run_id"]
+    del without_fields["pipeline_step"]
+    assert DecisionRecord.model_validate(without_fields).pipeline_step is None

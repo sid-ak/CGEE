@@ -8,7 +8,9 @@ single-call interface a model call would have, and the executor takes the outgoi
 no. A decision escalated to a person stops the run at the review node. The graph is not changed.
 
 Each routing decision is one logged run, whose decision record is written to the trace folder, so the
-trace holds every decision of the run in order. The path taken is printed.
+trace holds every decision of the run in order. Every record of one invocation shares a pipeline run ID
+and gives its step in the pass, so the decisions of one pass can be put back together. The path taken
+is printed.
 
 Run from the repository root, with the pinned server up and the tunnel open:
 
@@ -71,7 +73,8 @@ def run_pipeline(
 ) -> tuple[list[str], list[DecisionRecord]]:
     """Walk the pipeline from start to exit, deciding each routing node, and return the path and decisions.
 
-    `decide_edge` takes a corpus edge and returns its decision record.
+    `decide_edge` takes a corpus edge and the decision's step in this pass, counted from 0, and returns
+    its decision record.
     """
     nodes, edges = parse_graph(graph_text)
     node = node_with_shape(nodes, "Mdiamond")
@@ -84,7 +87,7 @@ def run_pipeline(
         leaving = outgoing(edges, node)
         if node in bindings:
             edge = bindings[node]
-            record = decide_edge(edge)
+            record = decide_edge(edge, len(records))
             records.append(record)
             if record.gate_branch == GateBranch.ESCALATED_HUMAN or record.decision is None:
                 path.append(node_with_shape(nodes, "hexagon"))
@@ -121,9 +124,11 @@ def main() -> None:
     ask_call = sequential_ask(settings)
     branch_call = sequential_ask(settings, alternatives=0)
     trace_files = []
+    # One pass through the pipeline: every decision it makes carries this ID and its step.
+    pipeline_run_id = new_run_id(f"pipeline-{arguments.pipeline.stem}-{policy.value}")
 
-    def decide_edge(edge: dict) -> DecisionRecord:
-        """Decide one routing node's condition on the pinned server, as one logged run."""
+    def decide_edge(edge: dict, step: int) -> DecisionRecord:
+        """Decide one routing node's condition on the pinned server, as one logged run of this pass."""
         run_id = new_run_id(f"dry-run-{arguments.pipeline.stem}-{policy.value}-{edge['edge_id']}")
         output_path = arguments.trace_dir / f"{run_id}.jsonl"
         started = started_entry(
@@ -143,6 +148,8 @@ def main() -> None:
                 branch_call=branch_call,
                 typed_rule=typed_rule,
                 run_id=run_id,
+                pipeline_run_id=pipeline_run_id,
+                pipeline_step=step,
             )
             records.append(record)
             decided.append(record)
