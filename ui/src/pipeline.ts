@@ -82,10 +82,13 @@ export function boundDecisions(view: FactoryView): string[] {
   return bound
 }
 
-/** The routing point a human-review step decides for, or undefined when the step is not a review step. */
+/**
+ * The bound routing point a human-review step decides for, or undefined when the step is not a review
+ * step. Only a bound routing point has yes and no for its review step to lead to.
+ */
 export function reviewedDecision(view: FactoryView, stepId: string): string | undefined {
   for (const [node, point] of Object.entries(view.graph.routing)) {
-    if (point.review === stepId) return node
+    if (point.yes !== undefined && point.review === stepId) return node
   }
   return undefined
 }
