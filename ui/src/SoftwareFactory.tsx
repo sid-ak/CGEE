@@ -42,6 +42,7 @@ import {
   isReviewStep,
   passCalls,
   policyFor,
+  reviewedDecision,
   reviewSteps,
   STEP_SIZE,
   tallyPasses,
@@ -63,10 +64,10 @@ const STEP_MILLISECONDS = TRAVEL_SECONDS * 1000
 
 /**
  * How long the gate's entrance animation runs after the gate is switched on. Covers the last
- * animation in App.css, the review labels, which end at 3s plus two staggers (3.8s) after the links
- * appear, with room for the links appearing a moment after the switch.
+ * animation in App.css, the labels on the links out of review, which end at 4.2s plus two staggers
+ * (5s) after the links appear, with room for the links appearing a moment after the switch.
  */
-const GATE_ENTRANCE_MILLISECONDS = 4500
+const GATE_ENTRANCE_MILLISECONDS = 5500
 
 /** What the canvas is showing: the bare pipeline, one pass being played, or the tally of every pass. */
 type View = { mode: 'idle' } | { mode: 'single'; runIndex: number; shown: number } | { mode: 'replay' }
@@ -219,10 +220,13 @@ function toEdges(
       points: link.points,
       labelAt: link.labelAt,
       state: 'plain',
-      entering: gateEntering,
     }
-    if (link.route === 'person') {
-      data.enterIndex = decisions.indexOf(link.source)
+    // The links the gate adds: into a routing point's human-review step, and out of it to yes and no.
+    const intoReview = reviewedDecision(factory, link.target)
+    const reviewed = intoReview ?? reviewedDecision(factory, link.source)
+    if (reviewed !== undefined) {
+      data.enterIndex = decisions.indexOf(reviewed)
+      if (gateEntering) data.entering = intoReview !== undefined ? 'into-review' : 'out-of-review'
     }
     if (view.mode === 'single' && pass !== null) {
       // A run that loops takes some links more than once: a link is taken once any of its passes
@@ -250,7 +254,7 @@ function toEdges(
       sourceHandle: link.sourceHandle,
       targetHandle: link.targetHandle,
       type: 'route',
-      hidden: (isReviewStep(factory, link.source) || isReviewStep(factory, link.target)) && reviewHidden,
+      hidden: reviewed !== undefined && reviewHidden,
       data,
     }
   })
