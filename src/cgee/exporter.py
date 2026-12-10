@@ -355,6 +355,8 @@ def check_policy(records: list[dict], policy: dict, catalogue: dict, where: str)
         raise ValueError(f"{where}: policy {tag} is not in {POLICIES_PATH}")
     settings = catalogue[tag]["settings"]
     if len(settings) == 0:
+        if "gate_config" in policy:
+            raise ValueError(f"{where}: policy {tag} shows no gate settings, so it takes no gate_config")
         return tag
     if "gate_config" not in policy:
         raise ValueError(f"{where}: policy {tag} shows gate settings, so it needs a gate_config")
@@ -487,6 +489,9 @@ def build_bulk(index_path: Path) -> list[dict]:
             if source == manifest_path:
                 value["view"] = view
             entries.append({"key": key, "value": json.dumps(value)})
+    # The index names the catalogue, so it is stored even when no factory is listed.
+    if POLICIES_PATH.as_posix() not in seen:
+        entries.append({"key": POLICIES_PATH.as_posix(), "value": json.dumps(file_entry(POLICIES_PATH))})
     index_value = file_entry(index_path)
     index_value["factories"] = listed
     index_value["policies"] = POLICIES_PATH.as_posix()

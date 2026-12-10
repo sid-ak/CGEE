@@ -188,3 +188,26 @@ def test_the_index_names_the_policy_catalogue() -> None:
     assert index["policies"] == "data/factories/policies.json"
     assert index["policies"] in keys
     assert "configs/gate_config.json" in keys
+
+
+def test_an_ungated_policy_takes_no_gate_config(tmp_path: Path) -> None:
+    """A gate config named for a policy that shows no gate settings is refused, not ignored."""
+    manifest = json.loads(SHOP_WEB.read_text(encoding="utf-8"))
+    manifest["policies"]["off"]["gate_config"] = "configs/gate_config.json"
+    manifest_path = tmp_path / "factory.json"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="takes no gate_config"):
+        export_factory(manifest_path)
+
+
+def test_an_index_with_no_factories_still_stores_the_catalogue(tmp_path: Path) -> None:
+    """With no factories listed, the bulk holds the index and the catalogue it names, and nothing else."""
+    index_path = tmp_path / "index.json"
+    index_path.write_text(json.dumps({"factories": []}), encoding="utf-8")
+    entries = build_bulk(index_path)
+    keys = []
+    for entry in entries:
+        keys.append(entry["key"])
+    assert keys == [index_path.as_posix(), "data/factories/policies.json"]
+    index = json.loads(entries[0]["value"])
+    assert (index["factories"], index["policies"]) == ([], "data/factories/policies.json")
