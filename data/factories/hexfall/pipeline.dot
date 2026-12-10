@@ -1,0 +1,23 @@
+// The Hexfall factory: a sample pipeline that tests the game, asks whether every check passes, builds it,
+// and asks whether the build is ready to ship. Each fix loops back to re-produce the evidence its check
+// reads, and each check may be asked at most three times in a pass (max_retries=2).
+digraph hexfall {
+    start          [shape=Mdiamond, label="Start"]
+    exit           [shape=Msquare, label="Finish"]
+    review         [shape=hexagon, label="Human Review"]
+    run_tests      [label="Test"]
+    check_coverage [shape=diamond, label="All Pass?", max_retries=2]
+    add_tests      [label="Add Tests"]
+    build          [label="Build"]
+    check_build    [shape=diamond, label="Ready?", max_retries=2]
+    fix_warnings   [label="Fix Warnings"]
+
+    start -> run_tests -> check_coverage
+    check_coverage -> build     [condition="outcome=success"]
+    check_coverage -> add_tests [condition="outcome=fail"]
+    add_tests -> run_tests
+    build -> check_build
+    check_build -> exit         [condition="outcome=success"]
+    check_build -> fix_warnings [condition="outcome=fail"]
+    fix_warnings -> build
+}

@@ -1,8 +1,10 @@
 /**
- * The Software Factory page: the factory drawn as a graph, with controls to run it once or ten times
- * and the CGEE confidence gate behind a feature flag.
+ * A factory's page: its pipeline drawn as a graph, with controls to play one recorded pass or tally
+ * them all, and the CGEE confidence gate behind a feature flag. Which factory is shown comes from the
+ * address; everything drawn comes from the factory's exported data.
  */
 import { useEffect, useMemo, useState } from 'react'
+import { useParams } from 'react-router'
 import {
   Background,
   Controls,
@@ -19,28 +21,26 @@ import {
 import '@xyflow/react/dist/style.css'
 import './App.css'
 import { DecisionPanel } from './DecisionPanel'
-import { BackToStartIcon, PlayIcon, RepeatIcon } from './icons'
+import { useFactory, useFactoryIndex, type Decision, type FactoryView, type Pass } from './factoryData'
 import { useFlag } from './flags'
-import { formatCertainty, REASK_COUNT } from './gate'
+import { formatCertainty } from './gate'
+import { BackToStartIcon, PlayIcon, RepeatIcon } from './icons'
+import { layoutFactory, type Layout, type PlacedStep } from './layout'
 import {
-  buildLayout,
-  decisionIndex,
-  latestVisit,
-  MAX_ROUNDS,
+  boundDecisions,
+  decisionSteps,
+  gateStep,
+  isReviewStep,
+  passCalls,
+  reviewSteps,
   STEP_SIZE,
-  tallyRuns,
-  walk,
-  type DecisionVisit,
-  type Layout,
-  type RunPath,
-  type Step,
+  tallyPasses,
   type Tally,
 } from './pipeline'
-import { answerFor, PRODUCT, RUN_COUNT } from './sampleData'
-import { RunSummary, type RunSummaryView } from './RunSummary'
 import { RouteEdge, TRAVEL_SECONDS, type RouteEdgeData, type RouteEdgeType } from './RouteEdge'
-import { STEP_COLOUR } from './theme'
+import { RunSummary, type RunSummaryView } from './RunSummary'
 import { StepNodeView, type StepNode } from './StepNode'
+import { STEP_COLOUR } from './theme'
 
 const NODE_TYPES: NodeTypes = { step: StepNodeView }
 const EDGE_TYPES: EdgeTypes = { route: RouteEdge }
@@ -58,20 +58,20 @@ const STEP_MILLISECONDS = TRAVEL_SECONDS * 1000
  */
 const GATE_ENTRANCE_MILLISECONDS = 4500
 
+/** What the canvas is showing: the bare pipeline, one pass being played, or the tally of every pass. */
+type View = { mode: 'idle' } | { mode: 'single'; runIndex: number; shown: number } | { mode: 'replay' }
+
 /**
  * Whether a single run has finished playing. One tick past the last link lets its dot arrive, then
  * leaves no link travelling.
  */
-function runFinished(shown: number, path: RunPath): boolean {
-  return shown > path.linkIds.length
+function runFinished(shown: number, pass: Pass): boolean {
+  return shown > pass.links.length
 }
 
-/** What the canvas is showing: the bare pipeline, one run being played, or the tally of every run. */
-type View = { mode: 'idle' } | { mode: 'single'; runIndex: number; shown: number } | { mode: 'replay' }
-
-/** The token probability of a visit's first answer, as a percentage. */
-function visitCertainty(visit: DecisionVisit, runIndex: number): string {
-  return formatCertainty(answerFor(visit.decisionId, runIndex, visit.round).first.certainty)
+/** The token probability of a decision's first answer, or a dash when it gave none. */
+function firstProbability(decision: Decision): string {
+  return decision.first_probability === null ? '—' : formatCertainty(decision.first_probability)
 }
 
 /**
@@ -79,96 +79,106 @@ function visitCertainty(visit: DecisionVisit, runIndex: number): string {
  * first, and with the gate off the answer's token probability. The route taken already shows the
  * verdict, and with the gate on its badge shows the probability.
  */
-function singleRunNote(visit: DecisionVisit, runIndex: number): string | undefined {
+function singleRunNote(decision: Decision): string | undefined {
   const parts: string[] = []
-  if (visit.round > 1) {
-    parts.push(`Round ${visit.round}`)
+  if (decision.round > 1) {
+    parts.push(`Round ${decision.round}`)
   }
-  if (visit.outcome.step === 'not gated') {
-    parts.push(visitCertainty(visit, runIndex))
+  if (gateStep(decision) === 'not gated') {
+    parts.push(firstProbability(decision))
   }
   return parts.length > 0 ? parts.join(' · ') : undefined
 }
 
+/** How the re-asks voted, unanimous or split, as in "×3 agreed" or "×3 2–1". */
+function voteNote(decision: Decision): string {
+  let yes = 0
+  let no = 0
+  for (const verdict of decision.reasks) {
+    if (verdict === true) yes += 1
+    if (verdict === false) no += 1
+  }
+  const asked = decision.reasks.length
+  if (yes === asked || no === asked) return `×${asked} agreed`
+  return `×${asked} ${Math.max(yes, no)}–${Math.min(yes, no)}`
+}
+
 /** What the gate did on a decision while a single run passes through it. */
-function singleRunGateNote(visit: DecisionVisit, runIndex: number): string {
-  const outcome = visit.outcome
-  if (outcome.step === 'round limit') {
-    return `round limit of ${MAX_ROUNDS} reached`
-  }
-  const sure = visitCertainty(visit, runIndex)
-  if (outcome.step === 'accepted') {
-    return `${sure} · accepted`
-  }
-  if (outcome.step === 'settled') {
-    return `${sure} · ×${REASK_COUNT} agreed`
-  }
-  return `${sure} · ×${REASK_COUNT} split`
+function singleRunGateNote(decision: Decision): string {
+  const sure = firstProbability(decision)
+  const step = gateStep(decision)
+  if (step === 'accepted') return `${sure} · accepted`
+  if (step === 'settled') return `${sure} · ${voteNote(decision)}`
+  if (step === 'sent to a person' && decision.reasks.length > 0) return `${sure} · ${voteNote(decision).replace('agreed', 'split')}`
+  return `${sure} · ${step}`
 }
 
-/** The note a step shows once every run has been tallied. */
-function tallyNote(step: Step, tally: Tally): string | undefined {
-  if (step.kind === 'finish' || step.kind === 'person') {
-    return `${tally.endings[step.id] ?? 0}/${RUN_COUNT}`
-  }
-  // A decision's yes and no counts are already on its links' callouts.
-  return undefined
-}
-
-/** What the gate did on a decision across every tallied run. */
-function tallyGateNote(decisionId: string, tally: Tally): string {
-  const counts = tally.decisionCounts[decisionId] ?? {}
+/** What the gate did on a decision across every tallied run, leaving out what never happened. */
+function tallyGateNote(node: string, tally: Tally): string {
+  const counts = tally.decisionCounts[node] ?? {}
   const parts: string[] = []
   if (counts.accepted) parts.push(`${counts.accepted} accepted`)
-  if (counts.settled) parts.push(`${counts.settled} agreed`)
-  if (counts.person) parts.push(`${counts.person} review`)
+  if (counts.settled) parts.push(`${counts.settled} settled`)
+  if (counts['sent to a person']) parts.push(`${counts['sent to a person']} review`)
   return parts.join(' · ')
 }
 
-/** Turn the layout into React Flow nodes, marked up for the current view. */
+/** Turn the laid-out steps into React Flow nodes, marked up for the current view. */
 function toNodes(
+  factory: FactoryView,
   layout: Layout,
   gateOn: boolean,
   reviewHidden: boolean,
   gateEntering: boolean,
   view: View,
-  path: RunPath | null,
+  pass: Pass | null,
   tally: Tally,
   selected: string | null,
 ): StepNode[] {
-  const reached = new Set(['start'])
+  const decisions = boundDecisions(factory)
+  const reached = new Set([factory.graph.start])
   for (const link of layout.links) {
     if ((tally.linkCounts[link.id] ?? 0) > 0) {
       reached.add(link.target)
     }
   }
-  const shownSteps = new Set(path === null || view.mode !== 'single' ? [] : path.stepIds.slice(0, view.shown + 1))
 
-  return layout.steps.map((step) => {
+  // While one run plays: the steps it has reached so far, and the latest decision at each.
+  const shownSteps = new Set<string>()
+  const latest = new Map<string, Decision>()
+  if (view.mode === 'single' && pass !== null) {
+    const steps = decisionSteps(pass)
+    for (let index = 0; index <= Math.min(view.shown, pass.path.length - 1); index++) {
+      shownSteps.add(pass.path[index])
+      const decision = steps.get(index)
+      if (decision !== undefined) latest.set(decision.node, decision)
+    }
+  }
+
+  return layout.steps.map((step: PlacedStep) => {
+    const isDecision = decisions.includes(step.id)
     const data: StepNode['data'] = {
       kind: step.kind,
       label: step.label,
-      selected: step.decisionId === selected,
-      gated: gateOn && step.kind === 'decision',
+      selected: step.id === selected,
+      gated: gateOn && isDecision,
       entering: gateEntering,
-      enterIndex: step.decisionId === undefined ? 0 : decisionIndex(step.decisionId),
+      enterIndex: isDecision ? decisions.indexOf(step.id) : 0,
     }
-    if (view.mode === 'single' && path !== null) {
+    if (view.mode === 'single' && pass !== null) {
       data.active = shownSteps.has(step.id)
       data.dimmed = !data.active
-      const visit = step.decisionId === undefined ? undefined : latestVisit(path, step.decisionId, view.shown)
-      if (visit !== undefined) {
-        data.note = singleRunNote(visit, view.runIndex)
-        if (data.gated) {
-          data.gateNote = singleRunGateNote(visit, view.runIndex)
-        }
+      const decision = latest.get(step.id)
+      if (decision !== undefined) {
+        data.note = singleRunNote(decision)
+        if (data.gated) data.gateNote = singleRunGateNote(decision)
       }
     } else if (view.mode === 'replay') {
-      data.note = tallyNote(step, tally)
       data.dimmed = !reached.has(step.id)
-      if (data.gated && step.decisionId !== undefined) {
-        data.gateNote = tallyGateNote(step.decisionId, tally)
+      if (step.id === factory.graph.exit || isReviewStep(factory, step.id)) {
+        data.note = `${tally.endings[step.id] ?? 0}/${factory.run_count}`
       }
+      if (data.gated) data.gateNote = tallyGateNote(step.id, tally)
     }
     return {
       id: step.id,
@@ -176,7 +186,7 @@ function toNodes(
       position: { x: step.x, y: step.y },
       data,
       // Hidden, human review still counts when the view is fitted.
-      hidden: step.kind === 'person' && reviewHidden,
+      hidden: isReviewStep(factory, step.id) && reviewHidden,
       width: STEP_SIZE[step.kind].width,
       height: STEP_SIZE[step.kind].height,
       draggable: false,
@@ -184,26 +194,34 @@ function toNodes(
   })
 }
 
-/** Turn the layout's links into React Flow edges, coloured by route and marked up for the current view. */
+/** Turn the laid-out links into React Flow edges, coloured by route and marked up for the current view. */
 function toEdges(
+  factory: FactoryView,
   layout: Layout,
   reviewHidden: boolean,
   gateEntering: boolean,
   view: View,
-  path: RunPath | null,
+  pass: Pass | null,
   tally: Tally,
 ): RouteEdgeType[] {
+  const decisions = boundDecisions(factory)
   return layout.links.map((link) => {
-    const data: RouteEdgeData = { route: link.when, state: 'plain', entering: gateEntering }
-    if (link.when === 'person') {
-      data.enterIndex = decisionIndex(link.source)
+    const data: RouteEdgeData = {
+      route: link.route,
+      label: link.label,
+      points: link.points,
+      labelAt: link.labelAt,
+      state: 'plain',
+      entering: gateEntering,
     }
-
-    if (view.mode === 'single' && path !== null) {
+    if (link.route === 'person') {
+      data.enterIndex = decisions.indexOf(link.source)
+    }
+    if (view.mode === 'single' && pass !== null) {
       // A run that loops takes some links more than once: a link is taken once any of its passes
       // has been shown, and travelling while the run is on it now.
-      const linksShown = path.linkIds.slice(0, view.shown)
-      if (path.linkIds[view.shown - 1] === link.id) {
+      const linksShown = pass.links.slice(0, view.shown)
+      if (pass.links[view.shown - 1] === link.id) {
         data.state = 'travelling'
       } else if (linksShown.includes(link.id)) {
         data.state = 'taken'
@@ -213,12 +231,11 @@ function toEdges(
     } else if (view.mode === 'replay') {
       const count = tally.linkCounts[link.id] ?? 0
       data.state = count > 0 ? 'taken' : 'dimmed'
-      if (link.when !== undefined) {
+      if (link.route !== undefined) {
         data.count = count
-        data.total = RUN_COUNT
+        data.total = factory.run_count
       }
     }
-
     return {
       id: link.id,
       source: link.source,
@@ -226,13 +243,13 @@ function toEdges(
       sourceHandle: link.sourceHandle,
       targetHandle: link.targetHandle,
       type: 'route',
-      hidden: link.target === 'person' && reviewHidden,
+      hidden: (isReviewStep(factory, link.source) || isReviewStep(factory, link.target)) && reviewHidden,
       data,
     }
   })
 }
 
-function Factory() {
+function Factory({ factory, layout }: { factory: FactoryView; layout: Layout }) {
   const [gateOn, setGateOn] = useFlag('confidenceGate')
   const [view, setView] = useState<View>({ mode: 'idle' })
   const [nextRun, setNextRun] = useState(0)
@@ -241,38 +258,24 @@ function Factory() {
   // graph's data changes, which would restart an animation that ran on every mount; tying it to this
   // window plays it once per switch-on.
   const [gateEntering, setGateEntering] = useState(false)
+  const { fitView } = useReactFlow()
 
   useEffect(() => {
-    if (!gateEntering) {
-      return
-    }
+    if (!gateEntering) return
     const timer = setTimeout(() => setGateEntering(false), GATE_ENTRANCE_MILLISECONDS)
     return () => clearTimeout(timer)
   }, [gateEntering])
-  const { fitView } = useReactFlow()
 
-  const layout = useMemo(() => buildLayout(), [])
-  const tally = useMemo(() => tallyRuns(layout, gateOn), [layout, gateOn])
-  const runIndex = view.mode === 'single' ? view.runIndex : null
-  const path = useMemo(() => (runIndex === null ? null : walk(layout, runIndex, gateOn)), [layout, runIndex, gateOn])
+  const policy = gateOn ? factory.policies.on : factory.policies.off
+  const tally = useMemo(() => tallyPasses(factory, policy.passes), [factory, policy])
+  const pass = view.mode === 'single' ? policy.passes[view.runIndex] : null
 
   // Light up a single run one link at a time.
   useEffect(() => {
-    // One tick past the last link lets its dot arrive, then leaves no link travelling; a dot left
-    // travelling would set off again whenever React Flow re-creates the edge.
-    if (view.mode !== 'single' || path === null || runFinished(view.shown, path)) {
-      return
-    }
+    if (view.mode !== 'single' || pass === null || runFinished(view.shown, pass)) return
     const timer = setTimeout(() => setView({ ...view, shown: view.shown + 1 }), STEP_MILLISECONDS)
     return () => clearTimeout(timer)
-  }, [view, path])
-
-  // Refit the graph whenever its layout changes (the gate adds the review links). Every step has an
-  // explicit size, so the graph can be fitted from the first render without waiting to measure it.
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => fitView({ ...FIT_VIEW_OPTIONS, duration: 300 }))
-    return () => cancelAnimationFrame(frame)
-  }, [layout, fitView])
+  }, [view, pass])
 
   // Refit, without animating, whenever the graph's area changes size: the menu opening or collapsing,
   // the decision panel opening or closing, or the window resizing. React Flow records the size it
@@ -280,38 +283,49 @@ function Factory() {
   const width = useViewportStore((state) => state.width)
   const height = useViewportStore((state) => state.height)
   useEffect(() => {
-    if (width === 0 || height === 0) {
-      return
-    }
+    if (width === 0 || height === 0) return
     fitView(FIT_VIEW_OPTIONS)
-  }, [width, height, fitView])
+  }, [width, height, layout, fitView])
 
   // What the run summary shows: nothing until something runs.
   let summary: RunSummaryView | null = null
-  if (view.mode === 'single' && path !== null) {
-    summary = { mode: 'single', runIndex: view.runIndex, done: runFinished(view.shown, path), path }
+  if (view.mode === 'single' && pass !== null) {
+    summary = {
+      mode: 'single',
+      runIndex: view.runIndex,
+      runCount: factory.run_count,
+      done: runFinished(view.shown, pass),
+      endedAtReview: isReviewStep(factory, pass.path[pass.path.length - 1]),
+      calls: passCalls(pass),
+    }
   } else if (view.mode === 'replay') {
-    summary = { mode: 'replay', tally }
+    summary = {
+      mode: 'replay',
+      runCount: factory.run_count,
+      tally,
+      exit: factory.graph.exit,
+      reviews: reviewSteps(factory),
+    }
   }
 
-  // Human review is shown with the gate on, or when a run without the gate reaches it at the round cap.
+  // Human review is shown with the gate on, or when a run without the gate reaches it.
   const reviewUsed =
-    (view.mode === 'single' && path !== null && path.stepIds[path.stepIds.length - 1] === 'person') ||
-    (view.mode === 'replay' && (tally.endings.person ?? 0) > 0)
+    (view.mode === 'single' && pass !== null && isReviewStep(factory, pass.path[pass.path.length - 1])) ||
+    (view.mode === 'replay' && reviewSteps(factory).some((review) => (tally.endings[review] ?? 0) > 0))
   const reviewHidden = !gateOn && !reviewUsed
 
   const nodes = useMemo(
-    () => toNodes(layout, gateOn, reviewHidden, gateEntering, view, path, tally, selected),
-    [layout, gateOn, reviewHidden, gateEntering, view, path, tally, selected],
+    () => toNodes(factory, layout, gateOn, reviewHidden, gateEntering, view, pass, tally, selected),
+    [factory, layout, gateOn, reviewHidden, gateEntering, view, pass, tally, selected],
   )
   const edges = useMemo(
-    () => toEdges(layout, reviewHidden, gateEntering, view, path, tally),
-    [layout, reviewHidden, gateEntering, view, path, tally],
+    () => toEdges(factory, layout, reviewHidden, gateEntering, view, pass, tally),
+    [factory, layout, reviewHidden, gateEntering, view, pass, tally],
   )
 
   function runOnce(): void {
     setView({ mode: 'single', runIndex: nextRun, shown: 0 })
-    setNextRun((nextRun + 1) % RUN_COUNT)
+    setNextRun((nextRun + 1) % factory.run_count)
   }
 
   function switchGate(on: boolean): void {
@@ -324,8 +338,8 @@ function Factory() {
     <div className="factory">
       <header className="header">
         <div className="intro">
-          <h1>{PRODUCT.name}</h1>
-          <p>{PRODUCT.description}</p>
+          <h1>{factory.name}</h1>
+          <p>{factory.description}</p>
         </div>
         <div className="controls">
           <button
@@ -343,11 +357,11 @@ function Factory() {
           <button
             className="button icon-button"
             onClick={() => setView({ mode: 'replay' })}
-            aria-label={`Repeat ${RUN_COUNT} runs`}
-            title={`Repeat ${RUN_COUNT} runs`}
+            aria-label={`Repeat ${factory.run_count} runs`}
+            title={`Repeat ${factory.run_count} runs`}
           >
             <RepeatIcon />
-            <span className="icon-count">{RUN_COUNT}</span>
+            <span className="icon-count">{factory.run_count}</span>
           </button>
         </div>
         <label className={`flag ${gateOn ? 'flag-on' : ''}`}>
@@ -371,41 +385,76 @@ function Factory() {
             nodesConnectable={false}
             elementsSelectable={false}
             onNodeClick={(_, node) => {
-              const step = layout.steps.find((candidate) => candidate.id === node.id)
-              if (step?.decisionId !== undefined) {
-                setSelected(step.decisionId)
-              }
+              if (boundDecisions(factory).includes(node.id)) setSelected(node.id)
             }}
             fitView
             fitViewOptions={FIT_VIEW_OPTIONS}
           >
             <Background gap={22} size={1.5} />
-            <MiniMap
-              pannable
-              zoomable
-              nodeColor={(node: StepNode) => STEP_COLOUR[node.data.kind]}
-              nodeBorderRadius={6}
-            />
+            <MiniMap pannable zoomable nodeColor={(node: StepNode) => STEP_COLOUR[node.data.kind]} nodeBorderRadius={6} />
             <Controls showInteractive={false} />
             {summary !== null && <RunSummary view={summary} />}
             <Panel position="top-right" className="sample-note">
-              Sample data
+              {factory.data_label}
             </Panel>
           </ReactFlow>
         </div>
         {selected && (
-          <DecisionPanel decisionId={selected} layout={layout} gateOn={gateOn} onClose={() => setSelected(null)} />
+          <DecisionPanel factory={factory} node={selected} gateOn={gateOn} onClose={() => setSelected(null)} />
         )}
       </main>
     </div>
   )
 }
 
-/** The page, with the React Flow state its graph and its toolbars share. */
-export function SoftwareFactory() {
+/** A message in place of the graph, while loading or when loading failed. */
+function Notice({ text }: { text: string }) {
   return (
-    <ReactFlowProvider>
-      <Factory />
+    <div className="placeholder-page">
+      <p>{text}</p>
+    </div>
+  )
+}
+
+/** Load the factory the address names, lay it out, then show it. */
+function LoadedFactory({ factoryKey }: { factoryKey: string }) {
+  const loaded = useFactory(factoryKey)
+  const [layout, setLayout] = useState<{ key: string; layout: Layout } | null>(null)
+  const [layoutError, setLayoutError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (loaded.status !== 'ready') return
+    let current = true
+    layoutFactory(loaded.value).then(
+      (result) => {
+        if (current) setLayout({ key: factoryKey, layout: result })
+      },
+      (error: Error) => {
+        if (current) setLayoutError(error.message)
+      },
+    )
+    return () => {
+      current = false
+    }
+  }, [loaded, factoryKey])
+
+  if (loaded.status === 'error') return <Notice text={loaded.message} />
+  if (layoutError !== null) return <Notice text={`Laying out the pipeline failed: ${layoutError}`} />
+  if (loaded.status === 'loading' || layout === null || layout.key !== factoryKey) return <Notice text="Loading…" />
+  return (
+    <ReactFlowProvider key={factoryKey}>
+      <Factory factory={loaded.value} layout={layout.layout} />
     </ReactFlowProvider>
   )
+}
+
+/** The page for the factory at /factories/<slug>. */
+export function SoftwareFactory() {
+  const { slug } = useParams()
+  const index = useFactoryIndex()
+  if (index.status === 'error') return <Notice text={index.message} />
+  if (index.status === 'loading') return <Notice text="Loading…" />
+  const listing = index.value.find((factory) => factory.slug === slug)
+  if (listing === undefined) return <Notice text={`There is no factory called ${slug}.`} />
+  return <LoadedFactory factoryKey={listing.key} />
 }

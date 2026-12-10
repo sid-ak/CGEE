@@ -5,9 +5,8 @@
  * scheme in index.css.
  */
 import { useEffect } from 'react'
-import type { Route } from './gate'
 import { readStored, useStoredState } from './storedState'
-import type { StepKind } from './pipeline'
+import type { Route, StepKind } from './pipeline'
 
 /** The colour of a link, by the route it stands for. */
 export const ROUTE_COLOUR: Record<Route | 'plain', string> = {
@@ -49,4 +48,7 @@ export const STEP_COLOUR: Record<StepKind, string> = {
   task: '#1c7ed6',
   decision: '#f59f00',
   person: '#f76707',
+  tool: '#0ca678',
+  fanout: '#7950f2',
+  fanin: '#7950f2',
 }

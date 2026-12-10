@@ -1,0 +1,157 @@
+"""Tests for the UI exporter: factories export from their DOT, edges and records, or are refused clearly."""
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from cgee.exporter import INDEX_PATH, build_bulk, export_factory, read_pipeline
+
+HEXFALL = Path("data/factories/hexfall/factory.json")
+SHOP_WEB = Path("data/factories/shop-web/factory.json")
+
+
+def tally(view: dict, key: str) -> dict:
+    """Count one policy's passes: where they ended, their model calls, and the routes of their decisions."""
+    counts = {"endings": {}, "calls": 0, "routes": {}}
+    for one_pass in view["policies"][key]["passes"]:
+        ending = one_pass["path"][-1]
+        counts["endings"][ending] = counts["endings"].get(ending, 0) + 1
+        for decision in one_pass["decisions"]:
+            counts["calls"] += decision["calls"]
+            route = str(decision["decision"])
+            counts["routes"][route] = counts["routes"].get(route, 0) + 1
+    return counts
+
+
+def test_bulk_holds_every_source_file_with_its_hash() -> None:
+    """Every file a factory is built from is one entry, keyed by its path, with its text and SHA-256."""
+    entries = build_bulk(INDEX_PATH)
+    keys = []
+    for entry in entries:
+        value = json.loads(entry["value"])
+        path = Path(entry["key"])
+        assert value["source"] == entry["key"]
+        assert value["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+        assert value["content"] == path.read_text(encoding="utf-8")
+        keys.append(entry["key"])
+    assert keys[0] == INDEX_PATH.as_posix()
+    p1_records = (
+        "data/pilot/policies/policy-pilot-pilot-moderate-build-warnings-single_shot-20261207T210547Z.jsonl"
+    )
+    assert p1_records in keys
+    index = json.loads(entries[0]["value"])
+    assert [factory["slug"] for factory in index["factories"]] == ["hexfall", "shop-web"]
+
+
+def test_shop_web_shows_the_recorded_policy_pilot() -> None:
+    """P1 splits 7 yes to 3 no in 10 calls; P5 splits 9 to 1 in 40 calls and sends nothing to review."""
+    view, _sources = export_factory(SHOP_WEB)
+    off = tally(view, "off")
+    on = tally(view, "on")
+    assert (off["routes"], off["calls"]) == ({"True": 7, "False": 3}, 10)
+    assert (on["routes"], on["calls"], on["endings"]) == ({"True": 9, "False": 1}, 40, {"exit": 10})
+    first = view["policies"]["on"]["passes"][0]["decisions"][0]
+    assert (first["first_decision"], first["reasks"], first["decision"]) == (False, [True, True, False], True)
+    assert view["graph"]["routing"]["ready"]["yes"] == "exit"
+
+
+def test_hexfall_passes_loop_and_reach_review() -> None:
+    """The sample's passes loop through a fix and back, and the gate sends five to each check's review."""
+    view, _sources = export_factory(HEXFALL)
+    off = tally(view, "off")
+    on = tally(view, "on")
+    assert (off["endings"], off["calls"]) == ({"exit": 10}, 24)
+    reviews = {"review@check_coverage": 0, "review@check_build": 0}
+    for ending, count in on["endings"].items():
+        if ending != "exit":
+            reviews[ending] += count
+    assert (on["endings"]["exit"], sum(reviews.values()), on["calls"]) == (5, 5, 55)
+    for one_pass in view["policies"]["on"]["passes"]:
+        if one_pass["path"][-1] != "exit":
+            assert one_pass["path"][-1] == "review@" + one_pass["path"][-2]
+    assert view["graph"]["routing"]["check_build"]["review"] == "review@check_build"
+    looped = view["policies"]["on"]["passes"][1]
+    assert looped["path"].count("check_build") == 2
+    assert [decision["round"] for decision in looped["decisions"]] == [1, 1, 2]
+    assert view["graph"]["routing"]["check_build"]["visit_limit"] == 3
+
+
+def write_factory(tmp_path: Path, dot: str, bindings: dict) -> Path:
+    """Write a manifest over Shop Web's edge and records with the given pipeline and bindings."""
+    dot_path = tmp_path / "pipeline.dot"
+    dot_path.write_text(dot, encoding="utf-8")
+    manifest = json.loads(SHOP_WEB.read_text(encoding="utf-8"))
+    manifest["pipeline"] = dot_path.as_posix()
+    manifest["bindings"] = bindings
+    manifest_path = tmp_path / "factory.json"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    return manifest_path
+
+
+SHOP_WEB_DOT = Path("data/factories/shop-web/pipeline.dot").read_text(encoding="utf-8")
+BOUND = {"ready": {"edges": ["pilot-moderate-build-warnings"], "yes_route": "outcome=success"}}
+
+
+def test_a_missing_file_is_named(tmp_path: Path) -> None:
+    """A manifest naming a records file that does not exist is refused, naming the file."""
+    manifest_path = write_factory(tmp_path, SHOP_WEB_DOT, BOUND)
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["policies"]["on"]["records"] = ["data/pilot/policies/missing.jsonl"]
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(FileNotFoundError, match="missing.jsonl"):
+        export_factory(manifest_path)
+
+
+def test_an_unbound_routing_point_on_a_pass_is_refused(tmp_path: Path) -> None:
+    """A pass that reaches a routing point with no binding cannot be followed."""
+    manifest_path = write_factory(tmp_path, SHOP_WEB_DOT, {})
+    with pytest.raises(ValueError, match="no binding"):
+        export_factory(manifest_path)
+
+
+def test_a_three_way_routing_point_cannot_be_bound(tmp_path: Path) -> None:
+    """Only a yes-or-no routing point can be bound to an edge condition."""
+    dot = SHOP_WEB_DOT.replace(
+        "fix_warnings -> exit", 'fix_warnings -> exit\n    ready -> review [condition="outcome=retry"]'
+    )
+    manifest_path = write_factory(tmp_path, dot, BOUND)
+    with pytest.raises(ValueError, match="3 routes"):
+        export_factory(manifest_path)
+
+
+def test_a_pass_beyond_max_retries_is_refused(tmp_path: Path) -> None:
+    """A pass that reaches a node more often than its max_retries allows contradicts the pipeline."""
+    dot_path = tmp_path / "pipeline.dot"
+    hexfall_dot = Path("data/factories/hexfall/pipeline.dot").read_text(encoding="utf-8")
+    dot_path.write_text(hexfall_dot.replace('label="Ready?", max_retries=2', 'label="Ready?", max_retries=0'))
+    manifest = json.loads(HEXFALL.read_text(encoding="utf-8"))
+    manifest["pipeline"] = dot_path.as_posix()
+    manifest_path = tmp_path / "factory.json"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="max_retries allows 1"):
+        export_factory(manifest_path)
+
+
+def test_only_a_hexagon_with_no_links_out_is_human_review(tmp_path: Path) -> None:
+    """A hexagon that leads on is a human gate in the flow; the one that leads nowhere is review."""
+    dot_path = tmp_path / "pipeline.dot"
+    dot_path.write_text(
+        """digraph g {
+    start [shape=Mdiamond]
+    exit [shape=Msquare]
+    approve [shape=hexagon]
+    review [shape=hexagon]
+    work [shape=box]
+    start -> approve
+    approve -> work [label="Approve"]
+    approve -> exit [label="Reject"]
+    work -> exit
+}""",
+        encoding="utf-8",
+    )
+    assert read_pipeline(dot_path)["review"] == "review"
+
+    dot_path.write_text(dot_path.read_text(encoding="utf-8").replace("review [shape=hexagon]", ""))
+    assert read_pipeline(dot_path)["review"] is None

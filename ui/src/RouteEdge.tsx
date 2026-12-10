@@ -13,7 +13,8 @@ import {
   type Edge,
   type EdgeProps,
 } from '@xyflow/react'
-import { ROUTE_WORD, type Route } from './gate'
+import { ROUTE_WORD } from './gate'
+import type { Route } from './pipeline'
 import { ROUTE_COLOUR } from './theme'
 
 /** How a link is drawn in the current view. */
@@ -21,6 +22,8 @@ export type EdgeState = 'plain' | 'taken' | 'travelling' | 'dimmed'
 
 export type RouteEdgeData = {
   route?: Route
+  /** The link's own label from the pipeline, shown in place of its route's word when it has one. */
+  label?: string
   state: EdgeState
   /** How many of the runs took this link, shown when every run has been tallied. */
   count?: number
@@ -29,6 +32,10 @@ export type RouteEdgeData = {
   enterIndex?: number
   /** The gate's entrance animation is playing. */
   entering?: boolean
+  /** The route the layout drew for this link, from its start to its end; absent for a link the layout left out. */
+  points?: { x: number; y: number }[]
+  /** Where the label goes, when the layout placed it rather than leaving it to the route. */
+  labelAt?: { x: number; y: number }
 }
 
 export type RouteEdgeType = Edge<RouteEdgeData, 'route'>
@@ -102,6 +109,58 @@ function RunCountCallout({ edgeId, x, y, vertical, count, total }: {
   )
 }
 
+/** The rounding at each bend of a laid-out route. */
+const BEND_RADIUS = 10
+
+/** The side of the target a route enters, from the direction of its last segment. */
+function arrivalSide(from: { x: number; y: number }, to: { x: number; y: number }): Position {
+  if (Math.abs(to.x - from.x) >= Math.abs(to.y - from.y)) {
+    return to.x >= from.x ? Position.Left : Position.Right
+  }
+  return to.y >= from.y ? Position.Top : Position.Bottom
+}
+
+/**
+ * Draw a laid-out route through its points, rounding each bend, and find where its label goes: the
+ * middle of its longest straight run.
+ */
+function routeThrough(points: { x: number; y: number }[]) {
+  let path = `M ${points[0].x} ${points[0].y}`
+  for (let index = 1; index < points.length - 1; index++) {
+    const before = points[index - 1]
+    const corner = points[index]
+    const after = points[index + 1]
+    const inLength = Math.hypot(corner.x - before.x, corner.y - before.y)
+    const outLength = Math.hypot(after.x - corner.x, after.y - corner.y)
+    const radius = Math.min(BEND_RADIUS, inLength / 2, outLength / 2)
+    const enterX = corner.x - ((corner.x - before.x) / (inLength || 1)) * radius
+    const enterY = corner.y - ((corner.y - before.y) / (inLength || 1)) * radius
+    const leaveX = corner.x + ((after.x - corner.x) / (outLength || 1)) * radius
+    const leaveY = corner.y + ((after.y - corner.y) / (outLength || 1)) * radius
+    path += ` L ${enterX} ${enterY} Q ${corner.x} ${corner.y} ${leaveX} ${leaveY}`
+  }
+  const end = points[points.length - 1]
+  path += ` L ${end.x} ${end.y}`
+
+  let longest = 0
+  let labelX = points[0].x
+  let labelY = points[0].y
+  for (let index = 1; index < points.length; index++) {
+    const from = points[index - 1]
+    const to = points[index]
+    const length = Math.hypot(to.x - from.x, to.y - from.y)
+    if (length > longest) {
+      longest = length
+      labelX = (from.x + to.x) / 2
+      labelY = (from.y + to.y) / 2
+    }
+  }
+  const first = points[1]
+  const leavesVertically = Math.abs(first.y - points[0].y) > Math.abs(first.x - points[0].x)
+  const arrivesAt = arrivalSide(points[points.length - 2], end)
+  return { path, labelX, labelY, end, arrivesAt, leavesVertically }
+}
+
 export function RouteEdge({
   id,
   sourceX,
@@ -112,15 +171,38 @@ export function RouteEdge({
   targetPosition,
   data,
 }: EdgeProps<RouteEdgeType>) {
-  const [path, labelX, labelY] = getSmoothStepPath({
-    sourceX,
-    sourceY,
-    sourcePosition,
-    targetX,
-    targetY,
-    targetPosition,
-    borderRadius: 12,
-  })
+  // A link the layout routed follows that route; any other link, such as a review link, is a smooth step.
+  let path: string
+  let labelX: number
+  let labelY: number
+  let arrowX = targetX
+  let arrowY = targetY
+  let arrivesAt = targetPosition
+  let leavesVertically = sourcePosition === Position.Top || sourcePosition === Position.Bottom
+  if (data?.points !== undefined && data.points.length >= 2) {
+    const routed = routeThrough(data.points)
+    path = routed.path
+    labelX = routed.labelX
+    labelY = routed.labelY
+    arrowX = routed.end.x
+    arrowY = routed.end.y
+    arrivesAt = routed.arrivesAt
+    leavesVertically = routed.leavesVertically
+  } else {
+    ;[path, labelX, labelY] = getSmoothStepPath({
+      sourceX,
+      sourceY,
+      sourcePosition,
+      targetX,
+      targetY,
+      targetPosition,
+      borderRadius: 12,
+    })
+  }
+  if (data?.labelAt !== undefined) {
+    labelX = data.labelAt.x
+    labelY = data.labelAt.y
+  }
   const state = data?.state ?? 'plain'
   const route = data?.route
   const colour = ROUTE_COLOUR[route ?? 'plain']
@@ -143,9 +225,9 @@ export function RouteEdge({
         style={{ stroke: colour, strokeWidth, ...enterIndex }}
       />
       <Arrowhead
-        x={targetX}
-        y={targetY}
-        arrivesAt={targetPosition}
+        x={arrowX}
+        y={arrowY}
+        arrivesAt={arrivesAt}
         colour={colour}
         scale={0.8 + strokeWidth * 0.12}
         className={classes.join(' ').replace('route-edge', 'route-arrow')}
@@ -156,17 +238,15 @@ export function RouteEdge({
           <animateMotion dur={`${TRAVEL_SECONDS}s`} repeatCount="1" fill="freeze" path={path} />
         </circle>
       )}
-      {route !== undefined && (
+      {(route !== undefined || data?.label) && (
         <EdgeLabelRenderer>
           <div
             className={`edge-label nodrag nopan ${state === 'dimmed' ? 'is-dimmed' : ''} ${route === 'person' ? 'is-review' : ''} ${data?.entering ? 'is-entering' : ''}`}
             style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`, ...enterIndex }}
           >
-            {route !== undefined && (
-              <span className="edge-pill" style={{ background: colour }}>
-                {ROUTE_WORD[route]}
-              </span>
-            )}
+            <span className="edge-pill" style={{ background: colour }}>
+              {data?.label || (route !== undefined ? ROUTE_WORD[route] : '')}
+            </span>
           </div>
         </EdgeLabelRenderer>
       )}
@@ -175,7 +255,7 @@ export function RouteEdge({
           edgeId={id}
           x={labelX}
           y={labelY}
-          vertical={sourcePosition === Position.Top || sourcePosition === Position.Bottom}
+          vertical={leavesVertically}
           count={data.count!}
           total={data.total!}
         />

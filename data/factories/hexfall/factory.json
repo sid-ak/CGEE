@@ -1,0 +1,33 @@
+{
+  "slug": "hexfall",
+  "name": "Hexfall",
+  "description": "A browser puzzle game where falling hex tiles clear in matching rows of three.",
+  "data_label": "Sample data",
+  "pipeline": "data/factories/hexfall/pipeline.dot",
+  "edges": [
+    "data/sample/hexfall/edges/sample-coverage.json",
+    "data/sample/hexfall/edges/sample-coverage-fixed.json",
+    "data/sample/hexfall/edges/sample-build.json",
+    "data/sample/hexfall/edges/sample-build-fixed.json"
+  ],
+  "bindings": {
+    "check_coverage": {"edges": ["sample-coverage", "sample-coverage-fixed"]},
+    "check_build": {"edges": ["sample-build", "sample-build-fixed"]}
+  },
+  "policies": {
+    "off": {
+      "code": "P1",
+      "tag": "single_shot",
+      "description": "Asks the model once and follows its first answer.",
+      "settings": {},
+      "records": ["data/sample/hexfall/records/single_shot.jsonl"]
+    },
+    "on": {
+      "code": "P5",
+      "tag": "confidence_gated",
+      "description": "Follows the first answer if its token probability reaches the acceptance threshold. Otherwise asks the model again; if every re-ask agrees, that answer stands, and if not, the decision goes to human review.",
+      "settings": {"Acceptance Threshold": "99.75%", "Re-Ask Count": "3", "Settlement Margin": "3"},
+      "records": ["data/sample/hexfall/records/confidence_gated.jsonl"]
+    }
+  }
+}

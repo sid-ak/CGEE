@@ -1,0 +1,3 @@
+{
+  "factories": ["data/factories/hexfall/factory.json", "data/factories/shop-web/factory.json"]
+}

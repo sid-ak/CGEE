@@ -1,32 +1,43 @@
 /**
- * The side panel for one decision: the prompt, what the model is shown in each round, the policy,
- * and every round of every run.
+ * The side panel for one decision: its prompt, what the model is shown, the policy and where the
+ * records come from, and every time a recorded run reached it. Everything is read from the factory's
+ * exported data.
  */
-import { formatCertainty, policyFor, REASK_COUNT, ROUTE_WORD, SURE_ENOUGH, VERDICT_LETTER, type Outcome } from './gate'
+import { useState } from 'react'
+import type { Decision, FactoryView } from './factoryData'
+import { formatCertainty, ROUTE_WORD, verdictLetter } from './gate'
 import { KeyValueList, type KeyValueRow } from './KeyValueList'
-import { asPrompt, DECISIONS, MAX_ROUNDS, walk, type Layout } from './pipeline'
-import { answerFor, RUN_COUNT, SAMPLES, type DecisionRun } from './sampleData'
+import { asPrompt, decisionRoute } from './pipeline'
 
 interface DecisionPanelProps {
-  decisionId: string
-  layout: Layout
+  factory: FactoryView
+  node: string
   gateOn: boolean
   onClose: () => void
 }
 
-/** One round of the decision in one run: the run, the round, the answer asked for, and the outcome. */
-interface RoundRow {
+/** One time a run reached this decision. */
+interface Row {
   runIndex: number
-  round: number
-  /** Absent past the round cap, where the run goes to human review without asking again. */
-  answer?: DecisionRun
-  outcome: Outcome
+  decision: Decision
 }
 
-/** The policy's name and settings as labelled rows; the thresholds only apply with the gate on. */
-function policyRows(gateOn: boolean): KeyValueRow[] {
-  const policy = policyFor(gateOn)
-  const settings: KeyValueRow[] = [
+/** Every time a recorded run reached the decision, in run order. */
+function rowsFor(factory: FactoryView, node: string, gateOn: boolean): Row[] {
+  const policy = gateOn ? factory.policies.on : factory.policies.off
+  const rows: Row[] = []
+  policy.passes.forEach((pass, runIndex) => {
+    for (const decision of pass.decisions) {
+      if (decision.node === node) rows.push({ runIndex, decision })
+    }
+  })
+  return rows
+}
+
+/** The policy's code, tag and settings, the pipeline's limit on this step, and the description. */
+function policyRows(factory: FactoryView, node: string, gateOn: boolean): KeyValueRow[] {
+  const policy = gateOn ? factory.policies.on : factory.policies.off
+  const rows: KeyValueRow[] = [
     [
       'Policy',
       <>
@@ -34,42 +45,53 @@ function policyRows(gateOn: boolean): KeyValueRow[] {
       </>,
     ],
   ]
-  if (gateOn) {
-    settings.push(['Acceptance Threshold', formatCertainty(SURE_ENOUGH)])
-    settings.push(['Re-Ask Count', String(REASK_COUNT)])
+  for (const [label, value] of Object.entries(policy.settings)) {
+    rows.push([label, value])
   }
-  settings.push(['Round Limit', String(MAX_ROUNDS)])
-  settings.push(['Policy Description', policy.description])
-  return settings
-}
-
-/** Every time a run reached this decision, in run order, by walking each sample run. */
-function roundRows(decisionId: string, layout: Layout, gateOn: boolean): RoundRow[] {
-  const rows: RoundRow[] = []
-  for (let runIndex = 0; runIndex < RUN_COUNT; runIndex++) {
-    for (const visit of walk(layout, runIndex, gateOn).visits) {
-      if (visit.decisionId !== decisionId) {
-        continue
-      }
-      const asked = visit.round <= MAX_ROUNDS
-      rows.push({
-        runIndex,
-        round: visit.round,
-        answer: asked ? answerFor(decisionId, runIndex, visit.round) : undefined,
-        outcome: visit.outcome,
-      })
-    }
+  const limit = factory.graph.routing[node]?.visit_limit
+  if (limit !== undefined && limit !== null) {
+    rows.push(['Visit Limit', String(limit)])
   }
+  rows.push(['Policy Description', policy.description])
   return rows
 }
 
-export function DecisionPanel({ decisionId, layout, gateOn, onClose }: DecisionPanelProps) {
-  const spec = DECISIONS[decisionId]
-  const sample = SAMPLES[decisionId]
-  const inputs = [
-    { round: 'Round 1', ...sample.first },
-    { round: 'Later Rounds', ...sample.afterFix },
-  ]
+/** Where the records come from: the model and conditions they were made under, and their files. */
+function sourceRows(factory: FactoryView, rows: Row[], gateOn: boolean): KeyValueRow[] {
+  const policy = gateOn ? factory.policies.on : factory.policies.off
+  const sources: KeyValueRow[] = []
+  const first = rows[0]?.decision
+  if (first !== undefined) {
+    sources.push(['Model', first.model])
+    if (first.load !== null) sources.push(['Load', first.load])
+    if (first.answer_format !== null) sources.push(['Answer Format', first.answer_format])
+  }
+  sources.push([
+    'Records',
+    <>
+      {policy.records.map((path) => (
+        <div key={path}>
+          <code>{path}</code>
+        </div>
+      ))}
+    </>,
+  ])
+  return sources
+}
+
+/** The re-asks' verdicts as letters, as in Y/Y/N, or a dash when there were none. */
+function reaskLetters(decision: Decision): string {
+  if (decision.reasks.length === 0) return '—'
+  return decision.reasks.map((verdict) => verdictLetter(verdict)).join('/')
+}
+
+export function DecisionPanel({ factory, node, gateOn, onClose }: DecisionPanelProps) {
+  const [openRow, setOpenRow] = useState<number | null>(null)
+  const rows = rowsFor(factory, node, gateOn)
+  const edgeIds = factory.graph.routing[node]?.edge_ids ?? []
+  const firstEdge = factory.edges[edgeIds[0]]
+  const showReasks = rows.some((row) => row.decision.reasks.length > 0)
+  const opened = openRow === null ? undefined : rows[openRow]
 
   return (
     <aside className="panel">
@@ -79,20 +101,18 @@ export function DecisionPanel({ decisionId, layout, gateOn, onClose }: DecisionP
           ×
         </button>
       </div>
-      <h2 className="panel-title">{asPrompt(spec.question)}</h2>
+      <h2 className="panel-title">{firstEdge === undefined ? node : asPrompt(firstEdge.condition)}</h2>
 
       <h3 className="panel-kicker">Model Input</h3>
-      {inputs.map((input) => (
-        <div key={input.round} className="panel-input">
-          <div className="panel-state-title">
-            {input.round} · {input.stateTitle}
-          </div>
-          <pre className="panel-state">{input.state}</pre>
+      {edgeIds.map((edgeId) => (
+        <div key={edgeId} className="panel-input">
+          <div className="panel-state-title">{factory.edges[edgeId].title}</div>
+          <pre className="panel-state">{factory.edges[edgeId].snapshot}</pre>
         </div>
       ))}
 
       <h3 className="panel-kicker">Runs</h3>
-      <KeyValueList rows={policyRows(gateOn)} className="panel-settings" />
+      <KeyValueList rows={policyRows(factory, node, gateOn)} className="panel-settings" />
       <div className="panel-runs">
         <table className="panel-table">
           <thead>
@@ -102,41 +122,48 @@ export function DecisionPanel({ decisionId, layout, gateOn, onClose }: DecisionP
               <th>First Answer</th>
               <th>Token Probability</th>
               <th>Route</th>
-              {gateOn && <th>Re-Asks</th>}
+              {showReasks && <th>Re-Asks</th>}
             </tr>
           </thead>
           <tbody>
-            {roundRows(decisionId, layout, gateOn).map((row) => {
-              const answer = row.answer
-              const reasks =
-                answer !== undefined && row.outcome.calls > 1
-                  ? answer.reasks.map((verdict) => VERDICT_LETTER[verdict]).join('/')
-                  : '—'
+            {rows.map((row, index) => {
+              const decision = row.decision
+              const route = decisionRoute(decision)
+              const verdictClass = decision.first_decision === null ? '' : decision.first_decision ? 'yes' : 'no'
               return (
-                <tr key={`${row.runIndex}-${row.round}`}>
+                <tr
+                  key={`${row.runIndex}-${decision.round}`}
+                  className={openRow === index ? 'is-open' : ''}
+                  onClick={() => setOpenRow(openRow === index ? null : index)}
+                >
                   <td>{row.runIndex + 1}</td>
-                  <td>{row.round}</td>
+                  <td>{decision.round}</td>
                   <td>
-                    {answer === undefined ? (
-                      '—'
-                    ) : (
-                      <span className={`verdict verdict-${answer.first.verdict}`}>
-                        {VERDICT_LETTER[answer.first.verdict]}
-                      </span>
-                    )}
+                    <span className={`verdict verdict-${verdictClass}`}>{verdictLetter(decision.first_decision)}</span>
                   </td>
-                  <td>{answer === undefined ? '—' : formatCertainty(answer.first.certainty)}</td>
+                  <td>{decision.first_probability === null ? '—' : formatCertainty(decision.first_probability)}</td>
                   <td>
-                    <span className={`verdict verdict-${row.outcome.route}`}>{ROUTE_WORD[row.outcome.route]}</span>
+                    <span className={`verdict verdict-${route}`}>{ROUTE_WORD[route]}</span>
                   </td>
-                  {gateOn && <td className="muted">{reasks}</td>}
+                  {showReasks && <td className="muted">{reaskLetters(decision)}</td>}
                 </tr>
               )
             })}
           </tbody>
         </table>
       </div>
-      <p className="panel-footnote">Sample data for the prototype, not study results.</p>
+      {opened !== undefined && opened.decision.answer_text !== null && (
+        <div className="panel-answer">
+          <div className="panel-state-title">
+            Run {opened.runIndex + 1}, round {opened.decision.round}: first answer
+          </div>
+          <pre className="panel-state">{opened.decision.answer_text}</pre>
+        </div>
+      )}
+
+      <h3 className="panel-kicker">Source</h3>
+      <KeyValueList rows={sourceRows(factory, rows, gateOn)} className="panel-settings" />
+      <p className="panel-footnote">{factory.data_label}.</p>
     </aside>
   )
 }

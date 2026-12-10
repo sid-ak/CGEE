@@ -1,7 +1,8 @@
 /** The one node component the graph uses: draws a pipeline step according to its kind. */
 import type { CSSProperties } from 'react'
 import { Handle, NodeToolbar, Position, useViewportStore, type Node, type NodeProps } from '@xyflow/react'
-import { asPrompt, HANDLE, type StepKind } from './pipeline'
+import { handleId, type Side } from './layout'
+import { asPrompt, type StepKind } from './pipeline'
 import { STEP_COLOUR } from './theme'
 
 export type StepNodeData = {
@@ -35,22 +36,26 @@ function Diamond() {
   )
 }
 
-/** The connection points each kind of step has: where links enter and leave it. */
-function Handles({ kind }: { kind: StepKind }) {
-  const entersFromLeft = kind !== 'start' && kind !== 'person'
-  const leavesToRight = kind !== 'finish' && kind !== 'person'
+const SIDES: { side: Side; position: Position }[] = [
+  { side: 'left', position: Position.Left },
+  { side: 'right', position: Position.Right },
+  { side: 'top', position: Position.Top },
+  { side: 'bottom', position: Position.Bottom },
+]
+
+/**
+ * The connection points every step has: an entry and an exit on each side. The layout picks one of
+ * each per link from where the steps sit, so any pipeline's links can be drawn without sharing a point.
+ */
+function Handles() {
   return (
     <>
-      {entersFromLeft && <Handle type="target" position={Position.Left} id={HANDLE.in} />}
-      {leavesToRight && <Handle type="source" position={Position.Right} id={HANDLE.out} />}
-      {kind === 'decision' && <Handle type="source" position={Position.Bottom} id={HANDLE.side} />}
-      {kind === 'decision' && <Handle type="source" position={Position.Top} id={HANDLE.review} />}
-      {kind === 'task' && <Handle type="target" position={Position.Top} id={HANDLE.sideIn} />}
-      {kind === 'task' && <Handle type="source" position={Position.Left} id={HANDLE.loopOut} />}
-      {(kind === 'task' || kind === 'finish') && (
-        <Handle type="target" position={Position.Bottom} id={HANDLE.rejoinIn} />
-      )}
-      {kind === 'person' && <Handle type="target" position={Position.Bottom} id={HANDLE.reviewIn} />}
+      {SIDES.map(({ side, position }) => (
+        <Handle key={`in-${side}`} type="target" position={position} id={handleId('in', side)} />
+      ))}
+      {SIDES.map(({ side, position }) => (
+        <Handle key={`out-${side}`} type="source" position={position} id={handleId('out', side)} />
+      ))}
     </>
   )
 }
@@ -101,7 +106,7 @@ export function StepNodeView({ data }: NodeProps<StepNode>) {
         <GateBadge note={data.gateNote} dimmed={data.dimmed} entering={data.entering} enterIndex={data.enterIndex ?? 0} />
       )}
       {data.kind === 'decision' && <Diamond />}
-      <Handles kind={data.kind} />
+      <Handles />
       <div className="step-text">
         {/* A decision's title is the prompt the model is given, so it is shown in quotes. */}
         <div className="step-label">{data.kind === 'decision' ? asPrompt(data.label) : data.label}</div>
