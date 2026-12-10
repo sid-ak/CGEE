@@ -1,0 +1,8 @@
+{
+  "edge_id": "sample-coverage-fixed",
+  "source": "sample",
+  "condition": "All the game logic checks pass with good coverage.",
+  "yes_route": "outcome=success",
+  "snapshot_title": "Test report after Add Tests",
+  "snapshot": "$ npm test -- --coverage\nTest Suites: 15 passed, 15 total\nTests:       197 passed, 197 total\nCoverage (game logic): statements 96.8%, branches 94.0%\n"
+}

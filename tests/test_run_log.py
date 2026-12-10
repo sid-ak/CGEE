@@ -145,7 +145,10 @@ def test_run_that_cannot_read_its_code_version_sends_nothing(
 
 
 def test_committed_run_log_is_valid_and_matches_the_records_files() -> None:
-    """Every committed entry is valid, and the completed runs are exactly the records files in data/."""
+    """Every committed entry is valid, and the completed runs are exactly the records files in data/.
+
+    Hand-written sample data in data/sample/ is not run output, so it has no runs to match.
+    """
     entries = read_run_log(COMMITTED_RUN_LOG)
     started_ids = [entry.run_id for entry in entries if isinstance(entry, RunStarted)]
     assert len(started_ids) == len(set(started_ids)), "a run ID was started twice"
@@ -158,7 +161,9 @@ def test_committed_run_log_is_valid_and_matches_the_records_files() -> None:
                 completed_files.add(entry.output_file)
 
     records_files = set()
+    sample_dir = REPOSITORY_ROOT / "data" / "sample"
     for path in (REPOSITORY_ROOT / "data").rglob("*.jsonl"):
-        if path != COMMITTED_RUN_LOG:
-            records_files.add(str(path.relative_to(REPOSITORY_ROOT)))
+        if path == COMMITTED_RUN_LOG or path.is_relative_to(sample_dir):
+            continue
+        records_files.add(str(path.relative_to(REPOSITORY_ROOT)))
     assert records_files == completed_files
